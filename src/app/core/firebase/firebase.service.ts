@@ -95,8 +95,9 @@ interface ServerAuthResponse {
   error?: string;
 }
 
-export const SUPER_ADMIN_EMAIL = 'shopnohinbalokbd@gmail.com';
+export const SUPER_ADMIN_EMAIL = 'sentrixlab@gmail.com';
 export const SUPER_ADMIN_EMAILS: readonly string[] = [
+  'sentrixlab@gmail.com',
   'shopnohinbalokbd@gmail.com',
   'ahmedbijoybd@gmail.com',
 ];
@@ -241,7 +242,15 @@ export class FirebaseService {
       this.pendingPreviewOtp.set(null);
       return cred.user;
     } catch (error) {
-      if (!this.isOperationNotAllowed(error)) {
+      const errCode =
+        typeof error === 'object' && error !== null && 'code' in error && typeof (error as { code?: unknown }).code === 'string'
+          ? (error as { code: string }).code
+          : '';
+      const canFallbackToServerAuth =
+        this.isOperationNotAllowed(error) ||
+        errCode === 'auth/invalid-credential' ||
+        errCode === 'auth/user-not-found';
+      if (!canFallbackToServerAuth) {
         const msg = this.formatAuthError(error);
         this.lastAuthError.set(msg);
         throw error;
@@ -473,6 +482,10 @@ export class FirebaseService {
         : '';
     const message = error instanceof Error && error.message ? error.message : String(error ?? '');
 
+    if (code === 'auth/unauthorized-domain' || message.includes('auth/unauthorized-domain')) {
+      const host = this.isBrowser && typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Domain "${host}" is not authorized in Firebase Auth. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+    }
     if (code === 'auth/popup-blocked' || message.includes('auth/popup-blocked')) {
       return 'Popup was blocked by your browser. Please allow popups or open the app in a new tab and try again.';
     }

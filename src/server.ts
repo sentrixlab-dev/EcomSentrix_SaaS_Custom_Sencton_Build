@@ -395,6 +395,7 @@ const SESSION_SIGNING_KEY = process.env['SESSION_SECRET']?.trim() || randomBytes
 const MERCHANT_SESSION_COOKIE = 'es_merchant_sid';
 const MERCHANT_DATA_FILE = join(process.cwd(), '.data', 'merchant-store.json');
 const SUPER_ADMIN_EMAILS_SERVER = new Set([
+  'sentrixlab@gmail.com',
   'shopnohinbalokbd@gmail.com',
   'ahmedbijoybd@gmail.com',
 ]);
@@ -4444,13 +4445,13 @@ app.use((req, res, next) => {
 });
 
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = process.env['PORT'] || 3000;
-  app.listen(port, (error) => {
+  const port = Number(process.env['PORT'] || 3000);
+  app.listen(port, '0.0.0.0', (error) => {
     if (error) {
       throw error;
     }
 
-    console.log(`Node Express server listening on http://localhost:${port}`);
+    console.log(`Node Express server listening on http://0.0.0.0:${port}`);
   });
 }
 

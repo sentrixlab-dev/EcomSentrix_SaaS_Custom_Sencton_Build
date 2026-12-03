@@ -226,6 +226,7 @@ export class SaasStoreService {
   private serverAdminSyncTimer: ReturnType<typeof setInterval> | null = null;
   private firestoreSuperAdminAlertsCache: SuperAdminNotification[] = [];
   private serverSuperAdminAlertsCache: SuperAdminNotification[] = [];
+  private autoBootstrappedCatalog = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -540,7 +541,12 @@ export class SaasStoreService {
       this.recomputeMergedSuperAdminNotifications();
       this.startSuperAdminRealtimeSync();
 
-      if (allPkgs.length) this.packages.set([...allPkgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
+      if (allPkgs.length) {
+        this.packages.set([...allPkgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
+      } else if (!this.autoBootstrappedCatalog && !this.seeding()) {
+        this.autoBootstrappedCatalog = true;
+        void this.bootstrapPlatformCatalog();
+      }
       if (allFeats.length) this.features.set([...allFeats].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
       if (allThemes.length) this.themes.set(allThemes);
       if (allBlocks.length) this.blocks.set(allBlocks);
@@ -820,7 +826,8 @@ export class SaasStoreService {
     const resolvedPackageId = pkg?.id ?? effectivePkgId ?? 'starter';
     const eligibleForFreeTrial = wantsTrial && this.isPackageTrialEligible(resolvedPackageId);
     const cycleMonths: BillingCycleMonths = params.billingCycleMonths ?? 1;
-    const cyclePricing = computeCyclePricing(pkg, cycleMonths);
+    const pricingPkg = pkg ?? (resolvedPackageId === 'starter' ? { monthlyPriceBdt: 499, yearlyPriceBdt: 4990 } : undefined);
+    const cyclePricing = computeCyclePricing(pricingPkg, cycleMonths);
 
     if (!eligibleForFreeTrial) {
       const trx = params.payment?.trxId?.trim() ?? '';

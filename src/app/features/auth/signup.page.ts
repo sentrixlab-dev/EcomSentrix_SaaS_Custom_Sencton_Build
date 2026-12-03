@@ -1369,9 +1369,12 @@ export class SignupPage implements OnInit {
     }
     return this.store.packages().find((p) => p.id === id) ?? this.store.packages()[0];
   });
-  readonly selectedPkgVisual = computed(() => resolvePackageVisual(this.selectedPkg()));
+  readonly selectedPkgVisual = computed(() => resolvePackageVisual(this.selectedPkg() ?? this.selectedPackageId()));
   readonly selectedCyclePricing = computed(() =>
-    computeCyclePricing(this.selectedPkg(), this.selectedBillingCycle()),
+    computeCyclePricing(
+      this.selectedPkg() ?? (this.selectedPackageId() === 'starter' ? { monthlyPriceBdt: 499, yearlyPriceBdt: 4990 } : undefined),
+      this.selectedBillingCycle(),
+    ),
   );
 
   readonly storeForm = this.formBuilder.nonNullable.group({
@@ -1581,7 +1584,13 @@ export class SignupPage implements OnInit {
     this.errorMsg.set(null);
     this.infoMsg.set(null);
     try {
-      await this.fb.signInWithGoogle();
+      const user = await this.fb.signInWithGoogle();
+      if (user) {
+        this.toast.show('Signed in', `Welcome, ${user.displayName || user.email}`, 'success');
+        if (this.authMode() === 'signin' && this.fb.isSuperAdmin()) {
+          await this.router.navigateByUrl('/super-admin');
+        }
+      }
     } catch (err) {
       this.errorMsg.set(this.fb.formatAuthError(err));
     } finally {

@@ -310,7 +310,7 @@ interface SuperNavSection {
                     {{ fb.isSuperAdmin() ? 'Root Administrator' : 'Admin Gate' }}
                   </p>
                   <p class="mt-0.5 text-[10.5px] font-semibold text-[#f37700] dark:text-orange-400 leading-tight truncate">
-                    {{ fb.currentUser()?.email || 'shopnohinbalokbd@gmail.com' }}
+                    {{ fb.currentUser()?.email || 'sentrixlab@gmail.com' }}
                   </p>
                 </div>
                 <a
@@ -710,7 +710,7 @@ interface SuperNavSection {
                         Root Administrator
                       </p>
                       <p class="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 truncate">
-                        {{ fb.currentUser()?.email || 'shopnohinbalokbd@gmail.com' }}
+                        {{ fb.currentUser()?.email || 'sentrixlab@gmail.com' }}
                       </p>
                     </div>
 
@@ -801,7 +801,7 @@ interface SuperNavSection {
               </div>
               <h1 class="mt-4 text-xl font-bold text-slate-950">Super Admin Authorization Required</h1>
               <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                Sign in with an authorized platform administrator Google account (<span class="font-mono text-xs text-slate-800">shopnohinbalokbd&#64;gmail.com</span> or <span class="font-mono text-xs text-slate-800">ahmedbijoybd&#64;gmail.com</span>) to manage tenants, dynamic features, billing approvals, brand colors, and global platform fonts.
+                Sign in with an authorized platform administrator Google account (<span class="font-mono text-xs text-slate-800">sentrixlab&#64;gmail.com</span>, <span class="font-mono text-xs text-slate-800">shopnohinbalokbd&#64;gmail.com</span>, or <span class="font-mono text-xs text-slate-800">ahmedbijoybd&#64;gmail.com</span>) to manage tenants, dynamic features, billing approvals, brand colors, and global platform fonts.
               </p>
               <button
                 type="button"
