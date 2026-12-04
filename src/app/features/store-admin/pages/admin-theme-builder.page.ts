@@ -21,13 +21,13 @@ import {
   TEMPLATE_CATALOG_CARDS,
   TemplateCatalogCard,
   ThemeBuilderConfig,
+  createNexoraMartPresetConfig,
   mergeBuilderConfig,
 } from '../../../core/models/theme-builder.models';
 import { AdminI18nService } from '../../../core/services/admin-i18n.service';
 import { FontEngineService, PRESET_FONTS } from '../../../core/services/font-engine.service';
 import { DEFAULT_THEME_CONFIG, SaasStoreService } from '../../../core/services/saas-store.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { SentrixCommerceStorefront } from '../../storefront/sentrix-commerce/sentrix-commerce-storefront';
 import { TenantAdminService } from '../services/tenant-admin.service';
 import {
   PREVIEW_FALLBACK_CATEGORIES,
@@ -39,231 +39,397 @@ type CardPreviewView = 'home' | 'category' | 'product';
 
 @Component({
   selector: 'app-admin-theme-builder-page',
-  imports: [MatIconModule, ThemeCustomizerShell, SentrixCommerceStorefront],
+  imports: [MatIconModule, ThemeCustomizerShell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-4">
-      <!-- ==================== 8 READY-MADE TEMPLATES GRID (2-COL MOBILE · 4-COL DESKTOP) ==================== -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        @for (tpl of templates; track tpl.id) {
-          @let isActive = tpl.available && builderDraft().templateId === tpl.id;
-          @let accent = isActive ? activePrimaryColor() : tpl.primaryPreviewColor;
-          <article
-            class="group flex flex-col overflow-hidden rounded-2xl border bg-white dark:bg-[#11141C] transition-all hover:shadow-md"
-            [class]="
-              isActive
-                ? 'border-[#F37700] ring-2 ring-[#F37700]/20'
-                : 'border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
-            "
-          >
-            <!-- ==================== TALL AUTHENTIC MINIATURE STOREFRONT PREVIEW ==================== -->
-            <div
-              class="relative aspect-[4/4.35] w-full overflow-hidden flex flex-col select-none"
-              [style.background-color]="tpl.surfacePreviewColor"
-            >
-              <!-- Top Browser Chrome Strip -->
-              <div class="flex items-center justify-between gap-1 bg-white/95 dark:bg-[#151923] px-2 py-1.5 border-b border-slate-200/80 dark:border-white/10 shrink-0">
-                <div class="flex items-center gap-1">
-                  <span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>
-                  <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+    <div class="space-y-5">
+      @if (selectedDetailTemplate(); as detailTpl) {
+        @let detailState = getTemplateState(detailTpl);
+        @let detailActive = detailState === 'unlocked' && builderDraft().templateId === detailTpl.id;
+        <!-- ==================== SINGLE TEMPLATE DETAIL & LIVE PREVIEW VIEW ==================== -->
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                (click)="closeTemplateDetail()"
+                class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#11141C] px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+              >
+                <mat-icon class="!text-[16px] !w-4 !h-4">arrow_back</mat-icon>
+                <span>{{ i18n.bi('Back to Templates', 'টেমপ্লেট তালিকায় ফিরুন') }}</span>
+              </button>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                    {{ i18n.bi(detailTpl.name, detailTpl.nameBn) }}
+                  </h1>
+                  @if (detailActive) {
+                    <span class="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                      {{ i18n.bi('Active', 'চালু') }}
+                    </span>
+                  } @else if (detailState === 'locked') {
+                    <span class="inline-flex items-center gap-1 rounded-md bg-orange-500/12 px-2 py-0.5 text-[11px] font-bold text-[#EA580C]">
+                      <mat-icon class="!text-[12px] !w-3 !h-3">lock</mat-icon>
+                      {{ i18n.bi('Premium', 'প্রিমিয়াম') }}
+                    </span>
+                  }
                 </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  {{ i18n.bi(detailTpl.categoryLabel, detailTpl.categoryLabelBn) }}
+                </p>
+              </div>
+            </div>
+          </div>
 
-                @if (tpl.available) {
-                  <!-- Interactive 3-View Switcher on Sentrix Commerce (Home | Category | Product) -->
-                  <div class="flex items-center rounded-md bg-slate-100 dark:bg-white/[0.08] p-0.5 text-[8.5px] sm:text-[9px] font-bold">
-                    <button
-                      type="button"
-                      (click)="sentrixPreviewTab.set('home')"
-                      class="rounded px-1.5 py-0.5 transition-colors"
-                      [class]="sentrixPreviewTab() === 'home' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs' : 'text-slate-500 dark:text-slate-300'"
-                    >
-                      Home
-                    </button>
-                    <button
-                      type="button"
-                      (click)="sentrixPreviewTab.set('category')"
-                      class="rounded px-1.5 py-0.5 transition-colors"
-                      [class]="sentrixPreviewTab() === 'category' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs' : 'text-slate-500 dark:text-slate-300'"
-                    >
-                      Shop
-                    </button>
-                    <button
-                      type="button"
-                      (click)="sentrixPreviewTab.set('product')"
-                      class="rounded px-1.5 py-0.5 transition-colors"
-                      [class]="sentrixPreviewTab() === 'product' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs' : 'text-slate-500 dark:text-slate-300'"
-                    >
-                      Item
-                    </button>
-                  </div>
-                } @else {
-                  <span class="inline-flex items-center gap-0.5 rounded bg-slate-100 dark:bg-white/[0.08] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
-                    {{ i18n.bi('Soon', 'শীঘ্রই') }}
-                  </span>
-                }
+          <!-- Framed Hero Showcase Card -->
+          <div class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-4 shadow-xs">
+            <div
+              class="relative overflow-hidden rounded-lg p-4 sm:p-6 flex items-center justify-center"
+              [style.background]="'linear-gradient(135deg, ' + detailTpl.surfacePreviewColor + ' 0%, #FFFFFF 55%, ' + detailTpl.surfacePreviewColor + ' 100%)'"
+            >
+              <div class="w-full max-w-4xl overflow-hidden rounded-lg border border-slate-200/80 bg-white shadow-lg">
+                <img
+                  [src]="detailTpl.thumbnailImage"
+                  [alt]="detailTpl.name"
+                  class="w-full max-h-[440px] object-cover object-top"
+                />
               </div>
 
-              <!-- Miniature Storefront Viewport Body -->
-              @if (tpl.available) {
-                <!-- ===== SENTRIX COMMERCE: REAL FULL-PAGE SCALED LIVE PREVIEW (HOME | SHOP | ITEM) ===== -->
-                <div
-                  #sentrixMiniViewport
-                  class="relative flex-1 w-full overflow-hidden bg-white dark:bg-[#0B0D13] pointer-events-none select-none"
-                >
-                  <div
-                    class="absolute top-0 left-0 origin-top-left"
-                    [style.width.px]="1280"
-                    [style.transform]="'scale(' + miniPreviewScale() + ')'"
-                  >
-                    <app-sentrix-commerce-storefront
-                      [tenant]="saas.activeTenant()"
-                      [storeSlug]="saas.activeTenant()?.slug || 'sentrix-commerce'"
-                      [builderConfig]="builderDraft()"
-                      [previewMode]="false"
-                      [miniaturePreview]="true"
-                      [previewViewport]="'desktop'"
-                      [externalPage]="sentrixPreviewPage()"
-                      [categories]="previewCategories()"
-                      [products]="previewProducts()"
-                      [offers]="[]"
-                      [reviews]="[]"
-                      [cart]="[]"
-                      [cartCount]="0"
-                      [cartSubtotal]="0"
-                      [deliveryCharge]="60"
-                      [discountAmount]="0"
-                      [grandTotal]="0"
-                      [checkoutForm]="previewCheckoutForm"
-                      [isBn]="builderDraft().themeSettings.storeSettings.defaultLanguage === 'BN'"
-                    />
-                  </div>
-                </div>
-              } @else {
-                <!-- ===== COMING SOON NICHE MINIATURE STOREFRONT PREVIEW ===== -->
-                <div class="relative flex-1 flex flex-col bg-white dark:bg-[#0E1118] p-2 gap-1.5 overflow-hidden">
-                  <!-- Mini Niche Header -->
-                  <div class="flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1 min-w-0">
-                      <span
-                        class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded text-white"
-                        [style.background-color]="accent"
-                      >
-                        <mat-icon class="!text-[9px] !w-2.5 !h-2.5">{{ tpl.categoryIcon }}</mat-icon>
-                      </span>
-                      <span class="text-[8px] font-extrabold text-slate-800 dark:text-slate-200 truncate">
-                        {{ tpl.name }}
-                      </span>
-                    </div>
-                    <div class="flex items-center gap-0.5">
-                      <span class="h-2 w-2 rounded-full" [style.background-color]="accent"></span>
-                      <span class="h-2 w-2 rounded-full" [style.background-color]="tpl.secondaryPreviewColor"></span>
-                    </div>
-                  </div>
-
-                  <!-- Mini Framed Hero Card -->
-                  <div class="relative flex-1 min-h-0 overflow-hidden rounded-lg bg-slate-900">
-                    <img
-                      [src]="tpl.thumbnailImage"
-                      [alt]="tpl.name"
-                      class="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
-                      referrerpolicy="no-referrer"
-                    />
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent p-2 flex flex-col justify-end">
-                      <span
-                        class="w-fit rounded px-1.5 py-0.5 text-[6.5px] font-bold uppercase tracking-wider text-white"
-                        [style.background-color]="accent"
-                      >
-                        {{ i18n.bi(tpl.categoryLabel, tpl.categoryLabelBn) }}
-                      </span>
-                      <p class="mt-0.5 text-[8.5px] font-extrabold leading-tight text-white line-clamp-1">
-                        {{ tpl.heroHeadline }}
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Mini 3-Card Product Row Skeleton -->
-                  <div class="grid grid-cols-3 gap-1">
-                    <div class="rounded-md p-1 border border-slate-100 dark:border-white/10" [style.background-color]="tpl.surfacePreviewColor">
-                      <div class="h-4 rounded bg-black/10"></div>
-                      <div class="mt-1 h-1 w-3/4 rounded bg-black/20"></div>
-                    </div>
-                    <div class="rounded-md p-1 border border-slate-100 dark:border-white/10" [style.background-color]="tpl.surfacePreviewColor">
-                      <div class="h-4 rounded bg-black/10"></div>
-                      <div class="mt-1 h-1 w-2/3 rounded bg-black/20"></div>
-                    </div>
-                    <div class="rounded-md p-1 border border-slate-100 dark:border-white/10" [style.background-color]="tpl.surfacePreviewColor">
-                      <div class="h-4 rounded bg-black/10"></div>
-                      <div class="mt-1 h-1 w-4/5 rounded bg-black/20"></div>
-                    </div>
-                  </div>
+              @if (detailState === 'locked' && detailTpl.price) {
+                <div class="absolute bottom-4 right-0 flex items-center gap-2 rounded-l-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 py-2 text-white shadow-lg">
+                  @if (detailTpl.regularPrice) {
+                    <span class="text-xs line-through opacity-80">৳{{ detailTpl.regularPrice }}</span>
+                  }
+                  <span class="text-base font-extrabold">৳{{ detailTpl.price }}</span>
                 </div>
               }
             </div>
 
-            <!-- ==================== COMPACT CLEAN CARD FOOTER ==================== -->
-            <div class="flex flex-1 flex-col justify-between p-2.5 sm:p-3 gap-2.5">
-              <div class="space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <h2 class="text-xs sm:text-[13px] font-extrabold tracking-tight text-slate-950 dark:text-white truncate">
-                      {{ i18n.bi(tpl.name, tpl.nameBn) }}
-                    </h2>
-                    @if (isActive) {
-                      <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 dark:bg-emerald-500/20 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/25">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                        <span>{{ i18n.bi('Active', 'চালু') }}</span>
-                      </span>
-                    }
-                  </div>
-                  <span
-                    class="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-slate-100 dark:ring-white/10"
-                    [style.background-color]="accent"
-                  ></span>
-                </div>
-                <p class="text-[10.5px] sm:text-[11px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-1">
-                  {{ i18n.bi(tpl.categoryLabel, tpl.categoryLabelBn) }}
-                </p>
-              </div>
+            <!-- 2-Button Action Row Directly Below Preview -->
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              @if (saas.activeTenant(); as tenant) {
+                <a
+                  [href]="'/store/' + tenant.slug + '?template=' + detailTpl.id"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/[0.04] px-4 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors"
+                >
+                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">visibility</mat-icon>
+                  <span>{{ i18n.bi('Live Demo', 'লাইভ ডেমো') }}</span>
+                </a>
+              }
+              @if (detailState === 'unlocked') {
+                <button
+                  type="button"
+                  (click)="customizeTemplate(detailTpl)"
+                  class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 text-sm font-bold text-white shadow-sm hover:brightness-105 transition"
+                >
+                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">tune</mat-icon>
+                  <span>{{ i18n.bi('Customize Template', 'টেমপ্লেট কাস্টমাইজ করুন') }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="requestTemplateUnlock(detailTpl)"
+                  class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 text-sm font-bold text-white shadow-sm hover:brightness-105 transition"
+                >
+                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">lock_open</mat-icon>
+                  <span>{{ i18n.bi('Unlock Template · ৳' + (detailTpl.price || 0), 'আনলক করুন · ৳' + (detailTpl.price || 0)) }}</span>
+                </button>
+              }
+            </div>
+          </div>
 
-              <!-- Compact Actions -->
-              <div class="flex items-center gap-1.5">
-                @if (tpl.available) {
-                  @if (saas.activeTenant(); as tenant) {
-                    <a
-                      [href]="'/store/' + tenant.slug"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      [attr.aria-label]="i18n.bi('Live Preview', 'লাইভ প্রিভিউ')"
-                      class="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-white/15 px-2.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5"
-                    >
-                      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">visibility</mat-icon>
-                      <span class="hidden sm:inline">{{ i18n.bi('Preview', 'প্রিভিউ') }}</span>
-                    </a>
+          <!-- Features & Overview -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 space-y-3">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
+                {{ i18n.bi('Key Features & Overview', 'প্রধান ফিচারসমূহ ও ওভারভিউ') }}
+              </h2>
+              <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {{ i18n.bi(detailTpl.description, detailTpl.descriptionBn) }}
+              </p>
+              @if (detailTpl.highlights?.length) {
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                  @for (item of (i18n.lang() === 'BN' ? (detailTpl.highlightsBn || detailTpl.highlights!) : detailTpl.highlights!); track item) {
+                    <li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200">
+                      <mat-icon class="!text-[16px] !w-4 !h-4 text-[#F37700] shrink-0 mt-0.5">check_circle</mat-icon>
+                      <span>{{ item }}</span>
+                    </li>
                   }
-                  <button
-                    type="button"
-                    (click)="openCustomizer()"
-                    class="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-xl bg-[#F37700] px-2.5 text-[11px] font-bold text-white shadow-xs hover:bg-[#dc6b00]"
-                  >
-                    <mat-icon class="!text-[14px] !w-3.5 !h-3.5">tune</mat-icon>
-                    <span class="truncate">{{ i18n.bi('Customize', 'কাস্টমাইজ') }}</span>
-                  </button>
-                } @else {
-                  <button
-                    type="button"
-                    disabled
-                    class="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-[10.5px] font-semibold text-slate-400 cursor-not-allowed"
-                  >
-                    <mat-icon class="!text-[13px] !w-3.5 !h-3.5">schedule</mat-icon>
-                    <span>{{ i18n.bi('Coming Soon', 'শীঘ্রই আসছে') }}</span>
-                  </button>
+                </ul>
+              }
+            </div>
+            <div class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 space-y-3">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
+                {{ i18n.bi('Included Pages', 'অন্তর্ভুক্ত পেজসমূহ') }}
+              </h2>
+              <div class="flex flex-wrap gap-1.5">
+                @for (pg of ['Home', 'Shop', 'Categories', 'Product Detail', 'Cart Drawer', 'Checkout', 'Track Order', 'Support']; track pg) {
+                  <span class="rounded-md bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                    {{ pg }}
+                  </span>
                 }
               </div>
             </div>
-          </article>
-        }
-      </div>
+          </div>
+        </div>
+      } @else {
+        <!-- ==================== 3-STATE READY-MADE TEMPLATES CATALOG GRID ==================== -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          @for (tpl of templates; track tpl.id) {
+            @let state = getTemplateState(tpl);
+            @let isActive = state === 'unlocked' && builderDraft().templateId === tpl.id;
+            @let accent = isActive ? activePrimaryColor() : tpl.primaryPreviewColor;
+            <article
+              class="group flex flex-col overflow-hidden rounded-xl border bg-white dark:bg-[#11141C] transition-all hover:shadow-md"
+              [class]="
+                isActive
+                  ? 'border-[#F37700] ring-2 ring-[#F37700]/20'
+                  : 'border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+              "
+            >
+              <!-- Clean Framed Storefront Website Mockup Area (Borbila Style) -->
+              <div
+                (click)="onTemplateCardClick(tpl)"
+                class="relative aspect-[16/11] w-full overflow-hidden p-3 sm:p-3.5 flex items-center justify-center cursor-pointer select-none"
+                [style.background]="'linear-gradient(135deg, ' + tpl.primaryPreviewColor + '22 0%, ' + tpl.surfacePreviewColor + ' 50%, ' + tpl.primaryPreviewColor + '30 100%)'"
+              >
+                <!-- Framed Mini Storefront Page -->
+                <div class="h-full w-full overflow-hidden rounded-lg border border-black/10 bg-white shadow-md flex flex-col transition-transform duration-300 group-hover:scale-[1.02]">
+                  <!-- Mini Top Utility Bar -->
+                  <div
+                    class="h-2.5 w-full px-2 flex items-center justify-between text-[5px] text-white shrink-0"
+                    [style.background-color]="tpl.id === 'nexora-mart' ? '#000000' : tpl.secondaryPreviewColor"
+                  >
+                    <span class="opacity-85 truncate">01700-000000</span>
+                    <span class="opacity-85">Track Order</span>
+                  </div>
+                  <!-- Mini Navbar -->
+                  <div class="h-4 w-full px-2 border-b border-slate-100 bg-white flex items-center justify-between gap-1.5 shrink-0">
+                    <span class="text-[6.5px] font-black uppercase tracking-tight truncate" [style.color]="tpl.primaryPreviewColor">
+                      {{ tpl.name }}
+                    </span>
+                    <div class="flex items-center gap-1.5 text-[5px] text-slate-500 font-semibold">
+                      <span>Home</span>
+                      <span>Shop</span>
+                      <span>Categories</span>
+                    </div>
+                    <div class="h-2 w-8 rounded-sm bg-slate-100 border border-slate-200"></div>
+                  </div>
+                  <!-- Mini Split Hero -->
+                  <div class="grid grid-cols-12 gap-1.5 p-1.5 shrink-0">
+                    <div class="col-span-8 relative h-14 rounded overflow-hidden bg-slate-900">
+                      <img
+                        [src]="tpl.thumbnailImage"
+                        [alt]="tpl.name"
+                        loading="lazy"
+                        class="h-full w-full object-cover opacity-85"
+                      />
+                      <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent p-1.5 flex flex-col justify-center">
+                        <span class="text-[6.5px] font-extrabold text-white leading-tight line-clamp-1">{{ tpl.heroHeadline }}</span>
+                        <span
+                          class="mt-1 inline-block w-fit rounded-full px-1.5 py-0.5 text-[4.5px] font-bold text-white"
+                          [style.background-color]="tpl.primaryPreviewColor"
+                        >
+                          Shop Now
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      class="col-span-4 h-14 rounded p-1.5 flex flex-col justify-between border border-black/5"
+                      [style.background-color]="tpl.surfacePreviewColor"
+                    >
+                      <span class="text-[5.5px] font-extrabold text-slate-900 leading-tight line-clamp-2">{{ tpl.categoryLabel }}</span>
+                      <span class="inline-block w-fit rounded bg-[#191A1A] px-1 py-0.5 text-[4.5px] font-bold text-white">Explore</span>
+                    </div>
+                  </div>
+                  <!-- Mini Circular Categories -->
+                  <div class="px-2 py-0.5 flex items-center justify-center gap-2 shrink-0">
+                    @for (c of [1, 2, 3, 4, 5]; track c) {
+                      <span class="h-3.5 w-3.5 rounded-full border border-slate-200 bg-slate-50"></span>
+                    }
+                  </div>
+                  <!-- Mini Signature Section Bar + 4 Product Cards -->
+                  <div class="px-1.5 pb-1.5 flex-1 flex flex-col gap-1 min-h-0">
+                    <div
+                      class="h-3 rounded px-1.5 flex items-center justify-between text-[5.5px] font-bold text-white shrink-0"
+                      [style.background-color]="tpl.primaryPreviewColor"
+                    >
+                      <span>Latest Products</span>
+                      <span class="rounded bg-[#FEFAC5] text-black px-1 text-[4.5px]">All</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1 flex-1 min-h-0">
+                      @for (item of [1, 2, 3, 4]; track item) {
+                        <div class="rounded border border-slate-200/80 bg-white p-1 flex flex-col justify-between">
+                          <div class="flex-1 rounded-xs bg-slate-100"></div>
+                          <div class="mt-0.5 h-1 w-3/4 rounded bg-slate-200"></div>
+                          <div class="mt-0.5 h-1.5 w-full rounded-xs" [style.background-color]="tpl.primaryPreviewColor"></div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                @if (state === 'coming_soon') {
+                  <!-- Coming Soon Badge (No price, No lock) -->
+                  <span class="absolute top-4 right-4 z-10 inline-flex items-center gap-1 rounded-md bg-slate-900/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-xs shadow-xs">
+                    <mat-icon class="!text-[12px] !w-3 !h-3">schedule</mat-icon>
+                    <span>{{ i18n.bi('Coming Soon', 'শীঘ্রই আসছে') }}</span>
+                  </span>
+                }
+
+                @if (state === 'locked') {
+                  <!-- Bottom-Right Ribbon Price Badge -->
+                  @if (tpl.price) {
+                    <div class="absolute bottom-4 right-0 z-10 flex items-center gap-1.5 rounded-l-md bg-gradient-to-r from-[#EA580C] to-[#F37700] px-3 py-1.5 text-white shadow-md">
+                      @if (tpl.regularPrice) {
+                        <span class="text-[11px] line-through opacity-75 font-medium">৳{{ tpl.regularPrice }}</span>
+                      }
+                      <span class="text-xs font-extrabold tracking-tight">৳{{ tpl.price }}</span>
+                    </div>
+                  }
+
+                  <!-- Hover Translucent Lock Overlay -->
+                  <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5 bg-slate-950/45 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 border border-white/30 text-white backdrop-blur-md shadow-lg">
+                      <mat-icon class="!text-[22px] !w-[22px] !h-[22px]">lock</mat-icon>
+                    </div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-white">
+                      {{ i18n.bi('Unlock Template', 'টেমপ্লেট আনলক করুন') }}
+                    </span>
+                  </div>
+                } @else if (state === 'unlocked') {
+                  <!-- Hover Preview Overlay for Unlocked Templates -->
+                  <div class="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/25 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-slate-900 shadow-lg">
+                      <mat-icon class="!text-[15px] !w-4 !h-4">visibility</mat-icon>
+                      <span>{{ i18n.bi('View Details', 'বিস্তারিত দেখুন') }}</span>
+                    </span>
+                  </div>
+                }
+              </div>
+
+              <!-- Card Footer (All buttons strictly rounded-lg = 8px to match Admin Sidebar) -->
+              <div class="flex flex-1 flex-col justify-between p-3.5 gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <h2 class="text-[13.5px] font-extrabold tracking-tight text-slate-950 dark:text-white truncate">
+                        {{ i18n.bi(tpl.name, tpl.nameBn) }}
+                      </h2>
+                      @if (isActive) {
+                        <span class="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/12 dark:bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                          <span>{{ i18n.bi('Active', 'চালু') }}</span>
+                        </span>
+                      }
+                    </div>
+                    <span
+                      class="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-slate-100 dark:ring-white/10"
+                      [style.background-color]="accent"
+                    ></span>
+                  </div>
+                  <p class="text-[11.5px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-1">
+                    {{ i18n.bi(tpl.categoryLabel, tpl.categoryLabelBn) }}
+                  </p>
+                </div>
+
+                <!-- Action Buttons (rounded-lg) -->
+                <div class="flex items-center gap-2">
+                  @if (state === 'unlocked') {
+                    <button
+                      type="button"
+                      (click)="openTemplateDetail(tpl)"
+                      class="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <mat-icon class="!text-[15px] !w-4 !h-4">visibility</mat-icon>
+                      <span>{{ i18n.bi('Preview', 'প্রিভিউ') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="customizeTemplate(tpl)"
+                      class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F37700] px-3 text-xs font-bold text-white shadow-xs hover:bg-[#dc6b00] transition-colors"
+                    >
+                      <mat-icon class="!text-[15px] !w-4 !h-4">tune</mat-icon>
+                      <span class="truncate">{{ i18n.bi('Customize', 'কাস্টমাইজ') }}</span>
+                    </button>
+                  } @else if (state === 'locked') {
+                    <button
+                      type="button"
+                      (click)="openTemplateDetail(tpl)"
+                      class="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <mat-icon class="!text-[15px] !w-4 !h-4">visibility</mat-icon>
+                      <span>{{ i18n.bi('Preview', 'প্রিভিউ') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openTemplateDetail(tpl)"
+                      class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 dark:bg-white/10 px-3 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+                    >
+                      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">lock</mat-icon>
+                      <span class="truncate">{{ i18n.bi('Unlock · ৳' + (tpl.price || 0), 'আনলক · ৳' + (tpl.price || 0)) }}</span>
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="onTemplateCardClick(tpl)"
+                      class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                    >
+                      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">schedule</mat-icon>
+                      <span>{{ i18n.bi('Coming Soon', 'শীঘ্রই আসছে') }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      <!-- ==================== COMING SOON POPUP MODAL ==================== -->
+      @if (comingSoonModalTpl(); as soonTpl) {
+        <div
+          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          (click)="comingSoonModalTpl.set(null)"
+        >
+          <div
+            class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 shadow-2xl space-y-4"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="relative overflow-hidden rounded-lg border border-slate-100 dark:border-white/10">
+              <img
+                [src]="soonTpl.thumbnailImage"
+                [alt]="soonTpl.name"
+                class="aspect-[16/10] w-full object-cover object-top"
+              />
+              <span class="absolute top-3 right-3 rounded-md bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold">
+                {{ i18n.bi('Coming Soon', 'শীঘ্রই আসছে') }}
+              </span>
+            </div>
+            <div class="space-y-1.5">
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+                {{ i18n.bi(soonTpl.name, soonTpl.nameBn) }}
+              </h3>
+              <p class="text-xs font-medium text-[#F37700]">
+                {{ i18n.bi(soonTpl.categoryLabel, soonTpl.categoryLabelBn) }}
+              </p>
+              <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 pt-1">
+                {{ i18n.bi(soonTpl.description, soonTpl.descriptionBn) }}
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="comingSoonModalTpl.set(null)"
+              class="inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#F37700] hover:bg-[#dc6b00] text-xs font-bold text-white transition-colors"
+            >
+              {{ i18n.bi('Got it', 'ঠিক আছে') }}
+            </button>
+          </div>
+        </div>
+      }
 
       <!-- ==================== FULL-SCREEN LIVE THEME CUSTOMIZER (WITH BUILT-IN FONT ENGINE) ==================== -->
       @if (customizerOpen()) {
@@ -307,6 +473,8 @@ export class AdminThemeBuilderPage implements AfterViewInit, OnDestroy {
   readonly sentrixPreviewTab = signal<CardPreviewView>('home');
   readonly miniPreviewScale = signal<number>(0.22);
   readonly customizerOpen = signal<boolean>(false);
+  readonly selectedDetailTemplate = signal<TemplateCatalogCard | null>(null);
+  readonly comingSoonModalTpl = signal<TemplateCatalogCard | null>(null);
   readonly builderDraft = signal<ThemeBuilderConfig>(mergeBuilderConfig(undefined));
   readonly draftSaveStatus = signal<'idle' | 'saving' | 'saved'>('saved');
   readonly publishing = signal<boolean>(false);
@@ -406,6 +574,59 @@ export class AdminThemeBuilderPage implements AfterViewInit, OnDestroy {
       this.resizeObserver = null;
     }
     this.tenantAdmin.fullscreenCustomizerOpen.set(false);
+  }
+
+  getTemplateState(tpl: TemplateCatalogCard): 'unlocked' | 'locked' | 'coming_soon' {
+    if (!tpl.available) return 'coming_soon';
+    const pkgId = this.saas.activeTenant()?.packageId ?? 'starter';
+    if (!tpl.includedInPackages?.length) return 'unlocked';
+    return tpl.includedInPackages.includes(pkgId) ? 'unlocked' : 'locked';
+  }
+
+  onTemplateCardClick(tpl: TemplateCatalogCard): void {
+    const state = this.getTemplateState(tpl);
+    if (state === 'coming_soon') {
+      this.comingSoonModalTpl.set(tpl);
+      return;
+    }
+    this.openTemplateDetail(tpl);
+  }
+
+  openTemplateDetail(tpl: TemplateCatalogCard): void {
+    this.selectedDetailTemplate.set(tpl);
+  }
+
+  closeTemplateDetail(): void {
+    this.selectedDetailTemplate.set(null);
+  }
+
+  customizeTemplate(tpl: TemplateCatalogCard): void {
+    if (tpl.id === 'nexora-mart' && this.builderDraft().templateId !== 'nexora-mart') {
+      const t = this.saas.activeTenant();
+      const preset = createNexoraMartPresetConfig({
+        storeName: t?.name || 'Nexora Mart',
+        hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
+        checkoutLanguage: this.builderDraft().themeSettings.storeSettings.defaultLanguage,
+      });
+      this.onDraftConfigChange(preset);
+    } else if (this.builderDraft().templateId !== tpl.id) {
+      this.onDraftConfigChange({
+        ...this.builderDraft(),
+        templateId: tpl.id,
+        templateName: tpl.name,
+      });
+    }
+    this.openCustomizer();
+  }
+
+  requestTemplateUnlock(tpl: TemplateCatalogCard): void {
+    this.toast.show(
+      this.i18n.bi('Unlock Template', 'টেমপ্লেট আনলক করুন'),
+      this.i18n.bi(
+        `Upgrade your package or unlock "${tpl.name}" (৳${tpl.price || 0}) from Billing.`,
+        `বিলিং থেকে আপনার প্যাকেজ আপগ্রেড করে "${tpl.nameBn}" (৳${tpl.price || 0}) আনলক করুন।`,
+      ),
+    );
   }
 
   openCustomizer(): void {

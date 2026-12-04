@@ -4,6 +4,19 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   selector: 'app-sentrix-brand-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (isNexoraWordmark()) {
+      <span
+        class="inline-flex items-center font-extrabold uppercase tracking-[-0.04em] leading-none select-none"
+        [style.font-size.px]="Math.max(18, Math.round(logoHeight() * 0.56))"
+      >
+        <span class="text-[#F26513]">{{ primaryWord() }}</span>
+        @if (secondaryWord()) {
+          <span class="ml-1" [class]="forceWhite() || darkSurface() ? 'text-white' : 'text-[#141414]'">
+            {{ secondaryWord() }}
+          </span>
+        }
+      </span>
+    } @else {
     <span class="inline-flex items-center gap-2.5 select-none">
       @if (brandDisplay() !== 'name') {
         @if (logoUrl()) {
@@ -102,9 +115,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
         }
       }
     </span>
+    }
   `,
 })
 export class SentrixBrandLogo {
+  readonly Math = Math;
   readonly brandName = input<string>('Sentrix Commerce');
   readonly logoUrl = input<string>('');
   readonly brandDisplay = input<'logo' | 'logo_and_name' | 'name'>('logo_and_name');
@@ -114,6 +129,10 @@ export class SentrixBrandLogo {
   readonly inlineName = input<boolean>(false);
   readonly tagline = input<string>('');
   readonly forceWhite = input<boolean>(false);
+
+  readonly isNexoraWordmark = computed(() =>
+    (this.brandName() || '').toUpperCase().includes('NEXORA'),
+  );
 
   readonly iconBoxSize = computed(() => Math.max(28, Math.min(54, this.logoHeight())));
 

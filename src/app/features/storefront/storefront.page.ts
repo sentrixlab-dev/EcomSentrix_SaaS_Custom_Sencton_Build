@@ -39,7 +39,12 @@ import {
 import { applyClientSeo } from '../../core/utils/seo.util';
 import { buildPublicTrackingPayload, trackingDocIdForOrderNumber } from '../../core/utils/tracking.util';
 import {
+  NEXORA_DEMO_CATEGORIES,
+  NEXORA_DEMO_PRODUCTS,
+} from '../../core/models/nexora-demo-data';
+import {
   ThemeBuilderConfig,
+  createNexoraMartPresetConfig,
   mergeBuilderConfig,
 } from '../../core/models/theme-builder.models';
 import {
@@ -184,8 +189,8 @@ const FALLBACK_PROD_IMG = '/src/assets/images/product_panjabi_navy_1795042507249
           [initialProductId]="initialProductId()"
           [builderConfig]="resolvedBuilderConfig()"
           [previewMode]="isThemeBuilderPreview()"
-          [categories]="categories()"
-          [products]="products()"
+          [categories]="resolvedStorefrontCategories()"
+          [products]="resolvedStorefrontProducts()"
           [offers]="activeOffers()"
           [reviews]="reviews()"
           [customerBroadcasts]="customerBroadcasts()"
@@ -1898,9 +1903,33 @@ export class StorefrontPage {
   readonly useSentrixCommerce = computed(() => this.queryParams()?.get('legacy') !== '1');
   readonly initialProductId = computed(() => this.queryParams()?.get('product')?.trim() || '');
 
+  readonly resolvedStorefrontCategories = computed(() => {
+    const isNx = this.queryParams()?.get('template') === 'nexora-mart' || this.resolvedBuilderConfig().templateId === 'nexora-mart';
+    if (isNx && (this.queryParams()?.get('template') === 'nexora-mart' || this.categories().length < 4)) {
+      return NEXORA_DEMO_CATEGORIES;
+    }
+    return this.categories();
+  });
+
+  readonly resolvedStorefrontProducts = computed(() => {
+    const isNx = this.queryParams()?.get('template') === 'nexora-mart' || this.resolvedBuilderConfig().templateId === 'nexora-mart';
+    if (isNx && (this.queryParams()?.get('template') === 'nexora-mart' || this.products().length < 5)) {
+      return NEXORA_DEMO_PRODUCTS;
+    }
+    return this.products();
+  });
+
   readonly resolvedBuilderConfig = computed<ThemeBuilderConfig>(() => {
     const t = this.tenant();
     const cfg = this.themeCfg();
+    const qpTemplate = this.queryParams()?.get('template');
+    if (qpTemplate === 'nexora-mart') {
+      return createNexoraMartPresetConfig({
+        storeName: 'Nexora Mart',
+        hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
+        checkoutLanguage: cfg.checkoutLanguage,
+      });
+    }
     const raw = this.isThemeBuilderPreview() ? (cfg.builderDraft ?? cfg.builder) : cfg.builder;
     const merged = mergeBuilderConfig(raw, {
       storeName: t?.name || 'Sentrix Commerce',

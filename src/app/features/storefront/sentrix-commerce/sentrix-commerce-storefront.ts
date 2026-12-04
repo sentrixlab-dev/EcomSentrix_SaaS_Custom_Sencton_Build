@@ -194,6 +194,29 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               }
               <span class="truncate">{{ cfg().sections.announcementBar.content.message }}</span>
             </div>
+          } @else if (isNexora()) {
+            <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-2 text-[11px]'">
+              <div class="flex items-center gap-2 text-white/90">
+                <span>Need any help? Call: <strong class="text-white">01700-000000</strong></span>
+              </div>
+              <div class="flex items-center gap-4 text-white/90">
+                <button
+                  type="button"
+                  (click)="navigateTarget({ type: 'page', value: 'track-order' })"
+                  class="inline-flex items-center gap-1 hover:text-[#FF6900] transition-colors"
+                >
+                  <mat-icon class="!text-[14px] !w-3.5 !h-3.5 text-[#FF6900]">local_shipping</mat-icon>
+                  <span>Track your order</span>
+                </button>
+                <span class="opacity-30">|</span>
+                <div class="flex items-center gap-2">
+                  <span>Follow us:</span>
+                  <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="hover:text-[#FF6900] transition-colors">f</a>
+                  <a [href]="messengerUrl()" target="_blank" rel="noopener noreferrer" aria-label="X" class="hover:text-[#FF6900] transition-colors">𝕏</a>
+                  <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="hover:text-[#FF6900] transition-colors">▶</a>
+                </div>
+              </div>
+            </div>
           } @else {
             <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-2'">
               <!-- Left Customizable Trust Utility Items -->
@@ -358,6 +381,77 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   [style.background-color]="primaryColor()"
                 >
                   <mat-icon class="!text-[19px] !w-5 !h-5">search</mat-icon>
+                </button>
+              </div>
+            </div>
+          } @else if (isNexora()) {
+            <!-- ======== NEXORA MART SINGLE-ROW DESKTOP HEADER ======== -->
+            <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-3'">
+              <button type="button" (click)="openHome()" class="shrink-0 focus:outline-none">
+                <app-sentrix-brand-logo
+                  [brandName]="resolvedBrandName()"
+                  [logoUrl]="cfg().sections.header.logoUrl"
+                  [brandDisplay]="cfg().sections.header.brandDisplay"
+                  [logoHeight]="cfg().sections.header.logoHeight"
+                  [primaryColor]="primaryColor()"
+                  [darkSurface]="effectiveDarkMode()"
+                />
+              </button>
+
+              <nav class="hidden lg:flex items-center gap-6 text-[13px] font-semibold">
+                @for (link of cfg().sections.header.navLinks; track link.label; let idx = $index) {
+                  <button
+                    type="button"
+                    (click)="navigateTarget(link.target)"
+                    class="transition-colors whitespace-nowrap"
+                    [class]="idx === 0 && activePage() === 'home' ? 'text-[#FF6900] font-bold' : 'text-slate-700 hover:text-[#FF6900]'"
+                  >
+                    {{ link.label }}
+                  </button>
+                }
+              </nav>
+
+              <div class="flex items-center gap-3 flex-1 max-w-md justify-end">
+                <div class="flex w-full items-center overflow-hidden rounded-[5px] border border-slate-300 bg-white">
+                  <input
+                    type="search"
+                    [value]="searchQuery()"
+                    (input)="onSearchInput($any($event.target).value)"
+                    (keydown.enter)="openCatalog()"
+                    [placeholder]="isBn() ? 'পণ্য খুঁজুন...' : 'Search for Products...'"
+                    class="flex-1 min-w-0 bg-transparent px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    (click)="openCatalog()"
+                    [attr.aria-label]="isBn() ? 'খুঁজুন' : 'Search'"
+                    class="flex h-8 w-10 shrink-0 items-center justify-center bg-[#191A1A] text-white hover:bg-black transition-colors"
+                  >
+                    <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">search</mat-icon>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="openCustomerPortal('profile')"
+                  [attr.aria-label]="isBn() ? 'অ্যাকাউন্ট' : 'Account'"
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors"
+                >
+                  <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">account_circle</mat-icon>
+                </button>
+
+                <button
+                  type="button"
+                  (click)="cartDrawerOpen.set(true)"
+                  [attr.aria-label]="isBn() ? 'কার্ট' : 'Cart'"
+                  class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors"
+                >
+                  <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_cart</mat-icon>
+                  @if (cartCount() > 0) {
+                    <span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6900] px-1 text-[10px] font-bold text-white tabular-nums">
+                      {{ cartCount() }}
+                    </span>
+                  }
                 </button>
               </div>
             </div>
@@ -788,6 +882,57 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                         />
                       }
 
+                      @if (isNexora()) {
+                        <!-- Nexora Mart Split Hero (70% / 30% 3-Slide Auto-Slider) -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                          <div class="lg:col-span-8 relative overflow-hidden rounded-[8px] border border-orange-100 bg-[#FFF4EC] min-h-[260px] sm:min-h-[340px] lg:min-h-[380px]">
+                            <div
+                              class="flex h-full w-full transition-transform duration-500 ease-out"
+                              [style.transform]="'translateX(-' + (nexoraHeroIndex() * 100) + '%)'"
+                            >
+                              @for (slide of nexoraHeroSlides; track slide.url) {
+                                <button
+                                  type="button"
+                                  (click)="navigateTarget(cfg().sections.hero.content.buttonTarget)"
+                                  class="w-full h-full shrink-0 focus:outline-none"
+                                >
+                                  <img
+                                    [src]="slide.url"
+                                    [alt]="slide.alt"
+                                    class="h-full w-full object-cover"
+                                    referrerpolicy="no-referrer"
+                                  />
+                                </button>
+                              }
+                            </div>
+                            <!-- Slider Dot Indicators -->
+                            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+                              @for (slide of nexoraHeroSlides; track slide.url; let i = $index) {
+                                <button
+                                  type="button"
+                                  (click)="nexoraHeroIndex.set(i)"
+                                  [attr.aria-label]="'Slide ' + (i + 1)"
+                                  class="h-1.5 rounded-full transition-all"
+                                  [class]="nexoraHeroIndex() === i ? 'w-5 bg-white shadow-xs' : 'w-2 bg-white/55 hover:bg-white/80'"
+                                ></button>
+                              }
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            (click)="openCatalog()"
+                            class="lg:col-span-4 relative overflow-hidden rounded-[8px] border border-slate-200/80 bg-white min-h-[240px] sm:min-h-[340px] lg:min-h-[380px] text-left group focus:outline-none"
+                          >
+                            <img
+                              src="https://kafelashop.borbila.net/wp-content/uploads/2026/11/Tech-Forward-Earbuds-Banner.png"
+                              alt="Tech-Forward"
+                              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
+                              referrerpolicy="no-referrer"
+                            />
+                          </button>
+                        </div>
+                      } @else {
                       <div
                         class="grid gap-3.5 items-stretch"
                         [class]="isMobileView() ? 'grid-cols-1' : 'grid-cols-12'"
@@ -960,6 +1105,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           </div>
                         }
                       </div>
+                      }
                     </section>
                   }
                 }
@@ -993,7 +1139,26 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                         />
                       }
 
-                      @if (isMobileView()) {
+                      @if (isNexora() && !isMobileView()) {
+                        <!-- Nexora Mart 4-Column White Cards with #FF6900 Square Icon Badges -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 px-1">
+                          @for (b of cfg().sections.trustBadges.badges.slice(0, 4); track b.id) {
+                            <div class="flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white px-4 py-3">
+                              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#FF6900] text-white">
+                                <mat-icon class="!text-[20px] !w-5 !h-5">{{ b.icon }}</mat-icon>
+                              </span>
+                              <div class="min-w-0">
+                                <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#111827] truncate">
+                                  {{ b.title }}
+                                </p>
+                                <p class="text-[11px] text-slate-500 truncate">
+                                  {{ b.subtitle }}
+                                </p>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      } @else if (isMobileView()) {
                         <!-- Mobile GPU Infinite Right-to-Left Auto-Marquee (No 3 bullet dots!) -->
                         <div class="overflow-hidden">
                           <div class="sentrix-auto-marquee items-center" style="--marquee-speed: 22s;">
@@ -1399,6 +1564,67 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           (action)="emitSectionQuickAction('featuredProducts', $event)"
                         />
                       }
+                      @if (isNexora()) {
+                        <!-- Nexora Mart Signature Orange Header Bar + Category Filter Pills -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-[7px] bg-[#FF6900] px-4 py-2.5 text-white shadow-xs">
+                          <h2 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                            {{ cfg().sections.sectionHeadings.featured.heading || 'Latest Products' }}
+                          </h2>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              (click)="nexoraActiveCategory.set('all')"
+                              class="rounded-[6px] px-3 py-1 text-[11px] font-semibold transition-colors"
+                              [class]="nexoraActiveCategory() === 'all' ? 'bg-[#FEFAC5] text-black font-bold' : 'bg-white text-black hover:bg-white/90'"
+                            >
+                              {{ isBn() ? 'সব পণ্য' : 'All Products' }}
+                            </button>
+                            @for (cat of categories().slice(0, 3); track cat.id) {
+                              <button
+                                type="button"
+                                (click)="nexoraActiveCategory.set(cat.id)"
+                                class="rounded-[6px] px-3 py-1 text-[11px] font-semibold transition-colors"
+                                [class]="nexoraActiveCategory() === cat.id ? 'bg-[#FEFAC5] text-black font-bold' : 'bg-white text-black hover:bg-white/90'"
+                              >
+                                {{ cat.name }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+
+                        <div [class]="isMobileView() ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5'">
+                          @for (p of (isMobileView() ? nexoraFilteredProducts().slice(0, 4) : nexoraFilteredProducts().slice(0, 10)); track p.id) {
+                            <app-sentrix-product-card
+                              [product]="p"
+                              [variant]="'nexora'"
+                              [currency]="currency()"
+                              [primaryColor]="primaryColor()"
+                              [darkMode]="effectiveDarkMode()"
+                              [isBn]="isBn()"
+                              [showBuyNow]="cfg().themeSettings.storeSettings.showBuyNowButton"
+                              [ratingAvg]="ratingFor(p.id).avg"
+                              [ratingCount]="ratingFor(p.id).count"
+                              [soldCount]="soldCountFor(p)"
+                              [wishlisted]="wishlistIds().has(p.id)"
+                              (viewProduct)="openProductDetail($event)"
+                              (addToCart)="addProductToCart.emit($event)"
+                              (buyNow)="handleBuyNow($event)"
+                              (toggleWishlist)="toggleWishlist($event)"
+                            />
+                          }
+                        </div>
+
+                        <div class="flex justify-center pt-2">
+                          <button
+                            type="button"
+                            (click)="openCatalog()"
+                            class="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-300 bg-white px-5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                          >
+                            <span>{{ cfg().sections.sectionHeadings.featured.linkLabel || 'Browse All Product' }}</span>
+                            <mat-icon class="!text-[15px] !w-4 !h-4">arrow_forward</mat-icon>
+                          </button>
+                        </div>
+                      } @else {
                       <div class="flex items-center justify-between gap-4">
                         <div>
                           <h2
@@ -1445,6 +1671,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           />
                         }
                       </div>
+                      }
                     </section>
                   }
                 }
@@ -1593,7 +1820,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
                 <!-- ==================== 8. SHOP BY CATEGORY ROWS ==================== -->
                 @case ('shopByCategory') {
-                  @if (cfg().sections.shopByCategory.visible && isVisibleOnCurrentDevice('shopByCategory') && shopByCategoryRows().length > 0) {
+                  @if (cfg().sections.shopByCategory.visible && isVisibleOnCurrentDevice('shopByCategory') && (isNexora() ? displayCategories().length > 0 : shopByCategoryRows().length > 0)) {
                     <section
                       class="builder-section-frame space-y-7"
                       [class.is-preview-clickable]="previewMode()"
@@ -1613,6 +1840,73 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           (action)="emitSectionQuickAction('shopByCategory', $event)"
                         />
                       }
+                      @if (isNexora()) {
+                        <!-- Nexora Mart 7-Column Auto-Sliding Circular Category Carousel -->
+                        <div
+                          class="space-y-6 text-center"
+                          (mouseenter)="nexoraCatPaused.set(true)"
+                          (mouseleave)="nexoraCatPaused.set(false)"
+                        >
+                          <div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[#111827]">
+                              {{ cfg().sections.sectionHeadings.categories.heading || 'SHOP BY CATEGORY' }}
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-1">
+                              {{ cfg().sections.sectionHeadings.categories.subtitle || 'Discover our wide range of product categories' }}
+                            </p>
+                          </div>
+
+                          <div class="relative flex items-center">
+                            @if (displayCategories().length > 7) {
+                              <button
+                                type="button"
+                                (click)="nexoraPrevCat()"
+                                aria-label="Previous categories"
+                                class="hidden sm:flex absolute left-0 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
+                              >
+                                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_left</mat-icon>
+                              </button>
+                            }
+
+                            <div class="w-full grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-4 sm:gap-5 px-2 sm:px-10">
+                              @for (cat of nexoraVisibleCategories(); track cat.id) {
+                                <button
+                                  type="button"
+                                  (click)="selectCategoryAndBrowse(cat.id)"
+                                  class="group flex flex-col items-center gap-2.5 focus:outline-none"
+                                >
+                                  <span class="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center overflow-hidden rounded-full border border-slate-200/80 bg-[#F9F8F6] p-1.5 shadow-2xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#FF6900] group-hover:shadow-md">
+                                    @if (cat.imageUrl) {
+                                      <img
+                                        [src]="cat.imageUrl"
+                                        [alt]="cat.name"
+                                        class="h-full w-full object-cover rounded-full transition-transform duration-300 group-hover:scale-105"
+                                        referrerpolicy="no-referrer"
+                                      />
+                                    } @else {
+                                      <mat-icon class="!text-[28px] !w-7 !h-7 text-slate-400">category</mat-icon>
+                                    }
+                                  </span>
+                                  <span class="text-xs font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors line-clamp-1">
+                                    {{ cat.name }}
+                                  </span>
+                                </button>
+                              }
+                            </div>
+
+                            @if (displayCategories().length > 7) {
+                              <button
+                                type="button"
+                                (click)="nexoraNextCat()"
+                                aria-label="Next categories"
+                                class="hidden sm:flex absolute right-0 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
+                              >
+                                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_right</mat-icon>
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      } @else {
                       @for (row of shopByCategoryRows(); track row.category.id) {
                         <div class="space-y-3.5">
                           <div class="flex items-center justify-between">
@@ -1651,6 +1945,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           </div>
                         </div>
                       }
+                      }
                     </section>
                   }
                 }
@@ -1678,6 +1973,36 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           (action)="emitSectionQuickAction('newArrivals', $event)"
                         />
                       }
+                      @if (isNexora()) {
+                        <!-- Nexora Mart 2-Column Split Promo Banners -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <button
+                            type="button"
+                            (click)="openCatalog()"
+                            class="relative overflow-hidden rounded-[8px] border border-orange-200/60 bg-[#FF6900] min-h-[190px] sm:min-h-[220px] group focus:outline-none"
+                          >
+                            <img
+                              src="https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_50_31-PM-1.png"
+                              alt="Tech-Forward"
+                              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
+                              referrerpolicy="no-referrer"
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            (click)="openCatalog()"
+                            class="relative overflow-hidden rounded-[8px] border border-slate-200/80 bg-[#F7F8FC] min-h-[190px] sm:min-h-[220px] group focus:outline-none"
+                          >
+                            <img
+                              src="https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_50_32-PM-2.png"
+                              alt="New 3 in 1 Wireless Charger"
+                              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
+                              referrerpolicy="no-referrer"
+                            />
+                          </button>
+                        </div>
+                      } @else {
                       <div class="flex items-center justify-between">
                         <div>
                           <h2 class="text-base sm:text-xl font-extrabold" [class]="effectiveDarkMode() ? 'text-white' : 'text-slate-900'">
@@ -1717,6 +2042,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           />
                         }
                       </div>
+                      }
                     </section>
                   }
                 }
@@ -1776,7 +2102,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             }
 
             <!-- ==================== FEATURED COLLECTIONS ==================== -->
-            @if (displayCategories().length > 0) {
+            @if (!isNexora() && displayCategories().length > 0) {
               <section id="featured-collections" class="space-y-4">
                 <div class="flex items-center justify-between">
                   <h2
@@ -1874,6 +2200,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               </section>
             }
 
+            @if (!isNexora()) {
             <!-- ==================== JUST FOR YOU (DESKTOP + MOBILE) ==================== -->
             <section class="space-y-4">
               <div class="flex items-center justify-between gap-4">
@@ -1930,7 +2257,43 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 </div>
               }
             </section>
+            }
           </div>
+        } @else if (activePage() === 'categories') {
+          <!-- ======================================================== -->
+          <!-- DEDICATED CATEGORIES PAGE (SHOP BY CATEGORY) -->
+          <!-- ======================================================== -->
+          <section class="py-10 sm:py-14 space-y-10">
+            <div class="text-center space-y-2 max-w-2xl mx-auto">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" [class]="effectiveDarkMode() ? 'text-white' : 'text-[#111827]'">
+                {{ isBn() ? 'ক্যাটাগরি অনুযায়ী শপিং' : 'Shop by Category' }}
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-500">
+                {{ isBn() ? 'আপনার পছন্দের ক্যাটাগরি বেছে নিন এবং সেরা পণ্যগুলো দেখুন' : 'Explore our carefully curated categories and find exactly what you\'re looking for' }}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8">
+              @for (cat of displayCategories(); track cat.id) {
+                <button
+                  type="button"
+                  (click)="selectCategoryAndBrowse(cat.id)"
+                  class="group flex flex-col items-center gap-3 focus:outline-none"
+                >
+                  <span class="flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-[#F9F9F9] p-3 shadow-xs transition-all group-hover:-translate-y-1 group-hover:border-[#FF6900] group-hover:shadow-md">
+                    @if (cat.imageUrl) {
+                      <img [src]="cat.imageUrl" [alt]="cat.name" class="h-full w-full object-contain rounded-full" referrerpolicy="no-referrer" />
+                    } @else {
+                      <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-400">category</mat-icon>
+                    }
+                  </span>
+                  <span class="text-xs sm:text-[13px] font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors text-center">
+                    {{ cat.name }}
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
         } @else if (activePage() === 'catalog') {
           <!-- ======================================================== -->
           <!-- PAGE 2: CATEGORY / ALL PRODUCTS PAGE (EXACT SCREENSHOT 2) -->
@@ -2690,6 +3053,193 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               </span>
             </nav>
 
+            @if (isNexora()) {
+              <!-- ==================== NEXORA MART SHARP SINGLE PRODUCT LAYOUT ==================== -->
+              <div class="max-w-[1140px] mx-auto space-y-8">
+              <div class="rounded-[8px] border border-slate-200 bg-white p-5 sm:p-7 shadow-2xs">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+                  <!-- Left Gallery -->
+                  <div class="lg:col-span-5 space-y-3">
+                    <div class="relative aspect-square w-full overflow-hidden rounded-[6px] border border-slate-100 bg-white flex items-center justify-center p-4">
+                      @if (pdpMainImage(prod)) {
+                        <img
+                          [src]="pdpMainImage(prod)"
+                          [alt]="prod.name"
+                          class="h-full w-full object-contain"
+                          referrerpolicy="no-referrer"
+                        />
+                      } @else {
+                        <mat-icon class="!text-[72px] opacity-30">inventory_2</mat-icon>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Right Sharp Buy Box -->
+                  <div class="lg:col-span-7 space-y-4">
+                    <span
+                      class="inline-block rounded px-2.5 py-0.5 text-[11px] font-bold"
+                      [class]="prod.stockQty > 0 ? 'bg-emerald-50 text-[#006B07]' : 'bg-rose-50 text-[#CC0000]'"
+                    >
+                      {{ prod.stockQty > 0 ? (isBn() ? 'স্টকে আছে' : 'In stock') : (isBn() ? 'স্টক শেষ' : 'Out of stock') }}
+                    </span>
+
+                    <h1 class="text-xl sm:text-2xl font-bold text-[#111827] leading-snug">
+                      {{ prod.name }}
+                    </h1>
+
+                    <div class="flex items-baseline gap-2.5 tabular-nums">
+                      <span class="text-xl sm:text-2xl font-extrabold text-[#111827]">
+                        {{ pdpEffectivePrice(prod) | number:'1.0-0' }}{{ currency() }}
+                      </span>
+                      @if (prod.regularPrice > pdpEffectivePrice(prod)) {
+                        <span class="text-sm text-slate-400 line-through">
+                          {{ prod.regularPrice | number:'1.0-0' }}{{ currency() }}
+                        </span>
+                      }
+                    </div>
+
+                    @if (prod.variants?.length) {
+                      <div class="space-y-1.5 pt-1">
+                        <p class="text-xs font-bold text-slate-700">{{ isBn() ? 'ভ্যারিয়েন্ট' : 'Options' }}</p>
+                        <div class="flex flex-wrap gap-2">
+                          @for (v of prod.variants; track v.sku) {
+                            <button
+                              type="button"
+                              (click)="pdpSelectedVariant.set(v)"
+                              class="rounded-[4px] border px-3 py-1.5 text-xs font-semibold transition-colors"
+                              [class]="pdpSelectedVariant()?.sku === v.sku ? 'border-[#FF6900] bg-[#FF6900]/10 text-[#FF6900]' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'"
+                            >
+                              {{ v.size }}{{ v.color ? ' · ' + v.color : '' }}
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+
+                    <!-- Qty Stepper + Solid Orange Add To Cart (Thick h-11) -->
+                    <div class="flex items-center gap-2.5 pt-2">
+                      <div class="inline-flex h-11 items-center rounded-[4px] border border-slate-300 bg-white">
+                        <button
+                          type="button"
+                          (click)="pdpQty.set(pdpQty() > 1 ? pdpQty() - 1 : 1)"
+                          class="flex h-full w-10 items-center justify-center text-sm font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          -
+                        </button>
+                        <span class="w-10 text-center text-sm font-bold tabular-nums text-[#111827]">{{ pdpQty() }}</span>
+                        <button
+                          type="button"
+                          (click)="pdpQty.set(pdpQty() + 1)"
+                          class="flex h-full w-10 items-center justify-center text-sm font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        (click)="addPdpToCart(prod, false)"
+                        class="inline-flex flex-1 h-11 items-center justify-center gap-2 rounded-[4px] bg-[#FF6900] hover:bg-[#E65000] px-5 text-xs sm:text-sm font-bold text-white transition-colors"
+                      >
+                        <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">shopping_cart</mat-icon>
+                        <span>{{ isBn() ? 'কার্টে যোগ করুন' : 'Add To Cart' }}</span>
+                      </button>
+                    </div>
+
+                    <!-- Full-Width Solid Black Order Now (Thick h-11) -->
+                    <button
+                      type="button"
+                      (click)="addPdpToCart(prod, true)"
+                      class="inline-flex w-full h-11 items-center justify-center gap-2 rounded-[4px] bg-[#111827] hover:bg-black px-5 text-xs sm:text-sm font-bold text-white transition-colors"
+                    >
+                      <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">shopping_bag</mat-icon>
+                      <span>{{ isBn() ? 'অর্ডার করুন' : 'Order Now' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sharp Tabs + White Content Box -->
+              <div class="space-y-0">
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    (click)="pdpTab.set('desc')"
+                    class="rounded-t-[4px] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                    [class]="pdpTab() === 'desc' ? 'bg-[#041F1E] text-white' : 'bg-white border border-b-0 border-slate-200 text-[#111827] hover:bg-slate-50'"
+                  >
+                    {{ isBn() ? 'বিবরণ' : 'DESCRIPTION' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="pdpTab.set('reviews')"
+                    class="rounded-t-[4px] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                    [class]="pdpTab() === 'reviews' ? 'bg-[#041F1E] text-white' : 'bg-white border border-b-0 border-slate-200 text-[#111827] hover:bg-slate-50'"
+                  >
+                    {{ isBn() ? 'রিভিউ' : 'REVIEWS' }} ({{ pdpReviews().length }})
+                  </button>
+                </div>
+                <div class="rounded-b-[6px] rounded-tr-[6px] border border-slate-200 bg-white p-5 sm:p-6 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  @if (pdpTab() === 'desc') {
+                    <p>{{ prod.description || (isBn() ? 'প্রিমিয়াম কোয়ালিটি পণ্য।' : 'Premium quality product crafted for everyday use.') }}</p>
+                  } @else {
+                    @if (pdpReviews().length === 0) {
+                      <p class="text-slate-500">{{ isBn() ? 'এখনো কোনো রিভিউ নেই।' : 'There are no reviews yet.' }}</p>
+                    } @else {
+                      <div class="space-y-3">
+                        @for (rev of pdpReviews(); track rev.id) {
+                          <div class="border-b border-slate-100 pb-3 last:border-0">
+                            <p class="font-bold text-[#111827]">{{ rev.reviewerName }}</p>
+                            <p class="text-xs text-slate-600 mt-0.5">{{ rev.comment }}</p>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+
+              <!-- Related Products with Orange Header Bar -->
+              @if (relatedProducts().length > 0) {
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between gap-2 rounded-[7px] bg-[#FF6900] px-4 py-2.5 text-white">
+                    <h2 class="text-base sm:text-lg font-bold tracking-tight">
+                      {{ isBn() ? 'সম্পর্কিত পণ্য' : 'Related products' }}
+                    </h2>
+                    <button
+                      type="button"
+                      (click)="openCatalog()"
+                      class="inline-flex items-center gap-1 rounded-[5px] bg-white px-3 py-1 text-[11px] font-bold text-[#111827] hover:bg-white/90"
+                    >
+                      <span>{{ isBn() ? 'সব দেখুন' : 'View all' }}</span>
+                      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">arrow_forward</mat-icon>
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                    @for (rp of relatedProducts(); track rp.id) {
+                      <app-sentrix-product-card
+                        [product]="rp"
+                        [variant]="'nexora'"
+                        [currency]="currency()"
+                        [primaryColor]="primaryColor()"
+                        [darkMode]="effectiveDarkMode()"
+                        [isBn]="isBn()"
+                        [showBuyNow]="cfg().themeSettings.storeSettings.showBuyNowButton"
+                        [ratingAvg]="ratingFor(rp.id).avg"
+                        [ratingCount]="ratingFor(rp.id).count"
+                        [soldCount]="soldCountFor(rp)"
+                        [wishlisted]="wishlistIds().has(rp.id)"
+                        (viewProduct)="openProductDetail($event)"
+                        (addToCart)="addProductToCart.emit($event)"
+                        (buyNow)="handleBuyNow($event)"
+                        (toggleWishlist)="toggleWishlist($event)"
+                      />
+                    }
+                  </div>
+                </div>
+              }
+              </div>
+            } @else {
             <!-- 2-Column Product Hero -->
             <div [class]="isMobileView() ? 'grid grid-cols-1 gap-4 items-start' : 'grid gap-8 lg:grid-cols-12 items-start'">
               <!-- Left Image Gallery -->
@@ -3084,6 +3634,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 </div>
               </div>
             }
+            }
           </section>
         } @else if (activePage() === 'account') {
           <!-- ======================================================== -->
@@ -3369,6 +3920,111 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                     <span class="font-semibold">{{ cfg().sections.footer.designerCredit }}</span>
                   }
                 </p>
+              </div>
+            </div>
+          } @else if (isNexora()) {
+            <!-- ==================== NEXORA MART 4-COLUMN BLACK FOOTER ==================== -->
+            <div [class]="containerClass() + ' py-16'">
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:divide-x lg:divide-white/10">
+                <!-- Col 1: Brand + Contact Info -->
+                <div class="lg:col-span-4 space-y-4 lg:pr-6">
+                  <app-sentrix-brand-logo
+                    [brandName]="resolvedBrandName()"
+                    [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
+                    [brandDisplay]="cfg().sections.header.brandDisplay"
+                    [logoHeight]="36"
+                    [primaryColor]="'#FF6900'"
+                    [darkSurface]="true"
+                    [inlineName]="true"
+                  />
+                  <p class="text-xs leading-relaxed text-slate-300 max-w-sm">
+                    {{ cfg().sections.footer.tagline }}
+                  </p>
+                  <div class="space-y-2.5 pt-1 text-xs text-slate-200">
+                    <div class="flex items-start gap-2.5">
+                      <mat-icon class="!text-[17px] !w-4 !h-4 text-[#FF6900] mt-0.5 shrink-0">call</mat-icon>
+                      <div>
+                        <p class="font-bold text-white">{{ cfg().sections.footer.contactPhone || '01700-000000' }}</p>
+                        <p class="text-[11px] text-slate-400">{{ cfg().sections.footer.businessHours || '9:00 AM – 11:00 PM' }}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <mat-icon class="!text-[17px] !w-4 !h-4 text-[#FF6900] shrink-0">mail</mat-icon>
+                      <span>{{ cfg().sections.footer.contactEmail || 'support@example.com' }}</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <mat-icon class="!text-[17px] !w-4 !h-4 text-[#FF6900] shrink-0">location_on</mat-icon>
+                      <span>Dhaka, Bangladesh</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Col 2: Customer Service -->
+                <div class="lg:col-span-3 space-y-3 lg:px-6">
+                  <div>
+                    <h4 class="text-sm font-bold text-white">Customer Service</h4>
+                    <div class="mt-1.5 h-[1.5px] w-16 bg-white/35"></div>
+                  </div>
+                  <ul class="space-y-2 text-xs text-slate-300">
+                    <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Contact Us</button></li>
+                    <li><button type="button" (click)="navigateTarget({ type: 'page', value: 'track-order' })" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Track Order</button></li>
+                    <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Return &amp; Exchange</button></li>
+                    <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Shipping Information</button></li>
+                    <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Terms &amp; Conditions</button></li>
+                    <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Privacy Policy</button></li>
+                  </ul>
+                </div>
+
+                <!-- Col 3: Useful Links -->
+                <div class="lg:col-span-2 space-y-3 lg:px-6">
+                  <div>
+                    <h4 class="text-sm font-bold text-white">Useful Links</h4>
+                    <div class="mt-1.5 h-[1.5px] w-16 bg-white/35"></div>
+                  </div>
+                  <ul class="space-y-2 text-xs text-slate-300">
+                    <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> All Products</button></li>
+                    <li><button type="button" (click)="openCustomerPortal('profile')" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Signup/Login</button></li>
+                    <li><button type="button" (click)="openCustomerPortal('profile')" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> My Account</button></li>
+                    <li><button type="button" (click)="openHome()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> About Us</button></li>
+                    <li><button type="button" (click)="openHome()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> Blogs</button></li>
+                    <li><button type="button" (click)="openHome()" class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"><span class="text-[#FF6900]">&rsaquo;</span> FAQs</button></li>
+                  </ul>
+                </div>
+
+                <!-- Col 4: Follow Us & Payment Gateways -->
+                <div class="lg:col-span-3 space-y-3 lg:pl-6">
+                  <div>
+                    <h4 class="text-sm font-bold text-white">Follow Us</h4>
+                    <div class="mt-1.5 h-[1.5px] w-16 bg-white/35"></div>
+                  </div>
+                  <p class="text-xs text-slate-400">Stay connected with us</p>
+                  <div class="flex items-center gap-2 pt-0.5">
+                    <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6900] text-white hover:brightness-110 transition">
+                      <mat-icon class="!text-[16px] !w-4 !h-4">chat</mat-icon>
+                    </a>
+                    <a [href]="messengerUrl()" target="_blank" rel="noopener noreferrer" aria-label="Messenger" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6900] text-white hover:brightness-110 transition">
+                      <mat-icon class="!text-[16px] !w-4 !h-4">forum</mat-icon>
+                    </a>
+                    <a [href]="'mailto:' + (cfg().sections.footer.contactEmail || 'support@example.com')" aria-label="Email" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6900] text-white hover:brightness-110 transition">
+                      <mat-icon class="!text-[16px] !w-4 !h-4">mail</mat-icon>
+                    </a>
+                  </div>
+                  <div class="pt-2">
+                    <img
+                      src="https://kafelashop.borbila.net/wp-content/uploads/2026/09/paywith_ssl.webp"
+                      alt="Accepted Payment Gateways"
+                      loading="lazy"
+                      class="w-[175px] rounded-[4px] bg-white p-1 object-contain"
+                      referrerpolicy="no-referrer"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="border-t border-white/10 py-3.5">
+              <div [class]="containerClass() + ' flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400'">
+                <span>{{ cfg().sections.footer.copyrightText || '© 2026 Nexora Mart. All rights reserved.' }}</span>
+                <span>{{ cfg().sections.footer.designerCredit || 'Powered by Sentrix Commerce' }}</span>
               </div>
             </div>
           } @else {
@@ -3691,25 +4347,43 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
       <!-- ==================== RIGHT-EDGE FLOATING MINI-CART PILL (DESKTOP ONLY) ==================== -->
       @if (cfg().themeSettings.storeSettings.showFloatingCart && !previewMode() && !miniaturePreview() && !isMobileView()) {
-        <button
-          type="button"
-          (click)="cartDrawerOpen.set(true)"
-          class="fixed right-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center overflow-hidden rounded-l-xl border border-r-0 shadow-lg transition-transform hover:-translate-x-0.5"
-          [class]="effectiveDarkMode() ? 'border-white/15 bg-[#151821]' : 'border-slate-200 bg-white'"
-        >
-          <span class="flex flex-col items-center px-2.5 py-2">
-            <mat-icon class="!text-[19px] !w-5 !h-5" [style.color]="primaryColor()">shopping_bag</mat-icon>
-            <span class="mt-0.5 text-[10px] font-bold tabular-nums" [class]="effectiveDarkMode() ? 'text-slate-200' : 'text-slate-700'">
-              {{ cartCount() }} {{ isBn() ? 'টি' : 'items' }}
-            </span>
-          </span>
-          <span
-            class="w-full px-2.5 py-1 text-[10px] font-extrabold text-white tabular-nums"
-            [style.background-color]="primaryColor()"
+        @if (isNexora()) {
+          <button
+            type="button"
+            (click)="cartDrawerOpen.set(true)"
+            class="fixed right-0 top-1/2 -translate-y-1/2 z-40 w-[66px] flex flex-col items-center overflow-hidden rounded-l-[8px] border-[1.5px] border-r-0 border-[#FF6900] bg-white shadow-lg transition-transform hover:-translate-x-0.5"
           >
-            {{ currency() }}{{ cartSubtotal() | number }}
-          </span>
-        </button>
+            <span class="w-full bg-[#FF6900] flex flex-col items-center px-2 py-2.5 text-white">
+              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_bag</mat-icon>
+              <span class="mt-1 text-[11px] font-bold leading-none tabular-nums">
+                {{ cartCount() }} {{ isBn() ? 'টি' : 'items' }}
+              </span>
+            </span>
+            <span class="w-full bg-white px-2 py-1.5 text-[11px] font-extrabold text-[#FF6900] tabular-nums leading-none">
+              {{ cartSubtotal() | number }}{{ currency() }}
+            </span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="cartDrawerOpen.set(true)"
+            class="fixed right-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center overflow-hidden rounded-l-xl border border-r-0 shadow-lg transition-transform hover:-translate-x-0.5"
+            [class]="effectiveDarkMode() ? 'border-white/15 bg-[#151821]' : 'border-slate-200 bg-white'"
+          >
+            <span class="flex flex-col items-center px-2.5 py-2">
+              <mat-icon class="!text-[19px] !w-5 !h-5" [style.color]="primaryColor()">shopping_bag</mat-icon>
+              <span class="mt-0.5 text-[10px] font-bold tabular-nums" [class]="effectiveDarkMode() ? 'text-slate-200' : 'text-slate-700'">
+                {{ cartCount() }} {{ isBn() ? 'টি' : 'items' }}
+              </span>
+            </span>
+            <span
+              class="w-full px-2.5 py-1 text-[10px] font-extrabold text-white tabular-nums"
+              [style.background-color]="primaryColor()"
+            >
+              {{ currency() }}{{ cartSubtotal() | number }}
+            </span>
+          </button>
+        }
       }
 
       <!-- ==================== FLOATING SOCIAL WIDGET (WHATSAPP / MESSENGER) ==================== -->
@@ -4146,6 +4820,45 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     return false;
   });
 
+  readonly isNexora = computed(() => this.cfg().templateId === 'nexora-mart');
+  readonly nexoraHeroSlides = [
+    {
+      url: 'https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_56_31-PM-1.png',
+      alt: 'Luxury Attar Collection',
+    },
+    {
+      url: 'https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_50_31-PM-1-1-1536x672.png',
+      alt: 'Tech-Forward Audio',
+    },
+    {
+      url: 'https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_56_32-PM-2.png',
+      alt: 'Smart Watch Pro',
+    },
+  ];
+  readonly nexoraHeroIndex = signal<number>(0);
+  readonly nexoraCatOffset = signal<number>(0);
+  readonly nexoraCatPaused = signal<boolean>(false);
+  readonly nexoraVisibleCategories = computed(() => {
+    const cats = this.displayCategories();
+    if (cats.length <= 7) return cats;
+    const offset = this.nexoraCatOffset() % cats.length;
+    const result = [];
+    for (let i = 0; i < 7; i++) {
+      result.push(cats[(offset + i) % cats.length]);
+    }
+    return result;
+  });
+  private nexoraAutoTimer: ReturnType<typeof setInterval> | null = null;
+
+  readonly nexoraActiveCategory = signal<string>('all');
+  readonly nexoraFilteredProducts = computed(() => {
+    const catId = this.nexoraActiveCategory();
+    const list = this.featuredList();
+    if (catId === 'all') return list;
+    const filtered = list.filter((p) => p.categoryId === catId);
+    return filtered.length > 0 ? filtered : list;
+  });
+
   readonly primaryColor = computed(() => this.cfg().themeSettings.colours.primary || '#EE2B55');
   readonly accentColor = computed(() => this.cfg().themeSettings.colours.accent || this.primaryColor());
   readonly primarySoft = computed(() => derivePrimarySoftSurface(this.primaryColor(), this.effectiveDarkMode()));
@@ -4187,9 +4900,11 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   );
 
   readonly containerClass = computed(() =>
-    this.cfg().themeSettings.layout.mode === 'full_width'
-      ? 'w-full px-4 sm:px-8'
-      : 'mx-auto w-full max-w-[1360px] px-4 sm:px-6',
+    this.isNexora()
+      ? 'mx-auto w-full max-w-[1500px] px-4 sm:px-6'
+      : this.cfg().themeSettings.layout.mode === 'full_width'
+        ? 'w-full px-4 sm:px-8'
+        : 'mx-auto w-full max-w-[1360px] px-4 sm:px-6',
   );
 
   readonly currency = computed(() => this.tenant()?.currencySymbol || '৳');
@@ -4584,6 +5299,14 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
       this.windowWidth.set(window.innerWidth);
       this.boundResizeHandler = () => this.windowWidth.set(window.innerWidth);
       window.addEventListener('resize', this.boundResizeHandler);
+
+      this.nexoraAutoTimer = setInterval(() => {
+        if (!this.isNexora()) return;
+        this.nexoraHeroIndex.update((i) => (i + 1) % this.nexoraHeroSlides.length);
+        if (!this.nexoraCatPaused() && this.displayCategories().length > 7) {
+          this.nexoraCatOffset.update((o) => (o + 1) % this.displayCategories().length);
+        }
+      }, 4200);
     }
 
     if (this.previewMode()) {
@@ -4617,6 +5340,10 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.nexoraAutoTimer) {
+      clearInterval(this.nexoraAutoTimer);
+      this.nexoraAutoTimer = null;
+    }
     if (this.boundMessageHandler && isPlatformBrowser(this.platformId)) {
       window.removeEventListener('message', this.boundMessageHandler);
     }
@@ -5042,6 +5769,23 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     }
   }
 
+  nexoraPrevCat(): void {
+    const len = this.displayCategories().length;
+    if (len <= 1) return;
+    this.nexoraCatOffset.update((o) => (o - 1 + len) % len);
+  }
+
+  nexoraNextCat(): void {
+    const len = this.displayCategories().length;
+    if (len <= 1) return;
+    this.nexoraCatOffset.update((o) => (o + 1) % len);
+  }
+
+  openCategoriesPage(): void {
+    this.activePage.set('categories');
+    this.scrollTop();
+  }
+
   navigateTarget(target?: LinkTarget): void {
     if (!target) return;
     if (target.value === 'track-order' || target.value === '/track-order' || target.value === '#track-order') {
@@ -5053,6 +5797,7 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     }
     if (target.type === 'page') {
       if (target.value === 'home') this.openHome();
+      else if (target.value === 'categories') this.openCategoriesPage();
       else if (target.value === 'catalog') this.openCatalog();
       else if (target.value === 'checkout') this.openCheckout();
       else this.openCatalog();

@@ -2,7 +2,7 @@ export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 export type DeviceVisibility = 'both' | 'desktop_only' | 'mobile_only';
 export type ZoomLevel = 50 | 75 | 100 | 125 | 150;
 export type LinkTargetType = 'product' | 'category' | 'page' | 'custom';
-export type StorefrontPageView = 'home' | 'catalog' | 'product' | 'checkout' | 'confirmed' | 'account';
+export type StorefrontPageView = 'home' | 'catalog' | 'categories' | 'product' | 'checkout' | 'confirmed' | 'account';
 
 export type HomeReorderableSectionId =
   | 'hero'
@@ -335,6 +335,11 @@ export interface TemplateCatalogCard {
   surfacePreviewColor: string;
   thumbnailImage: string;
   available: boolean;
+  includedInPackages?: string[];
+  price?: number;
+  regularPrice?: number;
+  highlights?: string[];
+  highlightsBn?: string[];
 }
 
 export const HERO_SAMPLE_IMAGES: { id: string; label: string; url: string }[] = [
@@ -471,6 +476,17 @@ export const THEME_COLOR_PRESETS: ThemeColorPreset[] = [
     footerTintLight: '#FFFBEB',
     footerTintDark: '#18130B',
   },
+  {
+    id: 'nexora_orange',
+    label: 'Nexora Vibrant Orange',
+    primary: '#FF6900',
+    secondary: '#191A1A',
+    accent: '#F26513',
+    background: '#FAFAFA',
+    foreground: '#111827',
+    footerTintLight: '#000000',
+    footerTintDark: '#000000',
+  },
 ];
 
 export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
@@ -491,6 +507,48 @@ export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
     surfacePreviewColor: '#FFF1F3',
     thumbnailImage: '/src/assets/images/sentrix_hero_watch_sale_1795884696896.jpg',
     available: true,
+    includedInPackages: ['starter', 'growth', 'enterprise', 'pkg_starter', 'pkg_growth', 'pkg_enterprise'],
+    highlights: [
+      'Bento Hero Slider + Side Promo Cards',
+      'Flash Sale Countdown & Deal of the Day',
+      '1-Page Bangladesh Checkout + Fraud Check',
+    ],
+    highlightsBn: [
+      'বেন্টো হিরো স্লাইডার ও সাইড প্রোমো কার্ড',
+      'ফ্ল্যাশ সেল কাউন্টডাউন ও ডিল অফ দ্য ডে',
+      '১-পেজ বাংলাদেশ চেকআউট ও ফ্রড চেক',
+    ],
+  },
+  {
+    id: 'nexora-mart',
+    name: 'Nexora Mart',
+    nameBn: 'নেক্সোরা মার্ট',
+    categoryLabel: 'Multipurpose Storefront',
+    categoryLabelBn: 'মাল্টিপারপাস স্টোরফ্রন্ট',
+    categoryIcon: 'shopping_bag',
+    heroHeadline: 'Luxury & Tech Essentials',
+    tags: ['Tri-Tone', 'Orange Bar', '5-Col Grid'],
+    description: 'High-contrast tri-tone storefront with split hero, circular category slider, and orange-bar tabbed product grid.',
+    descriptionBn: 'স্প্লিট হিরো, সার্কুলার ক্যাটাগরি স্লাইডার ও অরেঞ্জ-বার ট্যাবড প্রোডাক্ট গ্রিডসহ হাই-কনট্রাস্ট স্টোরফ্রন্ট।',
+    status: 'NEW',
+    primaryPreviewColor: '#FF6900',
+    secondaryPreviewColor: '#141414',
+    surfacePreviewColor: '#FFF7ED',
+    thumbnailImage: '/src/assets/images/hero_ecommerce_bd_1795042505868.jpg',
+    available: true,
+    includedInPackages: ['starter', 'growth', 'enterprise', 'pkg_starter', 'pkg_growth', 'pkg_enterprise'],
+    highlights: [
+      'Split 70/30 Hero Slider + Tech Promo Card',
+      'Circular Shop by Category Carousel',
+      'Orange Header Bar + Category Filter Pills + 5-Col Product Grid',
+      'Dual Action Cards (Add to Cart + Buy) & Floating Cart Tab',
+    ],
+    highlightsBn: [
+      'স্প্লিট ৭০/৩০ হিরো স্লাইডার ও প্রোমো কার্ড',
+      'সার্কুলার ক্যাটাগরি ক্যারোসেল',
+      'অরেঞ্জ হেডার বার + ক্যাটাগরি ফিল্টার পিল + ৫-কলাম প্রোডাক্ট গ্রিড',
+      'ডুয়াল অ্যাকশন বাটন (Add to Cart + Buy) ও ফ্লোটিং কার্ট',
+    ],
   },
   {
     id: 'cyber_mart',
@@ -503,12 +561,25 @@ export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
     tags: ['Electronics', 'Specs'],
     description: 'Tech & gadget store with spec badges and quick compare.',
     descriptionBn: 'ইলেকট্রনিক্স ও গ্যাজেট শপের জন্য স্পেক-হাইলাইট লেআউট।',
-    status: 'COMING_SOON',
+    status: 'PREMIUM',
     primaryPreviewColor: '#1D4ED8',
     secondaryPreviewColor: '#0F172A',
     surfacePreviewColor: '#EFF6FF',
     thumbnailImage: '/src/assets/images/sentrix_flash_backdrop_1795884698102.jpg',
-    available: false,
+    available: true,
+    includedInPackages: ['pkg_enterprise_vip'],
+    price: 1850,
+    regularPrice: 2650,
+    highlights: [
+      'Dark Mode Tech Showcase Hero',
+      'Spec Comparison Badges on Product Cards',
+      'Dedicated Gadget & Audio Filtering',
+    ],
+    highlightsBn: [
+      'ডার্ক মোড টেক শোকেস হিরো',
+      'প্রোডাক্ট কার্ডে স্পেক কম্পারিজন ব্যাজ',
+      'গ্যাজেট ও অডিও ফিল্টারিং',
+    ],
   },
   {
     id: 'atelier_luxe',
@@ -1406,4 +1477,174 @@ export function isSectionVisibleOnDevice(
   if (mode === 'desktop_only') return !isMobile;
   if (mode === 'mobile_only') return isMobile;
   return true;
+}
+
+export function createNexoraMartPresetConfig(
+  fallbackOpts?: { storeName?: string; hotline?: string; accentColor?: string; checkoutLanguage?: 'EN' | 'BN' },
+): ThemeBuilderConfig {
+  const base = createDefaultSentrixBuilderConfig({
+    storeName: fallbackOpts?.storeName || 'Nexora Mart',
+    hotline: fallbackOpts?.hotline || '01700-000000',
+    accentColor: '#FF6900',
+    checkoutLanguage: fallbackOpts?.checkoutLanguage || 'EN',
+  });
+
+  return {
+    ...base,
+    templateId: 'nexora-mart',
+    templateName: 'Nexora Mart',
+    sectionOrder: ['hero', 'shopByCategory', 'featuredProducts', 'newArrivals', 'trustBadges'],
+    sections: {
+      ...base.sections,
+      announcementBar: {
+        ...base.sections.announcementBar,
+        visible: true,
+        content: {
+          ...base.sections.announcementBar.content,
+          message: 'Need any help? Call: 01700-000000',
+          linkLabel: 'Track your order',
+        },
+        style: {
+          ...base.sections.announcementBar.style,
+          bgColor: '#000000',
+          textColor: '#FFFFFF',
+        },
+      },
+      header: {
+        ...base.sections.header,
+        visible: true,
+        navBarColor: '#FFFFFF',
+        brandDisplay: 'name',
+        brandNameOverride: 'NEXORA MART',
+        showCategoriesDropdown: false,
+        showHotline: false,
+        hotlineNumber: '01700-000000',
+        navLinks: [
+          { label: 'Home', target: { type: 'page', value: 'home' } },
+          { label: 'Shop', target: { type: 'page', value: 'catalog' } },
+          { label: 'Categories', target: { type: 'page', value: 'categories' } },
+          { label: 'Support', target: { type: 'page', value: 'support' } },
+          { label: 'Track Order', target: { type: 'page', value: 'track-order' } },
+        ],
+      },
+      hero: {
+        ...base.sections.hero,
+        visible: true,
+        content: {
+          ...base.sections.hero.content,
+          bgImage: 'https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_56_31-PM-1.png',
+          title: 'Luxury Attar Collection',
+          subtitle: 'Pure fragrance for every moment.',
+          buttonText: 'Shop Now',
+          showBadge: false,
+          showSideBanners: true,
+          sideBanners: [
+            {
+              id: 'nexora-side-1',
+              tag: 'TECH-FORWARD',
+              title: 'Tech-Forward',
+              subtitle: 'Hear Every Detail',
+              discountBadge: '',
+              ctaLabel: 'Shop Now',
+              imageUrl: 'https://kafelashop.borbila.net/wp-content/uploads/2026/11/Tech-Forward-Earbuds-Banner.png',
+              bgTone: '#FFFFFF',
+              target: { type: 'page', value: 'catalog' },
+            },
+          ],
+        },
+        style: {
+          ...base.sections.hero.style,
+          overlayColor: '#000000',
+          overlayOpacity: 25,
+          titleColor: '#111827',
+          subtitleColor: '#4B5563',
+          buttonStyle: 'primary',
+          contentAlign: 'left',
+        },
+      },
+      sectionHeadings: {
+        ...base.sections.sectionHeadings,
+        categories: {
+          heading: 'SHOP BY CATEGORY',
+          subtitle: 'Discover our wide range of product categories',
+          linkLabel: '',
+        },
+        featured: {
+          heading: 'Latest Products',
+          subtitle: '',
+          linkLabel: 'Browse All Product',
+        },
+      },
+      categories: {
+        ...base.sections.categories,
+        visible: false,
+      },
+      shopByCategory: {
+        ...base.sections.shopByCategory,
+        visible: true,
+      },
+      sale: {
+        ...base.sections.sale,
+        visible: false,
+      },
+      flashSale: {
+        ...base.sections.flashSale,
+        visible: false,
+      },
+      dealOfTheDay: {
+        ...base.sections.dealOfTheDay,
+        visible: false,
+      },
+      newArrivals: {
+        ...base.sections.newArrivals,
+        visible: true,
+        showBanners: true,
+      },
+      promoBanner: {
+        ...base.sections.promoBanner,
+        visible: false,
+      },
+      trustBadges: {
+        visible: true,
+        badges: [
+          { id: 'tb-1', icon: 'local_shipping', title: 'FAST DELIVERY', subtitle: 'Delivery in 24/H' },
+          { id: 'tb-2', icon: 'assignment_return', title: '24 HOURS RETURN', subtitle: '100% money-back guarantee' },
+          { id: 'tb-3', icon: 'verified_user', title: 'SECURE PAYMENT', subtitle: 'Your money is safe' },
+          { id: 'tb-4', icon: 'support_agent', title: 'SUPPORT 24/7', subtitle: 'Live contact/message' },
+        ],
+      },
+      footer: {
+        ...base.sections.footer,
+        visible: true,
+        tagline: 'Nexora Mart is your trusted choice for premium products and effortless shopping. Quality guaranteed, delivered straight to you.',
+        businessHours: '9:00 AM – 11:00 PM',
+        contactPhone: '01700-000000',
+        contactEmail: 'support@example.com',
+        copyrightText: '© 2026 Nexora Mart. All rights reserved.',
+        designerCredit: 'Powered by Sentrix Commerce',
+        bgColor: '#000000',
+        darkBgColor: '#000000',
+        textColor: '#D1D5DB',
+        headingColor: '#FFFFFF',
+      },
+    },
+    themeSettings: {
+      ...base.themeSettings,
+      colours: {
+        preset: 'nexora_orange',
+        primary: '#FF6900',
+        secondary: '#191A1A',
+        accent: '#F26513',
+        background: '#FAFAFA',
+        foreground: '#111827',
+      },
+      storeSettings: {
+        ...base.themeSettings.storeSettings,
+        defaultThemeMode: 'light',
+        showBuyNowButton: true,
+        showFloatingCart: true,
+        defaultLanguage: fallbackOpts?.checkoutLanguage || 'EN',
+      },
+    },
+  };
 }

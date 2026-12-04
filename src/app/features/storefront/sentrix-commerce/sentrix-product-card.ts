@@ -8,7 +8,76 @@ import { StoreProduct } from '../../../core/models/saas.models';
   imports: [MatIconModule, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (layout() === 'list') {
+    @if (variant() === 'nexora' && layout() === 'grid') {
+      <!-- Nexora Mart Tri-Tone Product Card -->
+      <article
+        class="group relative flex flex-col rounded-[8px] border border-slate-200 bg-white p-3 transition-all duration-200 hover:shadow-md"
+      >
+        @if (discountPercent() > 0) {
+          <span class="absolute top-2.5 right-2.5 z-10 rounded bg-[#CC0000] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+            {{ discountPercent() }}% OFF
+          </span>
+        }
+        <button
+          type="button"
+          (click)="viewProduct.emit(product())"
+          class="relative aspect-square w-full overflow-hidden rounded-[6px] bg-white flex items-center justify-center p-2"
+        >
+          @if (product().desktopImage && !imgBroken()) {
+            <img
+              [src]="product().desktopImage"
+              [alt]="product().name"
+              loading="lazy"
+              decoding="async"
+              (error)="imgBroken.set(true)"
+              class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+              referrerpolicy="no-referrer"
+            />
+          } @else {
+            <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-300">inventory_2</mat-icon>
+          }
+        </button>
+
+        <div class="mt-2.5 flex flex-1 flex-col">
+          <button
+            type="button"
+            (click)="viewProduct.emit(product())"
+            class="text-left text-[13px] font-semibold leading-snug text-[#111827] hover:text-[#FF6900] line-clamp-2 transition-colors"
+          >
+            {{ product().name }}
+          </button>
+
+          <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+            <span class="text-[14px] font-bold text-[#FF6900]">
+              {{ effectivePrice() | number:'1.0-0' }}{{ currency() }}
+            </span>
+            @if (hasStrikePrice()) {
+              <span class="text-[11px] text-slate-400 line-through">
+                {{ product().regularPrice | number:'1.0-0' }}{{ currency() }}
+              </span>
+            }
+          </div>
+
+          <div class="mt-auto pt-3 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              (click)="addToCart.emit(product())"
+              class="inline-flex h-8 items-center justify-center gap-1 rounded-[4px] border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[#111827] hover:bg-slate-50 transition-colors"
+            >
+              <mat-icon class="!text-[13px] !w-3.5 !h-3.5">shopping_cart</mat-icon>
+              <span class="truncate">{{ isBn() ? 'কার্ট' : 'Add to Cart' }}</span>
+            </button>
+            <button
+              type="button"
+              (click)="buyNow.emit(product())"
+              class="inline-flex h-8 items-center justify-center rounded-[4px] bg-[#FF6900] hover:bg-[#E65000] px-2 text-[11px] font-bold text-white transition-colors"
+            >
+              {{ isBn() ? 'কিনুন' : 'Buy' }}
+            </button>
+          </div>
+        </div>
+      </article>
+    } @else if (layout() === 'list') {
       <!-- Horizontal List Card (Category Page List View) -->
       <article
         class="group relative flex flex-col sm:flex-row gap-4 rounded-2xl border p-3.5 transition-all duration-200 hover:-translate-y-0.5"
@@ -309,7 +378,7 @@ export class SentrixProductCard {
   readonly isBn = input<boolean>(false);
   readonly showBuyNow = input<boolean>(true);
   readonly showArrowOnBuy = input<boolean>(false);
-  readonly variant = input<'standard' | 'flash'>('standard');
+  readonly variant = input<'standard' | 'flash' | 'nexora'>('standard');
   readonly layout = input<'grid' | 'list'>('grid');
   readonly ratingAvg = input<number>(4.8);
   readonly ratingCount = input<number>(3);
