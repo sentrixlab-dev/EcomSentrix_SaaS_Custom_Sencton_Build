@@ -3880,12 +3880,16 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   <!-- Left Gallery with Hover Zoom + Pan + Zoom Icon + Multi-Image Thumbnails -->
                   <div class="lg:col-span-5 space-y-2.5">
                     <div
+                      role="button"
+                      tabindex="0"
                       class="relative aspect-square w-full max-w-[400px] mx-auto lg:mx-0 overflow-hidden rounded-[8px] border border-slate-200 bg-white flex items-center justify-center p-5 select-none"
                       [class.cursor-zoom-in]="!isMobileView()"
                       (mouseenter)="!isMobileView() && pdpZoomActive.set(true)"
                       (mousemove)="onPdpImageMouseMove($event)"
                       (mouseleave)="pdpZoomActive.set(false); pdpZoomOrigin.set('50% 50%')"
                       (click)="isMobileView() && pdpLightboxOpen.set(true)"
+                      (keydown.enter)="pdpLightboxOpen.set(true)"
+                      (keydown.space)="$event.preventDefault(); pdpLightboxOpen.set(true)"
                     >
                       @if (isAmarBazar() && pdpDiscountPct(prod) > 0) {
                         <span class="absolute top-3 left-3 z-10 rounded-[4px] bg-[#F48721] px-2.5 py-1 text-[11px] font-extrabold text-white tabular-nums">
@@ -4207,6 +4211,8 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               <!-- Left Image Gallery -->
               <div [class]="isMobileView() ? 'space-y-2.5' : 'lg:col-span-5 space-y-3'">
                 <div
+                  role="button"
+                  tabindex="0"
                   class="relative aspect-square w-full overflow-hidden rounded-2xl border flex items-center justify-center select-none"
                   [class]="(isMobileView() ? 'p-3 ' : 'p-6 ') + (effectiveDarkMode() ? 'border-white/10 bg-[#151821]' : 'border-slate-200/90 bg-white')"
                   [class.cursor-zoom-in]="!isMobileView()"
@@ -4214,6 +4220,8 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   (mousemove)="onPdpImageMouseMove($event)"
                   (mouseleave)="pdpZoomActive.set(false); pdpZoomOrigin.set('50% 50%')"
                   (click)="isMobileView() && pdpLightboxOpen.set(true)"
+                  (keydown.enter)="pdpLightboxOpen.set(true)"
+                  (keydown.space)="$event.preventDefault(); pdpLightboxOpen.set(true)"
                 >
                   @if (pdpDiscountPct(prod) > 0) {
                     <span
@@ -5748,8 +5756,12 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       <!-- ==================== PRODUCT IMAGE LIGHTBOX ZOOM MODAL ==================== -->
       @if (pdpLightboxOpen() && activeProduct(); as lbProd) {
         <div
+          role="dialog"
+          aria-modal="true"
+          tabindex="-1"
           class="fixed inset-0 z-[110] flex flex-col items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
           (click)="pdpLightboxOpen.set(false)"
+          (keydown.escape)="pdpLightboxOpen.set(false)"
         >
           <button
             type="button"
@@ -5761,8 +5773,11 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           </button>
 
           <div
+            role="document"
+            tabindex="-1"
             class="relative flex max-h-[82vh] w-full max-w-2xl items-center justify-center rounded-xl bg-white p-4 sm:p-6 shadow-2xl"
             (click)="$event.stopPropagation()"
+            (keydown)="$event.stopPropagation()"
           >
             @if (pdpGalleryImages(lbProd).length > 1) {
               <button
@@ -5791,7 +5806,13 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           </div>
 
           @if (pdpGalleryImages(lbProd).length > 1) {
-            <div class="mt-3 flex items-center gap-2" (click)="$event.stopPropagation()">
+            <div
+              role="group"
+              tabindex="-1"
+              class="mt-3 flex items-center gap-2"
+              (click)="$event.stopPropagation()"
+              (keydown)="$event.stopPropagation()"
+            >
               @for (thumb of pdpGalleryImages(lbProd); track $index) {
                 <button
                   type="button"
