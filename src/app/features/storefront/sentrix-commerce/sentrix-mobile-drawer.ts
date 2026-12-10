@@ -63,16 +63,25 @@ import { SentrixBrandLogo } from './sentrix-brand-logo';
           <div class="drawer-wave-backdrop" aria-hidden="true"></div>
 
           <div class="relative z-10 flex items-start justify-between gap-2">
-            <app-sentrix-brand-logo
-              [brandName]="brandName()"
-              [logoUrl]="logoUrl()"
-              [brandDisplay]="'logo_and_name'"
-              [logoHeight]="32"
-              [primaryColor]="primaryColor()"
-              [inlineName]="true"
-              [forceWhite]="true"
-              [tagline]="isBn() ? 'আপনার বিশ্বস্ত অনলাইন শপ' : 'Your Trusted Online Store'"
-            />
+            <button
+              type="button"
+              (click)="navigateAction.emit('home')"
+              [attr.aria-label]="isBn() ? 'হোম পেজে যান' : 'Go to homepage'"
+              class="text-left cursor-pointer focus:outline-none"
+            >
+              <app-sentrix-brand-logo
+                [brandName]="brandName()"
+                [logoUrl]="logoUrl()"
+                [brandDisplay]="'logo_and_name'"
+                [logoHeight]="32"
+                [primaryColor]="primaryColor()"
+                [inlineName]="true"
+                [forceWhite]="true"
+                [isAmarBazar]="isAmarBazar()"
+                [isPanjabi]="isPanjabi()"
+                [tagline]="isBn() ? 'আপনার বিশ্বস্ত অনলাইন শপ' : 'Your Trusted Online Store'"
+              />
+            </button>
             <button
               type="button"
               (click)="closed.emit()"
@@ -386,6 +395,8 @@ import { SentrixBrandLogo } from './sentrix-brand-logo';
 export class SentrixMobileDrawer {
   readonly brandName = input<string>('Sentrix Commerce');
   readonly logoUrl = input<string>('');
+  readonly isAmarBazar = input<boolean>(false);
+  readonly isPanjabi = input<boolean>(false);
   readonly storeSlug = input<string>('');
   readonly primaryColor = input<string>('#EE2B55');
   readonly primarySoft = input<string>('#FFF1F3');

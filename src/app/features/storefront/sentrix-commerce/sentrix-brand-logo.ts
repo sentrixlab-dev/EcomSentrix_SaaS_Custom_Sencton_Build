@@ -1,21 +1,49 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+const AMAR_BAZAR_LOGO_URL = '/assets/aistudio/amar_bazar_adea233a.png';
+const LEGACY_AMAR_BAZAR_LOGO_URL = '/assets/aistudio/amar_bazar-2_7f5654f2.png';
+
 @Component({
   selector: 'app-sentrix-brand-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isAmarBazarWordmark() && !logoUrl()) {
-      <span
-        class="inline-flex items-center font-extrabold uppercase tracking-[-0.04em] leading-none select-none"
-        [style.font-size.px]="Math.max(18, Math.round(logoHeight() * 0.56))"
-      >
-        <span class="text-[#F48721]">{{ primaryWord() }}</span>
-        @if (secondaryWord()) {
-          <span class="ml-1" [class]="forceWhite() || darkSurface() ? 'text-white' : 'text-[#041F1E]'">
-            {{ secondaryWord() }}
-          </span>
-        }
-      </span>
+    @if (isPanjabi()) {
+      @if (logoUrl()) {
+        <img
+          [src]="logoUrl()"
+          [alt]="brandName() || 'PANJABI'"
+          [style.height.px]="logoHeight()"
+          class="w-auto max-w-[190px] object-contain select-none"
+          referrerpolicy="no-referrer"
+        />
+      } @else {
+        <span
+          class="inline-flex items-center font-extrabold uppercase tracking-[0.06em] leading-none select-none"
+          style="font-family: 'Jost', sans-serif;"
+          [style.font-size.px]="panjabiWordmarkSize()"
+          [style.color]="forceWhite() ? '#FFFFFF' : (darkSurface() ? '#C59B56' : '#183D35')"
+        >
+          {{ brandName() || 'PANJABI' }}
+        </span>
+      }
+    } @else if (usesAmarBazarLogoAsset()) {
+      @if (!darkSurface() && !forceWhite()) {
+        <img
+          [src]="amarBazarLogoUrl"
+          [alt]="brandName() || 'Amar Bazar'"
+          [style.height.px]="amarBazarLogoHeight()"
+          class="w-auto max-w-[205px] sm:max-w-[265px] object-contain mix-blend-multiply select-none"
+        />
+      } @else {
+        <span class="inline-flex items-center rounded-lg bg-white px-2.5 py-1 shadow-xs">
+          <img
+            [src]="amarBazarLogoUrl"
+            [alt]="brandName() || 'Amar Bazar'"
+            [style.height.px]="Math.max(30, Math.round(amarBazarLogoHeight() * 0.9))"
+            class="w-auto max-w-[185px] sm:max-w-[230px] object-contain select-none"
+          />
+        </span>
+      }
     } @else if (isNexoraWordmark() && !logoUrl()) {
       @if (!darkSurface() && !forceWhite()) {
         <img
@@ -157,6 +185,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 })
 export class SentrixBrandLogo {
   readonly Math = Math;
+  readonly amarBazarLogoUrl = AMAR_BAZAR_LOGO_URL;
   readonly brandName = input<string>('Sentrix Commerce');
   readonly logoUrl = input<string>('');
   readonly brandDisplay = input<'logo' | 'logo_and_name' | 'name'>('logo_and_name');
@@ -166,13 +195,26 @@ export class SentrixBrandLogo {
   readonly inlineName = input<boolean>(false);
   readonly tagline = input<string>('');
   readonly forceWhite = input<boolean>(false);
+  readonly isAmarBazar = input<boolean>(false);
+  readonly isPanjabi = input<boolean>(false);
 
   readonly isNexoraWordmark = computed(() =>
     (this.brandName() || '').toUpperCase().includes('NEXORA'),
   );
-  readonly isAmarBazarWordmark = computed(() =>
-    (this.brandName() || '').toUpperCase().includes('AMAR'),
-  );
+  readonly isAmarBazarWordmark = computed(() => {
+    const raw = (this.brandName() || '').trim();
+    return this.isAmarBazar() || raw.toUpperCase().includes('AMAR') || raw.includes('আমার বাজার');
+  });
+
+  readonly usesAmarBazarLogoAsset = computed(() => {
+    const customUrl = (this.logoUrl() || '').trim();
+    if (customUrl === AMAR_BAZAR_LOGO_URL || customUrl === LEGACY_AMAR_BAZAR_LOGO_URL) return true;
+    return this.isAmarBazarWordmark() && !customUrl;
+  });
+
+  readonly panjabiWordmarkSize = computed(() => Math.max(20, Math.round(this.logoHeight() * 0.86)));
+
+  readonly amarBazarLogoHeight = computed(() => Math.max(36, Math.round(this.logoHeight() * 1.28)));
 
   readonly nexoraLogoHeight = computed(() => Math.max(38, Math.round(this.logoHeight() * 1.24)));
 

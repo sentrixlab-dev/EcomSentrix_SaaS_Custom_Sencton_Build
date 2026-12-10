@@ -47,9 +47,14 @@ import {
   NEXORA_DEMO_PRODUCTS,
 } from '../../core/models/nexora-demo-data';
 import {
+  PANJABI_DEMO_CATEGORIES,
+  PANJABI_DEMO_PRODUCTS,
+} from '../../core/models/panjabi-demo-data';
+import {
   ThemeBuilderConfig,
   createAmarBazarPresetConfig,
   createNexoraMartPresetConfig,
+  createPanjabiPresetConfig,
   mergeBuilderConfig,
 } from '../../core/models/theme-builder.models';
 import {
@@ -1911,6 +1916,9 @@ export class StorefrontPage {
   readonly resolvedStorefrontCategories = computed(() => {
     const qpTpl = this.queryParams()?.get('template');
     const tplId = qpTpl || this.resolvedBuilderConfig().templateId;
+    if (tplId === 'panjabi' && (qpTpl === 'panjabi' || this.categories().length < 4)) {
+      return PANJABI_DEMO_CATEGORIES;
+    }
     if (tplId === 'amar-bazar' && (qpTpl === 'amar-bazar' || this.categories().length < 4)) {
       return AMARBAZAR_DEMO_CATEGORIES;
     }
@@ -1923,6 +1931,9 @@ export class StorefrontPage {
   readonly resolvedStorefrontProducts = computed(() => {
     const qpTpl = this.queryParams()?.get('template');
     const tplId = qpTpl || this.resolvedBuilderConfig().templateId;
+    if (tplId === 'panjabi' && (qpTpl === 'panjabi' || this.products().length < 5)) {
+      return PANJABI_DEMO_PRODUCTS;
+    }
     if (tplId === 'amar-bazar' && (qpTpl === 'amar-bazar' || this.products().length < 5)) {
       return AMARBAZAR_DEMO_PRODUCTS;
     }
@@ -1936,6 +1947,13 @@ export class StorefrontPage {
     const t = this.tenant();
     const cfg = this.themeCfg();
     const qpTemplate = this.queryParams()?.get('template');
+    if (qpTemplate === 'panjabi') {
+      return createPanjabiPresetConfig({
+        storeName: 'PANJABI',
+        hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
+        checkoutLanguage: cfg.checkoutLanguage,
+      });
+    }
     if (qpTemplate === 'amar-bazar') {
       return createAmarBazarPresetConfig({
         storeName: 'Amar Bazar',
@@ -1984,7 +2002,8 @@ export class StorefrontPage {
 
   readonly storeFontStack = computed(() => {
     const qp = this.queryParams();
-    const en = qp?.get('pEn') || this.tenant()?.storeFontEn || 'Plus Jakarta Sans';
+    const isPanjabiTpl = (qp?.get('template') || this.resolvedBuilderConfig().templateId) === 'panjabi';
+    const en = qp?.get('pEn') || (isPanjabiTpl ? 'Jost' : this.tenant()?.storeFontEn || 'Plus Jakarta Sans');
     const bn = qp?.get('pBn') || this.tenant()?.storeFontBn || 'Hind Siliguri';
     return `"${en}", "${bn}", sans-serif`;
   });

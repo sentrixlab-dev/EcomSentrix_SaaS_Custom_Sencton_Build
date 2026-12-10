@@ -20,6 +20,7 @@ import { OrderStatus, Tenant, normalizeBdPhone } from '../../core/models/saas.mo
 import { FontEngineService } from '../../core/services/font-engine.service';
 import { SaasStoreService } from '../../core/services/saas-store.service';
 import { applyClientSeo } from '../../core/utils/seo.util';
+import { SentrixBrandLogo } from './sentrix-commerce/sentrix-brand-logo';
 
 interface TrackedOrderItem {
   name: string;
@@ -61,7 +62,7 @@ const PROGRESS_MILESTONES: { key: OrderStatus; icon: string; labelEn: string; la
 
 @Component({
   selector: 'app-storefront-track-order-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, SentrixBrandLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -109,9 +110,20 @@ const PROGRESS_MILESTONES: { key: OrderStatus; icon: string; labelEn: string; la
           <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <a
               [routerLink]="['/store', storeSlug()]"
-              class="text-base sm:text-lg font-bold tracking-tight text-zinc-950 whitespace-nowrap shrink-0"
+              class="inline-flex items-center whitespace-nowrap shrink-0 focus:outline-none"
             >
-              {{ t.name }}
+              @if (isAmarBazarStore() || isPanjabiStore()) {
+                <app-sentrix-brand-logo
+                  [brandName]="isPanjabiStore() ? 'PANJABI' : t.name"
+                  [logoUrl]="t.themeConfig?.builder?.sections?.header?.logoUrl || ''"
+                  [brandDisplay]="isPanjabiStore() ? 'name' : 'logo'"
+                  [logoHeight]="36"
+                  [isAmarBazar]="isAmarBazarStore()"
+                  [isPanjabi]="isPanjabiStore()"
+                />
+              } @else {
+                <span class="text-base sm:text-lg font-bold tracking-tight text-zinc-950">{{ t.name }}</span>
+              }
             </a>
 
             <div class="flex items-center gap-2 shrink-0">
@@ -489,6 +501,18 @@ export class StorefrontTrackOrderPage {
   readonly trackForm = this.formBuilder.nonNullable.group({
     orderNumber: ['', [Validators.maxLength(40)]],
     phone: ['', [Validators.maxLength(20)]],
+  });
+
+  readonly isAmarBazarStore = computed(() => {
+    const t = this.tenant();
+    const tpl = t?.themeConfig?.builder?.templateId || t?.themeConfig?.activeThemeId || '';
+    const name = (t?.name || '').toUpperCase();
+    return tpl === 'amar-bazar' || name.includes('AMAR BAZAR') || (t?.name || '').includes('আমার বাজার');
+  });
+  readonly isPanjabiStore = computed(() => {
+    const t = this.tenant();
+    const tpl = t?.themeConfig?.builder?.templateId || t?.themeConfig?.activeThemeId || '';
+    return tpl === 'panjabi';
   });
 
   readonly isBn = computed(() => {

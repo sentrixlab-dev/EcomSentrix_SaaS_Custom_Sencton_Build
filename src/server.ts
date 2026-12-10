@@ -4412,6 +4412,22 @@ function injectSeoMetaIntoHtml(html: string, meta: DynamicSeoMeta): string {
 }
 
 /**
+ * Prevent missing/stale hashed bundle assets from falling through to HTML SSR.
+ */
+app.use((req, res, next) => {
+  if (
+    req.method === 'GET' &&
+    !req.path.startsWith('/api/') &&
+    !req.path.startsWith('/@') &&
+    /\.(?:mjs|js|css|map)$/i.test(req.path)
+  ) {
+    res.status(404).type('text/plain').send('Asset not found');
+    return;
+  }
+  next();
+});
+
+/**
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {

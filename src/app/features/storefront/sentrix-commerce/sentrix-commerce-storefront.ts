@@ -20,6 +20,11 @@ import {
   AMARBAZAR_PROMO_BANNERS,
 } from '../../../core/models/amarbazar-demo-data';
 import {
+  PANJABI_FEATURED_IDS,
+  PANJABI_HERO_SLIDES,
+  PANJABI_SIZE_GUIDE,
+} from '../../../core/models/panjabi-demo-data';
+import {
   CustomerBroadcast,
   FraudCheckResult,
   PaymentMethod,
@@ -189,16 +194,16 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       [style.--sc-accent]="accentColor()"
     >
       <!-- ==================== 1. TOP UTILITY / ANNOUNCEMENT BAR (DESKTOP OR MOBILE-ENABLED) ==================== -->
-      @if (cfg().sections.announcementBar.visible && isVisibleOnCurrentDevice('announcementBar')) {
+      @if (cfg().sections.announcementBar.visible && isVisibleOnCurrentDevice('announcementBar') && !(isPanjabi() && isMobileView())) {
         <div
           class="builder-section-frame border-b text-[11px]"
           [class.is-preview-clickable]="previewMode()"
           [class.is-selected]="previewMode() && selectedSection() === 'announcementBar'"
           [class.border-white/10]="effectiveDarkMode()"
           [class.border-slate-200/75]="!effectiveDarkMode()"
-          [style.background-color]="announcementBg()"
-          [style.color]="announcementText()"
-          [style.font-size.px]="(isNexora() || isAmarBazar()) && !isMobileView() ? null : cfg().sections.announcementBar.style.fontSize"
+          [style.background-color]="isPanjabi() ? '#183D35' : announcementBg()"
+          [style.color]="isPanjabi() ? '#FFFFFF' : announcementText()"
+          [style.font-size.px]="(isPanjabi() || isNexora() || isAmarBazar()) && !isMobileView() ? null : cfg().sections.announcementBar.style.fontSize"
           data-builder-section="announcementBar"
           data-builder-label="Announcement bar"
           tabindex="0"
@@ -212,7 +217,51 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               (action)="emitSectionQuickAction('announcementBar', $event)"
             />
           }
-          @if (isMobileView()) {
+          @if (isPanjabi()) {
+            <div class="max-w-[1260px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 py-2.5 sm:py-3 text-[12px] font-medium text-white">
+              <div class="flex items-center gap-2 tracking-wide uppercase">
+                <svg viewBox="0 0 24 24" class="h-[19px] w-[19px] shrink-0 text-[#C59B56]" [style.color]="'#C59B56'" fill="currentColor" aria-hidden="true">
+                  <path d="M1 8.5h3.2V10H1V8.5Zm1 3h2.2V13H2v-1.5Z"/>
+                  <path d="M5 6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v2.5h3.2a1 1 0 0 1 .78.37l2.2 2.75A1 1 0 0 1 22.4 12.2v3.3a1 1 0 0 1-1 1H20a2.5 2.5 0 0 1-5 0H11a2.5 2.5 0 0 1-5 0H5a1 1 0 0 1-1-1V6Zm11 4v2h4.2l-1.35-1.65A.5.5 0 0 0 18.46 10H16Z"/>
+                  <circle cx="8.5" cy="16.5" r="2"/>
+                  <circle cx="8.5" cy="16.5" r="0.8" fill="#183D35"/>
+                  <circle cx="17.5" cy="16.5" r="2"/>
+                  <circle cx="17.5" cy="16.5" r="0.8" fill="#183D35"/>
+                </svg>
+                <span>FREE DELIVERY ON ORDER OVER 2000TK</span>
+              </div>
+              <span class="hidden md:block h-4 w-px bg-white/25" aria-hidden="true"></span>
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-2 tracking-wide uppercase">
+                  <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0 text-[#C59B56]" [style.color]="'#C59B56'" fill="currentColor" aria-hidden="true">
+                    <path d="M7.5 7.5C6.1 7.5 5 6.4 5 5s1.1-2.5 2.5-2.5c1.7 0 3.2 1.6 4.5 3.8 1.3-2.2 2.8-3.8 4.5-3.8C17.9 2.5 19 3.6 19 5s-1.1 2.5-2.5 2.5H7.5Zm0-1.6H11c-.9-1.3-2.1-2-3.3-2-.6 0-1.1.5-1.1 1s.4 1 .9 1Zm9 0c.5 0 .9-.4.9-1s-.5-1-1.1-1c-1.2 0-2.4.7-3.3 2h3.5Z"/>
+                    <rect x="3" y="8" width="18" height="3.5" rx="0.8"/>
+                    <rect x="11.1" y="8" width="1.8" height="3.5" fill="#183D35"/>
+                    <path d="M4.5 12.6H11V21H5.8a1.3 1.3 0 0 1-1.3-1.3v-7.1Zm8.5 0h6.5v7.1a1.3 1.3 0 0 1-1.3 1.3H13v-8.4Z"/>
+                  </svg>
+                  <span>NEW EID COLLECTION IS LIVE</span>
+                </span>
+                <button
+                  type="button"
+                  (click)="openCatalog()"
+                  class="inline-flex items-center gap-1 rounded-[2px] bg-[#C59B56] hover:bg-[#B38A46] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#183D35] transition-colors"
+                >
+                  <span>SHOP NOW</span>
+                  <span>→</span>
+                </button>
+              </div>
+              <span class="hidden md:block h-4 w-px bg-white/25" aria-hidden="true"></span>
+              <a
+                [href]="'tel:' + (cfg().sections.header.hotlineNumber || cfg().sections.footer.contactPhone || '01700-000000')"
+                class="inline-flex items-center gap-2 font-semibold text-white hover:text-[#C59B56] transition-colors tabular-nums"
+              >
+                <svg viewBox="0 0 24 24" class="h-[17px] w-[17px] shrink-0 text-[#C59B56]" [style.color]="'#C59B56'" fill="currentColor" aria-hidden="true">
+                  <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2Z"/>
+                </svg>
+                <span>{{ cfg().sections.header.hotlineNumber || cfg().sections.footer.contactPhone || '01700-000000' }}</span>
+              </a>
+            </div>
+          } @else if (isMobileView()) {
             <div class="w-full px-3 py-1.5 flex items-center justify-center gap-1.5 text-center text-[10.5px] font-semibold truncate">
               @if (cfg().sections.announcementBar.content.emoji) {
                 <span>{{ cfg().sections.announcementBar.content.emoji }}</span>
@@ -303,14 +352,15 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       @if (cfg().sections.header.visible && isVisibleOnCurrentDevice('header')) {
         <header
           class="builder-section-frame relative z-50 border-b backdrop-blur-md"
-          [class.sc-sticky-header]="!isAmarBazar() || isMobileView()"
+          [class.sc-sticky-header]="(!isAmarBazar() && !isPanjabi()) || isMobileView()"
           [class.is-scrolled]="headerScrolled()"
           [class.is-preview-clickable]="previewMode()"
           [class.is-selected]="previewMode() && selectedSection() === 'header'"
-          [class.border-white/10]="effectiveDarkMode()"
-          [class.bg-[#0d1017]/95]="effectiveDarkMode()"
-          [class.border-slate-200/75]="!effectiveDarkMode()"
-          [class.bg-white/95]="!effectiveDarkMode()"
+          [class.border-white/10]="effectiveDarkMode() && !isPanjabi()"
+          [class.bg-[#0d1017]/95]="effectiveDarkMode() && !isPanjabi()"
+          [class.border-slate-200/75]="!effectiveDarkMode() || isPanjabi()"
+          [class.bg-white/95]="!effectiveDarkMode() && !isPanjabi()"
+          [class.bg-white]="isPanjabi()"
           data-builder-section="header"
           data-builder-label="Header"
           tabindex="0"
@@ -325,7 +375,155 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             />
           }
 
-          @if (isAmarBazar() && isMobileView()) {
+          @if (isPanjabi() && isMobileView()) {
+            <!-- ======== PANJABI MOBILE HEADER (CLEAN SINGLE APP BAR) ======== -->
+            <div class="bg-white px-3.5 py-2.5 flex items-center justify-between border-b border-slate-100">
+              <button
+                type="button"
+                (click)="mobileDrawerOpen.set(true)"
+                [attr.aria-label]="isBn() ? 'মেনু খুলুন' : 'Open navigation menu'"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[#111827] hover:bg-slate-100"
+              >
+                <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                (click)="openHome()"
+                aria-label="Go to Panjabi home"
+                class="cursor-pointer focus:outline-none"
+              >
+                <app-sentrix-brand-logo
+                  [brandName]="resolvedBrandName()"
+                  [logoUrl]="cfg().sections.header.logoUrl"
+                  [brandDisplay]="'name'"
+                  [logoHeight]="30"
+                  [primaryColor]="'#183D35'"
+                  [darkSurface]="false"
+                  [isPanjabi]="true"
+                />
+              </button>
+
+              <div class="flex items-center gap-1.5 shrink-0 text-[#111827]">
+                <button
+                  type="button"
+                  (click)="openCustomerPortal('profile')"
+                  aria-label="Account"
+                  class="flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
+                >
+                  <svg viewBox="0 0 24 24" class="h-[23px] w-[23px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  (click)="cartDrawerOpen.set(true)"
+                  aria-label="Open cart"
+                  class="relative flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
+                >
+                  <svg viewBox="0 0 24 24" class="h-[23px] w-[23px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="21" r="1"/>
+                    <circle cx="19" cy="21" r="1"/>
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+                  </svg>
+                  <span class="absolute -top-0.5 -right-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#183D35] px-1 text-[9.5px] font-bold text-white tabular-nums">
+                    {{ cartCount() }}
+                  </span>
+                </button>
+              </div>
+            </div>
+          } @else if (isPanjabi()) {
+            <!-- ======== PANJABI DESKTOP ROW 2: LOGO + SEARCH BAR + ICONS ======== -->
+            <div class="bg-white border-b border-slate-100 py-4">
+              <div class="max-w-[1260px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-6">
+                <button
+                  type="button"
+                  (click)="openHome()"
+                  aria-label="Go to Panjabi homepage"
+                  class="shrink-0 cursor-pointer focus:outline-none"
+                >
+                  <app-sentrix-brand-logo
+                    [brandName]="resolvedBrandName()"
+                    [logoUrl]="cfg().sections.header.logoUrl"
+                    [brandDisplay]="'name'"
+                    [logoHeight]="36"
+                    [primaryColor]="'#183D35'"
+                    [darkSurface]="false"
+                    [isPanjabi]="true"
+                  />
+                </button>
+
+                <div class="flex-1 max-w-[540px] flex items-center overflow-hidden rounded-[2px] border border-slate-300 bg-white">
+                  <input
+                    type="search"
+                    [value]="searchQuery()"
+                    (input)="onSearchInput($any($event.target).value)"
+                    (keydown.enter)="openCatalog()"
+                    placeholder="Search for Products..."
+                    class="flex-1 min-w-0 h-11 bg-transparent px-4 text-[13px] text-[#111827] placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    (click)="openCatalog()"
+                    aria-label="Search Products"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center bg-[#111827] text-white hover:bg-[#183D35] transition-colors"
+                  >
+                    <svg viewBox="0 0 24 24" class="h-[20px] w-[20px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"/>
+                      <path d="m21 21-4.3-4.3"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-4 shrink-0 text-[#111827]">
+                  <button
+                    type="button"
+                    (click)="toggleWishlistFilter()"
+                    aria-label="Wishlist"
+                    class="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
+                  >
+                    <svg viewBox="0 0 24 24" class="h-[25px] w-[25px]" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                    </svg>
+                    @if (wishlistIds().size > 0) {
+                      <span class="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#183D35] px-1 text-[10px] font-bold text-white tabular-nums">
+                        {{ wishlistIds().size }}
+                      </span>
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openCustomerPortal('profile')"
+                    aria-label="Account"
+                    class="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
+                  >
+                    <svg viewBox="0 0 24 24" class="h-[25px] w-[25px]" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cartDrawerOpen.set(true)"
+                    aria-label="Shopping Cart"
+                    class="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
+                  >
+                    <svg viewBox="0 0 24 24" class="h-[25px] w-[25px]" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="8" cy="21" r="1"/>
+                      <circle cx="19" cy="21" r="1"/>
+                      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+                    </svg>
+                    <span class="absolute -top-0.5 -right-0.5 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-[#C59B56] px-1 text-[10px] font-extrabold text-white tabular-nums">
+                      {{ cartCount() }}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          } @else if (isAmarBazar() && isMobileView()) {
             <!-- ======== AMAR BAZAR MOBILE HEADER (REFERENCE IMAGE 5) ======== -->
             <div class="bg-white px-3 pt-2.5 pb-2.5 space-y-2.5 border-b border-slate-100">
               <div class="flex items-center justify-between gap-2">
@@ -338,7 +536,12 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
 
-                <button type="button" (click)="openHome()" class="focus:outline-none">
+                <button
+                  type="button"
+                  (click)="openHome()"
+                  [attr.aria-label]="isBn() ? 'হোম পেজে যান' : 'Go to homepage'"
+                  class="cursor-pointer focus:outline-none"
+                >
                   <app-sentrix-brand-logo
                     [brandName]="resolvedBrandName()"
                     [logoUrl]="cfg().sections.header.logoUrl"
@@ -346,6 +549,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                     [logoHeight]="32"
                     [primaryColor]="'#F48721'"
                     [darkSurface]="false"
+                    [isAmarBazar]="isAmarBazar()"
                   />
                 </button>
 
@@ -397,7 +601,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                     <mat-icon class="!text-[23px] !w-6 !h-6">menu</mat-icon>
                   </button>
 
-                  <button type="button" (click)="openHome()" class="min-w-0 focus:outline-none">
+                  <button type="button" (click)="openHome()" class="min-w-0 cursor-pointer focus:outline-none">
                     <app-sentrix-brand-logo
                       [brandName]="resolvedBrandName()"
                       [logoUrl]="cfg().sections.header.logoUrl"
@@ -406,6 +610,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                       [primaryColor]="primaryColor()"
                       [darkSurface]="effectiveDarkMode()"
                       [inlineName]="true"
+                      [isAmarBazar]="isAmarBazar()"
                       [tagline]="isBn() ? 'বিশ্বস্ত অনলাইন শপ' : 'Your Trusted Online Store'"
                     />
                   </button>
@@ -493,7 +698,12 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             <!-- ======== AMAR BAZAR 2-ROW HEADER (WHITE TOP + SOLID BLACK NAV BAR) ======== -->
             <div class="bg-white">
               <div [class]="containerClass() + ' flex items-center justify-between gap-6 py-3.5'">
-                <button type="button" (click)="openHome()" class="shrink-0 focus:outline-none">
+                <button
+                  type="button"
+                  (click)="openHome()"
+                  [attr.aria-label]="isBn() ? 'হোম পেজে যান' : 'Go to homepage'"
+                  class="shrink-0 cursor-pointer focus:outline-none"
+                >
                   <app-sentrix-brand-logo
                     [brandName]="resolvedBrandName()"
                     [logoUrl]="cfg().sections.header.logoUrl"
@@ -501,6 +711,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                     [logoHeight]="42"
                     [primaryColor]="'#F48721'"
                     [darkSurface]="false"
+                    [isAmarBazar]="isAmarBazar()"
                   />
                 </button>
 
@@ -604,7 +815,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           } @else if (isNexora()) {
             <!-- ======== NEXORA MART SINGLE-ROW DESKTOP HEADER ======== -->
             <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-2.5'">
-              <button type="button" (click)="openHome()" class="shrink-0 focus:outline-none">
+              <button type="button" (click)="openHome()" class="shrink-0 cursor-pointer focus:outline-none">
                 <app-sentrix-brand-logo
                   [brandName]="resolvedBrandName()"
                   [logoUrl]="cfg().sections.header.logoUrl"
@@ -612,6 +823,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   [logoHeight]="cfg().sections.header.logoHeight"
                   [primaryColor]="primaryColor()"
                   [darkSurface]="effectiveDarkMode()"
+                  [isAmarBazar]="isAmarBazar()"
                 />
               </button>
 
@@ -680,7 +892,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               <button
                 type="button"
                 (click)="openHome()"
-                class="shrink-0 focus:outline-none"
+                class="shrink-0 cursor-pointer focus:outline-none"
                 [class.mx-auto]="cfg().sections.header.logoPosition === 'center'"
               >
                 <app-sentrix-brand-logo
@@ -690,6 +902,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   [logoHeight]="cfg().sections.header.logoHeight"
                   [primaryColor]="primaryColor()"
                   [darkSurface]="effectiveDarkMode()"
+                  [isAmarBazar]="isAmarBazar()"
                 />
               </button>
 
@@ -1036,6 +1249,88 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
         </header>
       }
 
+      @if (isPanjabi() && !isMobileView() && cfg().sections.header.visible && isVisibleOnCurrentDevice('header')) {
+        <!-- Panjabi Row 3 Sticky Centered Menu Bar -->
+        <nav aria-label="Panjabi Primary Navigation" class="sticky top-0 z-40 bg-white border-b border-slate-200/80 py-2.5 shadow-2xs">
+          <div class="max-w-[1260px] mx-auto px-4 sm:px-6 flex items-center justify-center gap-7 text-[12.5px] font-bold tracking-wider text-[#111827]">
+            <button
+              type="button"
+              (click)="openHome()"
+              class="uppercase whitespace-nowrap hover:text-[#183D35] transition-colors"
+              [class.text-[#C59B56]]="activePage() === 'home' && panjabiSubView() === 'none'"
+            >
+              HOME
+            </button>
+            <button
+              type="button"
+              (click)="openCatalog()"
+              class="uppercase whitespace-nowrap hover:text-[#183D35] transition-colors"
+              [class.text-[#183D35]]="activePage() === 'catalog' && panjabiSubView() === 'none'"
+              [class.underline]="activePage() === 'catalog' && panjabiSubView() === 'none'"
+              [class.underline-offset-4]="activePage() === 'catalog' && panjabiSubView() === 'none'"
+            >
+              SHOP
+            </button>
+
+            <div
+              class="relative py-1 -my-1"
+              (mouseenter)="panjabiDropdownOpen.set(true)"
+              (mouseleave)="panjabiDropdownOpen.set(false)"
+            >
+              <button
+                type="button"
+                (click)="panjabiDropdownOpen.set(!panjabiDropdownOpen())"
+                class="inline-flex items-center gap-0.5 uppercase whitespace-nowrap hover:text-[#183D35] transition-colors"
+              >
+                <span>PANJABI</span>
+                <mat-icon class="!text-[16px] !w-4 !h-4">keyboard_arrow_down</mat-icon>
+              </button>
+              @if (panjabiDropdownOpen()) {
+                <div class="absolute left-1/2 -translate-x-1/2 top-full z-[60] mt-1 w-56 rounded-[4px] border border-slate-200 bg-white py-1.5 shadow-xl text-left text-[12px] font-semibold text-[#111827]">
+                  @for (catItem of panjabiDropdownItems; track catItem.slug) {
+                    <button
+                      type="button"
+                      (click)="panjabiDropdownOpen.set(false); openPanjabiCategorySlug(catItem.slug)"
+                      class="block w-full px-4 py-2 text-left hover:bg-[#183D35]/5 hover:text-[#183D35] transition-colors"
+                    >
+                      {{ catItem.label }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="openPanjabiOffers()"
+              class="uppercase whitespace-nowrap hover:text-[#183D35] transition-colors"
+              [class.text-[#670528]]="panjabiSubView() === 'offers'"
+              [class.underline]="panjabiSubView() === 'offers'"
+              [class.underline-offset-4]="panjabiSubView() === 'offers'"
+            >
+              OFFERS &amp; DEALS
+            </button>
+            <button
+              type="button"
+              (click)="navigateTarget({ type: 'page', value: 'track-order' })"
+              class="uppercase whitespace-nowrap hover:text-[#183D35] transition-colors"
+            >
+              TRACK ORDER
+            </button>
+            <button
+              type="button"
+              (click)="openPanjabiContact()"
+              class="uppercase whitespace-nowrap hover:text-[#183D35] transition-colors"
+              [class.text-[#183D35]]="panjabiSubView() === 'contact'"
+              [class.underline]="panjabiSubView() === 'contact'"
+              [class.underline-offset-4]="panjabiSubView() === 'contact'"
+            >
+              CONTACT US
+            </button>
+          </div>
+        </nav>
+      }
+
       @if (isAmarBazar() && !isMobileView() && cfg().sections.header.visible && isVisibleOnCurrentDevice('header')) {
         <!-- Amar Bazar Sticky Black Navigation Bar (Only this bar stays sticky on scroll) -->
         <nav class="sticky top-0 z-30 bg-[#000000] text-white shadow-sm">
@@ -1087,9 +1382,138 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       }
 
       <!-- ==================== MAIN STOREFRONT BODY ==================== -->
-      <main [class]="(isMobileView() ? 'w-full px-3.5' : containerClass()) + ' flex-1 w-full'">
+      <main [class]="isPanjabi() ? 'w-full flex-1 bg-white' : ((isMobileView() ? 'w-full px-3.5' : containerClass()) + ' flex-1 w-full')">
         @if (activePage() === 'home') {
-          @if (isAmarBazar()) {
+          @if (isPanjabi()) {
+            <!-- ======================================================== -->
+            <!-- PANJABI DEDICATED HOMEPAGE (HERO + FEATURED + ALL TABBED) -->
+            <!-- ======================================================== -->
+            <div class="w-full bg-white pb-10 sm:pb-14">
+              <!-- 1. Full-Width Hero Carousel -->
+              <section class="relative w-full overflow-hidden bg-[#183D35]">
+                <div [class]="isMobileView() ? 'relative h-[210px] w-full overflow-hidden' : 'relative h-[380px] sm:h-[460px] lg:h-[600px] w-full overflow-hidden'">
+                  <div
+                    class="flex h-full w-full transition-transform duration-500 ease-out"
+                    [style.transform]="'translateX(-' + (panjabiHeroIndex() * 100) + '%)'"
+                  >
+                    @for (slide of panjabiHeroSlides; track slide.url) {
+                      <button type="button" (click)="openCatalog()" class="w-full h-full shrink-0 focus:outline-none">
+                        <img [src]="slide.url" [alt]="slide.alt" class="h-full w-full object-cover object-center" referrerpolicy="no-referrer" />
+                      </button>
+                    }
+                  </div>
+
+                  <button
+                    type="button"
+                    (click)="panjabiHeroIndex.set((panjabiHeroIndex() - 1 + panjabiHeroSlides.length) % panjabiHeroSlides.length)"
+                    aria-label="Previous hero slide"
+                    class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/80 hover:bg-white text-[#111827] shadow-sm transition-colors"
+                  >
+                    <mat-icon class="!text-[20px] !w-5 !h-5">chevron_left</mat-icon>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="panjabiHeroIndex.set((panjabiHeroIndex() + 1) % panjabiHeroSlides.length)"
+                    aria-label="Next hero slide"
+                    class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/80 hover:bg-white text-[#111827] shadow-sm transition-colors"
+                  >
+                    <mat-icon class="!text-[20px] !w-5 !h-5">chevron_right</mat-icon>
+                  </button>
+
+                  <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
+                    @for (slide of panjabiHeroSlides; track slide.url; let i = $index) {
+                      <button
+                        type="button"
+                        (click)="panjabiHeroIndex.set(i)"
+                        [attr.aria-label]="'Slide ' + (i + 1)"
+                        class="h-2 rounded-full transition-all"
+                        [class]="panjabiHeroIndex() === i ? 'w-6 bg-white' : 'w-2 bg-white/55 hover:bg-white/85'"
+                      ></button>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <!-- 2. FEATURED PANJABI -->
+              <section class="max-w-[1260px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
+                <h2 class="text-center text-lg sm:text-xl font-extrabold uppercase tracking-[0.14em] text-[#111827] mb-6">
+                  FEATURED PANJABI
+                </h2>
+
+                <div [class]="isMobileView() ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4'">
+                  @for (p of panjabiVisibleFeatured(); track p.id) {
+                    <app-sentrix-product-card
+                      [product]="p"
+                      [variant]="'panjabi'"
+                      [mobileView]="isMobileView()"
+                      [currency]="currency()"
+                      [primaryColor]="'#183D35'"
+                      [darkMode]="false"
+                      [isBn]="isBn()"
+                      (viewProduct)="openProductDetail($event)"
+                      (addToCart)="addProductToCart.emit($event)"
+                      (buyNow)="handleBuyNow($event)"
+                    />
+                  }
+                </div>
+
+                @if (panjabiFeaturedDotIndices().length > 1) {
+                  <div class="mt-5 flex items-center justify-center gap-2">
+                    @for (dotIdx of panjabiFeaturedDotIndices(); track dotIdx) {
+                      <button
+                        type="button"
+                        (click)="panjabiFeaturedPage.set(dotIdx)"
+                        [attr.aria-label]="'Featured page ' + (dotIdx + 1)"
+                        class="h-2 w-2 rounded-full transition-colors"
+                        [class]="panjabiFeaturedPage() === dotIdx ? 'bg-[#111827]' : 'bg-slate-300 hover:bg-slate-400'"
+                      ></button>
+                    }
+                  </div>
+                }
+              </section>
+
+              <!-- 3. ALL PANJABI (Centered Filter Tabs + 4-Col Desktop / 2-Col Mobile Grid) -->
+              <section class="max-w-[1260px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14">
+                <h2 class="text-center text-lg sm:text-xl font-extrabold uppercase tracking-[0.14em] text-[#111827] mb-4">
+                  ALL PANJABI
+                </h2>
+
+                <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-7 border-b border-slate-100 pb-3 mb-7">
+                  @for (tab of panjabiCollectionTabs; track tab.id) {
+                    <button
+                      type="button"
+                      (click)="panjabiActiveTab.set(tab.id)"
+                      class="pb-1.5 text-[11.5px] sm:text-[12.5px] uppercase tracking-wider transition-colors"
+                      [class]="
+                        panjabiActiveTab() === tab.id
+                          ? 'border-b-2 border-[#111827] font-extrabold text-[#111827]'
+                          : 'font-semibold text-slate-500 hover:text-[#111827]'
+                      "
+                    >
+                      {{ tab.label }}
+                    </button>
+                  }
+                </div>
+
+                <div [class]="isMobileView() ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5'">
+                  @for (p of panjabiTabProducts(); track p.id) {
+                    <app-sentrix-product-card
+                      [product]="p"
+                      [variant]="'panjabi'"
+                      [mobileView]="isMobileView()"
+                      [currency]="currency()"
+                      [primaryColor]="'#183D35'"
+                      [darkMode]="false"
+                      [isBn]="isBn()"
+                      (viewProduct)="openProductDetail($event)"
+                      (addToCart)="addProductToCart.emit($event)"
+                      (buyNow)="handleBuyNow($event)"
+                    />
+                  }
+                </div>
+              </section>
+            </div>
+          } @else if (isAmarBazar()) {
             <!-- ======================================================== -->
             <!-- AMAR BAZAR DEDICATED 9-SECTION HOMEPAGE (MOBILE + DESKTOP) -->
             <!-- ======================================================== -->
@@ -3063,38 +3487,481 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           <!-- ======================================================== -->
           <!-- DEDICATED CATEGORIES PAGE (SHOP BY CATEGORY) -->
           <!-- ======================================================== -->
-          <section class="py-10 sm:py-14 space-y-10">
-            <div class="text-center space-y-2 max-w-2xl mx-auto">
-              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" [class]="effectiveDarkMode() ? 'text-white' : 'text-[#111827]'">
-                {{ isBn() ? 'ক্যাটাগরি অনুযায়ী শপিং' : 'Shop by Category' }}
-              </h1>
-              <p class="text-xs sm:text-sm text-slate-500">
-                {{ isBn() ? 'আপনার পছন্দের ক্যাটাগরি বেছে নিন এবং সেরা পণ্যগুলো দেখুন' : 'Explore our carefully curated categories and find exactly what you are looking for' }}
-              </p>
-            </div>
+          <div [class]="isPanjabi() ? (isMobileView() ? 'w-full px-3.5' : 'mx-auto w-full max-w-[1260px] px-4 sm:px-6') : ''">
+            <section class="py-10 sm:py-14 space-y-10">
+              <div class="text-center space-y-2 max-w-2xl mx-auto">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" [class]="effectiveDarkMode() ? 'text-white' : 'text-[#111827]'">
+                  {{ isBn() ? 'ক্যাটাগরি অনুযায়ী শপিং' : 'Shop by Category' }}
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500">
+                  {{ isBn() ? 'আপনার পছন্দের ক্যাটাগরি বেছে নিন এবং সেরা পণ্যগুলো দেখুন' : 'Explore our carefully curated categories and find exactly what you are looking for' }}
+                </p>
+              </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8">
-              @for (cat of displayCategories(); track cat.id) {
-                <button
-                  type="button"
-                  (click)="selectCategoryAndBrowse(cat.id)"
-                  class="group flex flex-col items-center gap-3 focus:outline-none"
-                >
-                  <span class="flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-[#F9F9F9] p-3 shadow-xs transition-all group-hover:-translate-y-1 group-hover:border-[#FF6900] group-hover:shadow-md">
-                    @if (cat.imageUrl) {
-                      <img [src]="cat.imageUrl" [alt]="cat.name" class="h-full w-full object-contain rounded-full" referrerpolicy="no-referrer" />
-                    } @else {
-                      <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-400">category</mat-icon>
-                    }
-                  </span>
-                  <span class="text-xs sm:text-[13px] font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors text-center">
-                    {{ cat.name }}
-                  </span>
-                </button>
-              }
-            </div>
-          </section>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8">
+                @for (cat of displayCategories(); track cat.id) {
+                  <button
+                    type="button"
+                    (click)="selectCategoryAndBrowse(cat.id)"
+                    class="group flex flex-col items-center gap-3 focus:outline-none"
+                  >
+                    <span class="flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-[#F9F9F9] p-3 shadow-xs transition-all group-hover:-translate-y-1 group-hover:border-[#FF6900] group-hover:shadow-md">
+                      @if (cat.imageUrl) {
+                        <img [src]="cat.imageUrl" [alt]="cat.name" class="h-full w-full object-contain rounded-full" referrerpolicy="no-referrer" />
+                      } @else {
+                        <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-400">category</mat-icon>
+                      }
+                    </span>
+                    <span class="text-xs sm:text-[13px] font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors text-center">
+                      {{ cat.name }}
+                    </span>
+                  </button>
+                }
+              </div>
+            </section>
+          </div>
         } @else if (activePage() === 'catalog') {
+          @if (isPanjabi()) {
+            @if (panjabiSubView() === 'offers') {
+              <!-- ======== PANJABI OFFERS & DEALS VIEW ======== -->
+              <div class="w-full bg-white pb-12">
+                <div class="w-full bg-[#670528] text-white py-8 sm:py-11 px-4 text-center">
+                  <h1 class="text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.14em]">
+                    OFFERS &amp; DEALS
+                  </h1>
+                  <p class="mt-2 text-xs sm:text-sm text-white/85 uppercase tracking-wider">
+                    EXCLUSIVE SAVINGS ON EMBROIDERED, FORMAL &amp; FESTIVE PANJABI
+                  </p>
+                </div>
+
+                <div class="max-w-[1260px] mx-auto px-4 sm:px-6 pt-7 sm:pt-10 space-y-6">
+                  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#111827]">
+                      {{ panjabiOfferProducts().length }} DISCOUNTED ITEMS AVAILABLE
+                    </p>
+                    <button
+                      type="button"
+                      (click)="openCatalog()"
+                      class="text-xs font-bold uppercase tracking-wider text-[#183D35] hover:text-[#C59B56] transition-colors"
+                    >
+                      VIEW ALL PRODUCTS →
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                    @for (p of panjabiOfferProducts(); track p.id) {
+                      <app-sentrix-product-card
+                        [product]="p"
+                        [variant]="'panjabi'"
+                        [mobileView]="isMobileView()"
+                        [currency]="currency()"
+                        [primaryColor]="'#183D35'"
+                        [darkMode]="false"
+                        [isBn]="isBn()"
+                        (viewProduct)="openProductDetail($event)"
+                        (addToCart)="addProductToCart.emit($event)"
+                        (buyNow)="handleBuyNow($event)"
+                      />
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else if (panjabiSubView() === 'contact') {
+              <!-- ======== PANJABI CONTACT US VIEW ======== -->
+              <div class="w-full bg-white pb-14">
+                <div class="w-full bg-[#183D35] text-white py-8 sm:py-11 px-4 text-center">
+                  <h1 class="text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.14em]">
+                    CONTACT US
+                  </h1>
+                  <p class="mt-2 text-xs sm:text-sm text-white/80 uppercase tracking-wider">
+                    CUSTOMER CARE, SIZING GUIDANCE &amp; SHOWROOM SUPPORT
+                  </p>
+                </div>
+
+                <div class="max-w-[1260px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+                    <div class="lg:col-span-5 space-y-3.5">
+                      <div class="flex items-start gap-3.5 rounded-[4px] border border-slate-200 bg-white p-4">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#183D35] text-[#C59B56]">
+                          <mat-icon class="!text-[20px] !w-5 !h-5">call</mat-icon>
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Call Support</p>
+                          <a
+                            [href]="'tel:' + (cfg().sections.footer.contactPhone || cfg().sections.header.hotlineNumber || '01700-000000')"
+                            class="mt-0.5 block text-base font-extrabold text-[#111827] hover:text-[#183D35] tabular-nums"
+                          >
+                            {{ cfg().sections.footer.contactPhone || cfg().sections.header.hotlineNumber || '01700-000000' }}
+                          </a>
+                          <p class="mt-0.5 text-xs text-slate-500">Order assistance &amp; sizing consultation</p>
+                        </div>
+                      </div>
+
+                      <div class="flex items-start gap-3.5 rounded-[4px] border border-slate-200 bg-white p-4">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#183D35] text-[#C59B56]">
+                          <mat-icon class="!text-[20px] !w-5 !h-5">mail</mat-icon>
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Email Us</p>
+                          <a
+                            [href]="'mailto:' + (cfg().sections.footer.contactEmail || 'support@example.com')"
+                            class="mt-0.5 block text-base font-extrabold text-[#111827] hover:text-[#183D35] break-all"
+                          >
+                            {{ cfg().sections.footer.contactEmail || 'support@example.com' }}
+                          </a>
+                          <p class="mt-0.5 text-xs text-slate-500">Replies within 24 business hours</p>
+                        </div>
+                      </div>
+
+                      <div class="flex items-start gap-3.5 rounded-[4px] border border-slate-200 bg-white p-4">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#183D35] text-[#C59B56]">
+                          <mat-icon class="!text-[20px] !w-5 !h-5">schedule</mat-icon>
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Support Hours</p>
+                          <p class="mt-0.5 text-base font-extrabold text-[#111827]">Daily 9:00 AM – 10:00 PM</p>
+                          <p class="mt-0.5 text-xs text-slate-500">Open 7 days a week including Friday</p>
+                        </div>
+                      </div>
+
+                      <div class="flex items-start gap-3.5 rounded-[4px] border border-slate-200 bg-white p-4">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#183D35] text-[#C59B56]">
+                          <mat-icon class="!text-[20px] !w-5 !h-5">location_on</mat-icon>
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Office Location</p>
+                          <p class="mt-0.5 text-base font-extrabold text-[#111827]">
+                            Dhaka, Bangladesh
+                          </p>
+                          <p class="mt-0.5 text-xs text-slate-500">Nationwide Cash on Delivery available</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="lg:col-span-7 flex flex-col rounded-[4px] border border-slate-200 bg-white overflow-hidden">
+                      <div class="flex items-center justify-between border-b border-slate-200 bg-[#F8F8F6] px-5 py-3.5">
+                        <div class="flex items-center gap-2">
+                          <mat-icon class="!text-[18px] !w-4 !h-4 text-[#183D35]">storefront</mat-icon>
+                          <span class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                            PANJABI FLAGSHIP HUB — DHAKA
+                          </span>
+                        </div>
+                        <span class="rounded-[2px] bg-[#183D35] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B56]">
+                          OPEN TODAY
+                        </span>
+                      </div>
+
+                      <div class="relative flex-1 min-h-[280px] bg-[#EFECE5] flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+                        <div class="pointer-events-none absolute inset-0 opacity-25 bg-[radial-gradient(#183D35_1px,transparent_1px)] [background-size:20px_20px]"></div>
+                        <div class="relative z-10 max-w-md space-y-3 rounded-[4px] border border-slate-200 bg-white/95 p-6 shadow-sm">
+                          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#183D35] text-[#C59B56]">
+                            <mat-icon class="!text-[24px] !w-6 !h-6">pin_drop</mat-icon>
+                          </div>
+                          <h2 class="text-base font-extrabold uppercase tracking-wider text-[#111827]">
+                            Dhaka, Bangladesh
+                          </h2>
+                          <p class="text-xs text-slate-600 leading-relaxed">
+                            Same-day dispatch across Dhaka Metro and 48–72h nationwide courier delivery with cash-on-delivery verification.
+                          </p>
+                          <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                            <a
+                              [href]="panjabiWhatsappUrl()"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="inline-flex items-center gap-1.5 rounded-[3px] bg-[#16A34A] hover:bg-[#15803D] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                            >
+                              <mat-icon class="!text-[16px] !w-4 !h-4">chat</mat-icon>
+                              <span>WhatsApp Support</span>
+                            </a>
+                            <a
+                              [href]="'tel:' + (cfg().sections.footer.contactPhone || cfg().sections.header.hotlineNumber || '01700-000000')"
+                              class="inline-flex items-center gap-1.5 rounded-[3px] bg-[#183D35] hover:bg-[#122F29] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                            >
+                              <mat-icon class="!text-[16px] !w-4 !h-4">call</mat-icon>
+                              <span>Call Now</span>
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <!-- ======== PANJABI SHOP PAGE (GOLD BANNER + SIDEBAR FILTERS + 3-COL GRID) ======== -->
+              <div class="w-full bg-white pb-12">
+                <div class="w-full bg-[#C59B56] text-white py-8 sm:py-11 px-4 text-center">
+                  <h1 class="text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.14em]">
+                    {{ panjabiShopBannerTitle() }}
+                  </h1>
+                  <p class="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/90">
+                    HOME / SHOP
+                  </p>
+                </div>
+
+                <div class="max-w-[1260px] mx-auto px-4 sm:px-6 pt-6 sm:pt-9">
+                  <!-- Mobile Filter Toggle -->
+                  <div class="lg:hidden flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#111827]">
+                      {{ panjabiShopFilteredProducts().length }} Products
+                    </p>
+                    <button
+                      type="button"
+                      (click)="panjabiMobileFilterOpen.set(!panjabiMobileFilterOpen())"
+                      class="inline-flex items-center gap-1.5 rounded-[3px] border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#111827]"
+                    >
+                      <mat-icon class="!text-[16px] !w-4 !h-4 text-[#183D35]">tune</mat-icon>
+                      <span>{{ panjabiMobileFilterOpen() ? 'Hide Filters' : 'Filters' }}</span>
+                    </button>
+                  </div>
+
+                  <div class="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+                    <!-- Left Filter Sidebar -->
+                    <aside
+                      [class]="(panjabiMobileFilterOpen() ? 'block' : 'hidden') + ' lg:block w-full lg:w-64 shrink-0 space-y-5 rounded-[4px] border border-slate-200 bg-white p-4'"
+                    >
+                      <!-- 1. Search Products -->
+                      <div class="space-y-2">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Search Products
+                        </h2>
+                        <input
+                          type="search"
+                          [value]="panjabiShopSearch()"
+                          (input)="panjabiShopSearch.set($any($event.target).value); panjabiCatalogLimit.set(12)"
+                          placeholder="Search by name or color..."
+                          class="w-full rounded-[3px] border border-slate-300 px-3 py-2 text-xs text-[#111827] placeholder:text-slate-400 focus:border-[#183D35] focus:outline-none"
+                        />
+                      </div>
+
+                      <!-- 2. Categories -->
+                      <div class="border-t border-slate-100 pt-4 space-y-2.5">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Categories
+                        </h2>
+                        <div class="space-y-1.5 text-xs">
+                          <button
+                            type="button"
+                            (click)="panjabiSelectedCatSlug.set('all'); panjabiCatalogLimit.set(12)"
+                            class="flex w-full items-center justify-between py-1 text-left transition-colors"
+                            [class]="panjabiSelectedCatSlug() === 'all' ? 'font-extrabold text-[#183D35]' : 'text-slate-600 hover:text-[#111827]'"
+                          >
+                            <span class="flex items-center gap-2">
+                              <span
+                                class="flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border"
+                                [class]="panjabiSelectedCatSlug() === 'all' ? 'border-[#183D35] bg-[#183D35] text-white' : 'border-slate-300'"
+                              >
+                                @if (panjabiSelectedCatSlug() === 'all') {
+                                  <mat-icon class="!text-[11px] !w-3 !h-3">check</mat-icon>
+                                }
+                              </span>
+                              <span>All Panjabi</span>
+                            </span>
+                            <span class="text-slate-400 tabular-nums">({{ products().length }})</span>
+                          </button>
+
+                          @for (cat of panjabiShopCategories(); track cat.slug) {
+                            <button
+                              type="button"
+                              (click)="panjabiSelectedCatSlug.set(cat.slug); panjabiCatalogLimit.set(12)"
+                              class="flex w-full items-center justify-between py-1 text-left transition-colors"
+                              [class]="panjabiSelectedCatSlug() === cat.slug ? 'font-extrabold text-[#183D35]' : 'text-slate-600 hover:text-[#111827]'"
+                            >
+                              <span class="flex items-center gap-2 min-w-0">
+                                <span
+                                  class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border"
+                                  [class]="panjabiSelectedCatSlug() === cat.slug ? 'border-[#183D35] bg-[#183D35] text-white' : 'border-slate-300'"
+                                >
+                                  @if (panjabiSelectedCatSlug() === cat.slug) {
+                                    <mat-icon class="!text-[11px] !w-3 !h-3">check</mat-icon>
+                                  }
+                                </span>
+                                <span class="truncate">{{ cat.name }}</span>
+                              </span>
+                              <span class="text-slate-400 tabular-nums shrink-0">({{ cat.count }})</span>
+                            </button>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 3. Filter by Size -->
+                      <div class="border-t border-slate-100 pt-4 space-y-2.5">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Size
+                        </h2>
+                        <div class="flex flex-wrap gap-1.5">
+                          @for (sz of ['all', 'S', 'M', 'L', 'XL', 'XXL']; track sz) {
+                            <button
+                              type="button"
+                              (click)="panjabiSelectedSize.set(sz); panjabiCatalogLimit.set(12)"
+                              class="min-w-[38px] rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase transition-colors"
+                              [class]="
+                                panjabiSelectedSize() === sz
+                                  ? 'border-[#183D35] bg-[#183D35] text-white'
+                                  : 'border-slate-300 bg-white text-[#111827] hover:border-[#183D35]'
+                              "
+                            >
+                              {{ sz === 'all' ? 'All' : sz }}
+                            </button>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 4. Price Range -->
+                      <div class="border-t border-slate-100 pt-4 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                          <h2 class="font-extrabold uppercase tracking-wider text-[#111827]">Price Range</h2>
+                          <span class="font-bold text-[#183D35] tabular-nums">Up to {{ panjabiFilterMaxPrice() | number:'1.0-0' }}{{ currency() }}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="1500"
+                          max="6000"
+                          step="100"
+                          [value]="panjabiFilterMaxPrice()"
+                          (input)="panjabiFilterMaxPrice.set(+$any($event.target).value); panjabiCatalogLimit.set(12)"
+                          class="w-full accent-[#183D35]"
+                        />
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                          <span>1,500{{ currency() }}</span>
+                          <span>6,000{{ currency() }}</span>
+                        </div>
+                      </div>
+
+                      <!-- 5. Average Rating -->
+                      <div class="border-t border-slate-100 pt-4 space-y-2">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Average Rating
+                        </h2>
+                        <div class="space-y-1 text-xs">
+                          @for (rt of [{ val: 0, label: 'Any Rating' }, { val: 4.5, label: '4.5★ & above' }, { val: 4, label: '4.0★ & above' }]; track rt.val) {
+                            <button
+                              type="button"
+                              (click)="panjabiFilterMinRating.set(rt.val); panjabiCatalogLimit.set(12)"
+                              class="flex w-full items-center gap-2 py-1 text-left"
+                              [class]="panjabiFilterMinRating() === rt.val ? 'font-bold text-[#183D35]' : 'text-slate-600'"
+                            >
+                              <span
+                                class="h-3 w-3 rounded-full border flex items-center justify-center"
+                                [class]="panjabiFilterMinRating() === rt.val ? 'border-[#183D35]' : 'border-slate-300'"
+                              >
+                                @if (panjabiFilterMinRating() === rt.val) {
+                                  <span class="h-1.5 w-1.5 rounded-full bg-[#183D35]"></span>
+                                }
+                              </span>
+                              <span>{{ rt.label }}</span>
+                            </button>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 6. Stock Status -->
+                      <div class="border-t border-slate-100 pt-4 space-y-2">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Stock Status
+                        </h2>
+                        <button
+                          type="button"
+                          (click)="panjabiFilterInStock.set(!panjabiFilterInStock()); panjabiCatalogLimit.set(12)"
+                          class="flex items-center gap-2 text-xs font-medium text-slate-700"
+                        >
+                          <span
+                            class="flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border"
+                            [class]="panjabiFilterInStock() ? 'border-[#183D35] bg-[#183D35] text-white' : 'border-slate-300'"
+                          >
+                            @if (panjabiFilterInStock()) {
+                              <mat-icon class="!text-[11px] !w-3 !h-3">check</mat-icon>
+                            }
+                          </span>
+                          <span>In Stock Only</span>
+                        </button>
+                      </div>
+
+                      <!-- 7. Filter Buttons -->
+                      <div class="border-t border-slate-100 pt-4 space-y-2">
+                        <button
+                          type="button"
+                          (click)="panjabiMobileFilterOpen.set(false); panjabiCatalogLimit.set(12)"
+                          class="w-full rounded-[3px] bg-[#183D35] hover:bg-[#122F29] py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                        >
+                          Apply Filter
+                        </button>
+                        <button
+                          type="button"
+                          (click)="resetPanjabiShopFilters()"
+                          class="w-full rounded-[3px] border border-slate-300 bg-white hover:bg-slate-50 py-2 text-xs font-bold uppercase tracking-wider text-[#111827] transition-colors"
+                        >
+                          Reset All
+                        </button>
+                      </div>
+                    </aside>
+
+                    <!-- Right Product Grid -->
+                    <div class="flex-1 min-w-0 space-y-6">
+                      <div class="hidden lg:flex items-center justify-between border-b border-slate-100 pb-3 text-xs text-slate-500">
+                        <span>
+                          Showing <strong class="text-[#111827]">{{ Math.min(panjabiCatalogLimit(), panjabiShopFilteredProducts().length) }}</strong>
+                          of <strong class="text-[#111827]">{{ panjabiShopFilteredProducts().length }}</strong> results
+                        </span>
+                        @if (panjabiSelectedCatSlug() !== 'all' || panjabiSelectedSize() !== 'all' || panjabiShopSearch().trim()) {
+                          <button
+                            type="button"
+                            (click)="resetPanjabiShopFilters()"
+                            class="font-bold text-[#183D35] hover:text-[#C59B56]"
+                          >
+                            Clear active filters
+                          </button>
+                        }
+                      </div>
+
+                      @if (panjabiShopFilteredProducts().length === 0) {
+                        <div class="rounded-[4px] border border-slate-200 bg-[#F9F9F7] py-14 px-4 text-center space-y-3">
+                          <mat-icon class="!text-[40px] !w-10 !h-10 text-slate-300">checkroom</mat-icon>
+                          <p class="text-sm font-bold text-[#111827]">No matching Panjabi found</p>
+                          <button
+                            type="button"
+                            (click)="resetPanjabiShopFilters()"
+                            class="rounded-[3px] bg-[#183D35] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white"
+                          >
+                            Reset All Filters
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+                          @for (p of panjabiShopFilteredProducts().slice(0, panjabiCatalogLimit()); track p.id) {
+                            <app-sentrix-product-card
+                              [product]="p"
+                              [variant]="'panjabi'"
+                              [mobileView]="isMobileView()"
+                              [currency]="currency()"
+                              [primaryColor]="'#183D35'"
+                              [darkMode]="false"
+                              [isBn]="isBn()"
+                              (viewProduct)="openProductDetail($event)"
+                              (addToCart)="addProductToCart.emit($event)"
+                              (buyNow)="handleBuyNow($event)"
+                            />
+                          }
+                        </div>
+
+                        @if (panjabiShopFilteredProducts().length > panjabiCatalogLimit()) {
+                          <div class="pt-4 text-center">
+                            <button
+                              type="button"
+                              (click)="panjabiCatalogLimit.set(panjabiCatalogLimit() + 12)"
+                              class="rounded-[3px] border border-[#183D35] bg-white hover:bg-[#183D35] hover:text-white px-8 py-2.5 text-xs font-bold uppercase tracking-wider text-[#183D35] transition-colors"
+                            >
+                              Load more products
+                            </button>
+                          </div>
+                        }
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+          } @else {
           <!-- ======================================================== -->
           <!-- PAGE 2: CATEGORY / ALL PRODUCTS PAGE (EXACT SCREENSHOT 2) -->
           <!-- ======================================================== -->
@@ -3830,7 +4697,361 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               </div>
             }
           </section>
+          }
         } @else if (activePage() === 'product' && activeProduct(); as prod) {
+          @if (isPanjabi()) {
+            <!-- ======================================================== -->
+            <!-- PANJABI DEDICATED SINGLE PRODUCT PAGE                    -->
+            <!-- ======================================================== -->
+            <div class="w-full bg-white py-5 sm:py-8">
+              <div class="max-w-[1260px] mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
+                <!-- Clean Breadcrumb -->
+                <nav class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                  <button type="button" (click)="openHome()" class="hover:text-[#183D35] transition-colors">Home</button>
+                  <span>/</span>
+                  @if (prod.categoryName) {
+                    <button type="button" (click)="openCatalog()" class="hover:text-[#183D35] transition-colors">{{ prod.categoryName }}</button>
+                    <span>/</span>
+                  }
+                  <span class="font-semibold text-[#111827] truncate max-w-[260px] sm:max-w-md">{{ prod.name }}</span>
+                </nav>
+
+                <!-- Main 2-Col PDP Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
+                  <!-- Left Gallery Column -->
+                  <div class="lg:col-span-6 space-y-3">
+                    <div
+                      class="relative aspect-[4/5] w-full overflow-hidden bg-[#F5F4F1] group"
+                      (mousemove)="onPdpImageMouseMove($event)"
+                      (mouseleave)="pdpZoomActive.set(false)"
+                    >
+                      @if (pdpDiscountPct(prod) > 0) {
+                        <span class="pointer-events-none absolute top-3 left-3 z-10 rounded-[2px] bg-[#183D35] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white tabular-nums">
+                          SAVE {{ pdpDiscountPct(prod) }}%
+                        </span>
+                      }
+                      <button
+                        type="button"
+                        (click)="pdpLightboxOpen.set(true)"
+                        aria-label="Zoom image"
+                        class="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#111827] shadow-sm hover:bg-[#183D35] hover:text-white transition-colors"
+                      >
+                        <mat-icon class="!text-[19px] !w-5 !h-5">search</mat-icon>
+                      </button>
+                      <img
+                        [src]="pdpMainImage(prod)"
+                        [alt]="prod.name"
+                        class="h-full w-full object-cover object-top transition-transform duration-300"
+                        [style.transform-origin]="pdpZoomOrigin()"
+                        [style.transform]="pdpZoomActive() && !isMobileView() ? 'scale(1.55)' : 'scale(1)'"
+                        referrerpolicy="no-referrer"
+                      />
+                    </div>
+
+                    @if (pdpGalleryImages(prod).length > 1) {
+                      <div class="grid grid-cols-3 gap-3 max-w-[360px]">
+                        @for (thumb of pdpGalleryImages(prod).slice(0, 3); track $index) {
+                          <button
+                            type="button"
+                            (click)="pdpSelectedThumbIdx.set($index)"
+                            class="aspect-[4/5] overflow-hidden border-2 bg-[#F5F4F1] transition-all"
+                            [class]="pdpSelectedThumbIdx() === $index ? 'border-[#183D35]' : 'border-transparent opacity-70 hover:opacity-100'"
+                          >
+                            <img [src]="thumb" [alt]="prod.name" class="h-full w-full object-cover object-top" referrerpolicy="no-referrer" />
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Right Buy Box Column -->
+                  <div class="lg:col-span-6 space-y-4">
+                    <span class="inline-block rounded-[3px] bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#166534]">
+                      {{ prod.stockQty > 0 ? 'In Stock' : 'Out of Stock' }}
+                    </span>
+
+                    <h1 class="text-xl sm:text-2xl font-extrabold uppercase tracking-wide text-[#111827] leading-snug">
+                      {{ prod.name }}
+                    </h1>
+
+                    <div class="flex flex-wrap items-baseline gap-2.5 tabular-nums">
+                      @if (prod.regularPrice > pdpEffectivePrice(prod)) {
+                        <span class="text-base text-slate-400 line-through">
+                          {{ prod.regularPrice | number:'1.0-0' }}{{ currency() }}
+                        </span>
+                      }
+                      <span class="text-xl sm:text-2xl font-extrabold text-[#111827]">
+                        {{ pdpEffectivePrice(prod) | number:'1.0-0' }}{{ currency() }}
+                      </span>
+                      @if (pdpDiscountPct(prod) > 0) {
+                        <span class="rounded-[2px] bg-[#DC2626] px-2 py-0.5 text-[11px] font-bold text-white">
+                          SAVE {{ pdpDiscountPct(prod) }}%
+                        </span>
+                      }
+                    </div>
+
+                    <!-- Size Selector -->
+                    <div class="space-y-2 pt-1">
+                      <p class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                        SIZE
+                      </p>
+                      <div class="flex flex-wrap gap-2">
+                        @if (prod.variants && prod.variants.length > 0) {
+                          @for (v of prod.variants; track v.sku) {
+                            <button
+                              type="button"
+                              (click)="pdpSelectedVariant.set(v)"
+                              class="min-w-[44px] h-9 rounded-[2px] border px-3 text-xs font-bold uppercase transition-colors"
+                              [class]="
+                                pdpSelectedVariant()?.sku === v.sku
+                                  ? 'border-2 border-[#111827] bg-white text-[#111827]'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#111827]'
+                              "
+                            >
+                              {{ v.size || v.color || v.sku }}
+                            </button>
+                          }
+                        } @else {
+                          @for (sz of ['S', 'M', 'L', 'XL', 'XXL']; track sz) {
+                            <span class="inline-flex min-w-[44px] h-9 items-center justify-center rounded-[2px] border border-slate-300 px-3 text-xs font-bold text-[#111827]">
+                              {{ sz }}
+                            </span>
+                          }
+                        }
+                      </div>
+                    </div>
+
+                    <!-- Qty + Add To Cart Row -->
+                    <div class="flex items-stretch gap-2.5 pt-2">
+                      <div class="inline-flex items-center border border-slate-300 bg-white h-11">
+                        <button
+                          type="button"
+                          (click)="pdpQty.set(Math.max(1, pdpQty() - 1))"
+                          aria-label="Decrease quantity"
+                          class="flex h-full w-9 items-center justify-center text-sm font-bold text-[#111827] hover:bg-slate-100"
+                        >
+                          -
+                        </button>
+                        <span class="w-9 text-center text-sm font-bold text-[#111827] tabular-nums">{{ pdpQty() }}</span>
+                        <button
+                          type="button"
+                          (click)="pdpQty.set(pdpQty() + 1)"
+                          aria-label="Increase quantity"
+                          class="flex h-full w-9 items-center justify-center text-sm font-bold text-[#111827] hover:bg-slate-100"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        (click)="addPdpToCart(prod, false)"
+                        class="flex-1 h-11 bg-black hover:bg-[#111827] text-xs sm:text-sm font-bold uppercase tracking-wider text-white transition-colors"
+                      >
+                        ADD TO CART
+                      </button>
+                    </div>
+
+                    <!-- Buy Now -->
+                    <button
+                      type="button"
+                      (click)="addPdpToCart(prod, true)"
+                      class="w-full h-11 bg-[#183D35] hover:bg-[#122F29] text-xs sm:text-sm font-bold uppercase tracking-wider text-white transition-colors"
+                    >
+                      BUY NOW
+                    </button>
+
+                    <!-- Order on WhatsApp -->
+                    <a
+                      [href]="panjabiWhatsappUrl()"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="flex w-full h-10 items-center justify-center gap-2 bg-[#16A34A] hover:bg-[#15803D] text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                    >
+                      <mat-icon class="!text-[17px] !w-4 !h-4">chat</mat-icon>
+                      <span>ORDER ON WHATSAPP</span>
+                    </a>
+
+                    <!-- Mens Panjabi Size Guide Table -->
+                    <div class="pt-2">
+                      <div class="bg-[#111827] py-2 px-3 text-center text-xs font-extrabold uppercase tracking-[0.14em] text-white">
+                        MENS PANJABI SIZE GUIDE
+                      </div>
+                      <table class="w-full border-collapse text-center text-xs border border-slate-200">
+                        <thead>
+                          <tr class="bg-slate-50 font-bold text-[#111827]">
+                            <th class="border border-slate-200 py-2 px-2">Size</th>
+                            @for (row of panjabiSizeGuide; track row.size) {
+                              <th class="border border-slate-200 py-2 px-2">{{ row.size }}</th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody class="text-slate-700 tabular-nums">
+                          <tr>
+                            <td class="border border-slate-200 py-2 px-2 font-bold text-[#111827]">Chest</td>
+                            @for (row of panjabiSizeGuide; track row.size) {
+                              <td class="border border-slate-200 py-2 px-2">{{ row.chest }}</td>
+                            }
+                          </tr>
+                          <tr>
+                            <td class="border border-slate-200 py-2 px-2 font-bold text-[#111827]">Length</td>
+                            @for (row of panjabiSizeGuide; track row.size) {
+                              <td class="border border-slate-200 py-2 px-2">{{ row.length }}</td>
+                            }
+                          </tr>
+                          <tr>
+                            <td class="border border-slate-200 py-2 px-2 font-bold text-[#111827]">Sleeve</td>
+                            @for (row of panjabiSizeGuide; track row.size) {
+                              <td class="border border-slate-200 py-2 px-2">{{ row.sleeve }}</td>
+                            }
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Description / Additional Information / Reviews Tabs -->
+                <div class="pt-4 space-y-5">
+                  <div class="flex flex-wrap items-center justify-center gap-2 border-b border-slate-200 pb-4">
+                    <button
+                      type="button"
+                      (click)="panjabiPdpTab.set('desc')"
+                      class="rounded-[2px] px-5 py-2 text-xs font-bold transition-colors"
+                      [class]="panjabiPdpTab() === 'desc' ? 'bg-[#111827] text-white' : 'border border-slate-200 bg-white text-[#111827] hover:bg-slate-50'"
+                    >
+                      Description
+                    </button>
+                    <button
+                      type="button"
+                      (click)="panjabiPdpTab.set('info')"
+                      class="rounded-[2px] px-5 py-2 text-xs font-bold transition-colors"
+                      [class]="panjabiPdpTab() === 'info' ? 'bg-[#111827] text-white' : 'border border-slate-200 bg-white text-[#111827] hover:bg-slate-50'"
+                    >
+                      Additional Information
+                    </button>
+                    <button
+                      type="button"
+                      (click)="panjabiPdpTab.set('reviews')"
+                      class="rounded-[2px] px-5 py-2 text-xs font-bold transition-colors"
+                      [class]="panjabiPdpTab() === 'reviews' ? 'bg-[#111827] text-white' : 'border border-slate-200 bg-white text-[#111827] hover:bg-slate-50'"
+                    >
+                      Reviews ({{ pdpReviews().length }})
+                    </button>
+                  </div>
+
+                  @if (panjabiPdpTab() === 'desc') {
+                    <div class="max-w-5xl space-y-3 text-xs sm:text-[13.5px] leading-relaxed text-slate-700">
+                      <h2 class="text-base font-extrabold text-[#111827]">Description</h2>
+                      <p class="whitespace-pre-line">{{ prod.description || 'Crafted from breathable pre-shrunk cotton blend for refined festive and everyday comfort.' }}</p>
+                    </div>
+                  } @else if (panjabiPdpTab() === 'info') {
+                    <div class="max-w-3xl">
+                      <h2 class="text-base font-extrabold text-[#111827] mb-3">Additional Information</h2>
+                      <table class="w-full border-collapse border border-slate-200 text-xs sm:text-[13px]">
+                        <tbody>
+                          <tr class="border-b border-slate-200">
+                            <th class="w-40 bg-slate-50 px-4 py-2.5 text-left font-bold text-[#111827]">SKU</th>
+                            <td class="px-4 py-2.5 text-slate-700">{{ prod.sku || prod.id }}</td>
+                          </tr>
+                          <tr class="border-b border-slate-200">
+                            <th class="bg-slate-50 px-4 py-2.5 text-left font-bold text-[#111827]">Category</th>
+                            <td class="px-4 py-2.5 text-slate-700">{{ prod.categoryName || 'Panjabi' }}</td>
+                          </tr>
+                          <tr class="border-b border-slate-200">
+                            <th class="bg-slate-50 px-4 py-2.5 text-left font-bold text-[#111827]">Available Sizes</th>
+                            <td class="px-4 py-2.5 text-slate-700">{{ panjabiSizesList(prod) }}</td>
+                          </tr>
+                          <tr>
+                            <th class="bg-slate-50 px-4 py-2.5 text-left font-bold text-[#111827]">Color</th>
+                            <td class="px-4 py-2.5 text-slate-700">{{ panjabiColorLabel(prod) }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  } @else {
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div class="lg:col-span-7 space-y-3">
+                        @if (pdpReviews().length === 0) {
+                          <p class="text-xs sm:text-sm text-slate-500">There are no reviews yet. Be the first to review this Panjabi.</p>
+                        } @else {
+                          @for (rev of pdpReviews(); track rev.id) {
+                            <div class="rounded-[4px] border border-slate-200 p-4 space-y-1">
+                              <div class="flex items-center justify-between">
+                                <p class="text-xs font-bold text-[#111827]">{{ rev.reviewerName }}</p>
+                                <span class="text-[11px] text-[#C59B56] font-bold">★★★★★</span>
+                              </div>
+                              <p class="text-xs text-slate-600">{{ rev.comment }}</p>
+                            </div>
+                          }
+                        }
+                      </div>
+                      <div class="lg:col-span-5 rounded-[4px] border border-slate-200 p-4 space-y-3">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-[#111827]">Write a Review</p>
+                        <input
+                          type="text"
+                          [value]="reviewName()"
+                          (input)="reviewName.set($any($event.target).value)"
+                          placeholder="Your name"
+                          class="w-full rounded-[3px] border border-slate-300 px-3 py-2 text-xs focus:border-[#183D35] focus:outline-none"
+                        />
+                        <textarea
+                          rows="3"
+                          [value]="reviewComment()"
+                          (input)="reviewComment.set($any($event.target).value)"
+                          placeholder="Share your feedback on fabric, fit, and finish..."
+                          class="w-full rounded-[3px] border border-slate-300 px-3 py-2 text-xs focus:border-[#183D35] focus:outline-none"
+                        ></textarea>
+                        <button
+                          type="button"
+                          (click)="onSubmitReview(prod)"
+                          class="rounded-[3px] bg-[#183D35] hover:bg-[#122F29] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                        >
+                          Submit Review
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <!-- RELATED PRODUCTS Bar + 4-Col Grid -->
+                @if (relatedProducts().length > 0) {
+                  <div class="pt-4 space-y-5">
+                    <div class="flex items-center justify-between bg-[#183D35] px-4 sm:px-5 py-3 text-white">
+                      <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider">
+                        RELATED PRODUCTS
+                      </h2>
+                      <button
+                        type="button"
+                        (click)="openCatalog()"
+                        class="inline-flex items-center gap-1 rounded-[2px] bg-[#C59B56] hover:bg-[#B38A46] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#183D35] transition-colors"
+                      >
+                        <span>View All</span>
+                        <span>→</span>
+                      </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                      @for (rp of relatedProducts(); track rp.id) {
+                        <app-sentrix-product-card
+                          [product]="rp"
+                          [variant]="'panjabi'"
+                          [mobileView]="isMobileView()"
+                          [currency]="currency()"
+                          [primaryColor]="'#183D35'"
+                          [darkMode]="false"
+                          [isBn]="isBn()"
+                          (viewProduct)="openProductDetail($event)"
+                          (addToCart)="addProductToCart.emit($event)"
+                          (buyNow)="handleBuyNow($event)"
+                        />
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
           <!-- ======================================================== -->
           <!-- PAGE 3: SINGLE PRODUCT DETAILS PAGE (EXACT SCREENSHOT 3) -->
           <!-- ======================================================== -->
@@ -4625,87 +5846,92 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             }
             }
           </section>
+          }
         } @else if (activePage() === 'account') {
           <!-- ======================================================== -->
           <!-- PAGE 6: CUSTOMER ACCOUNT PORTAL (LAZY-LOADED VIA @DEFER) -->
           <!-- ======================================================== -->
-          @defer {
-            <app-sentrix-customer-portal
+          <div [class]="isPanjabi() ? (isMobileView() ? 'w-full px-3.5' : 'mx-auto w-full max-w-[1260px] px-4 sm:px-6') : ''">
+            @defer {
+              <app-sentrix-customer-portal
+                [storeName]="resolvedBrandName()"
+                [currency]="currency()"
+                [primaryColor]="primaryColor()"
+                [primarySoft]="primarySoft()"
+                [darkMode]="effectiveDarkMode()"
+                [isBn]="isBn()"
+                [isMobileView]="isMobileView()"
+                [initialTab]="activePortalTab()"
+                [products]="products()"
+                [wishlistIds]="wishlistIds()"
+                [cart]="cart()"
+                [cartCount]="cartCount()"
+                (goHome)="openHome()"
+                (openCheckout)="openCheckout()"
+                (viewProduct)="openProductDetail($event)"
+                (addToCart)="addProductToCart.emit($event)"
+                (buyNow)="handleBuyNow($event)"
+                (toggleWishlist)="toggleWishlist($event)"
+                (logoutRequested)="openAuthModal('logout')"
+              />
+            } @placeholder {
+              <div class="py-16 text-center space-y-2 opacity-70">
+                <div class="mx-auto h-8 w-8 rounded-full border-2 border-current border-t-transparent animate-spin" [style.color]="primaryColor()"></div>
+                <p class="text-xs font-semibold">{{ isBn() ? 'অ্যাকাউন্ট ড্যাশবোর্ড লোড হচ্ছে...' : 'Loading your account portal...' }}</p>
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- ======================================================== -->
+          <!-- PAGE 4 (CHECKOUT) & PAGE 5 (ORDER CONFIRMED WELCOME)     -->
+          <!-- ======================================================== -->
+          <div [class]="isPanjabi() ? (isMobileView() ? 'w-full px-3.5' : 'mx-auto w-full max-w-[1260px] px-4 sm:px-6') : ''">
+            <app-sentrix-checkout-and-confirm
+              [mode]="activePage() === 'confirmed' ? 'confirmed' : 'checkout'"
+              [tenant]="tenant()"
+              [storeSlug]="storeSlug() || tenant()?.slug || ''"
               [storeName]="resolvedBrandName()"
+              [hotline]="cfg().sections.header.hotlineNumber"
               [currency]="currency()"
               [primaryColor]="primaryColor()"
               [primarySoft]="primarySoft()"
               [darkMode]="effectiveDarkMode()"
               [isBn]="isBn()"
               [isMobileView]="isMobileView()"
-              [initialTab]="activePortalTab()"
-              [products]="products()"
-              [wishlistIds]="wishlistIds()"
               [cart]="cart()"
-              [cartCount]="cartCount()"
+              [checkoutForm]="checkoutForm()"
+              [subtotal]="cartSubtotal()"
+              [deliveryCharge]="deliveryCharge()"
+              [discountAmount]="discountAmount()"
+              [grandTotal]="grandTotal()"
+              [offers]="offers()"
+              [appliedOffer]="appliedOffer()"
+              [liveFraudResult]="liveFraudResult()"
+              [codRestricted]="codRestricted()"
+              [shieldBlockReason]="shieldBlockReason()"
+              [submitting]="submittingOrder()"
+              [customerEmail]="customerEmail()"
+              [addressTag]="addressTag()"
+              [selectedAreaId]="selectedAreaId()"
+              [selectedGateway]="selectedGateway()"
+              [trxReference]="trxReference()"
+              [confirmedOrder]="confirmedOrderView()"
+              [autoAccountCreated]="customerAuth.lastAutoAccountBanner()"
               (goHome)="openHome()"
-              (openCheckout)="openCheckout()"
-              (viewProduct)="openProductDetail($event)"
-              (addToCart)="addProductToCart.emit($event)"
-              (buyNow)="handleBuyNow($event)"
-              (toggleWishlist)="toggleWishlist($event)"
-              (logoutRequested)="openAuthModal('logout')"
+              (goCatalog)="openCatalog()"
+              (openDashboard)="openCustomerPortal('orders')"
+              (qtyChange)="updateCartQty.emit($event)"
+              (zoneChange)="checkoutZoneChange.emit($event)"
+              (areaChange)="onCheckoutAreaChange($event)"
+              (addressTagChange)="addressTag.set($event)"
+              (customerEmailChange)="customerEmail.set($event)"
+              (paymentMethodChange)="onCheckoutPaymentChange($event)"
+              (trxReferenceChange)="onTrxReferenceChange($event)"
+              (applyCoupon)="applyCoupon.emit($event)"
+              (clearCoupon)="clearCoupon.emit()"
+              (submitRequested)="submitOrderRequested.emit()"
             />
-          } @placeholder {
-            <div class="py-16 text-center space-y-2 opacity-70">
-              <div class="mx-auto h-8 w-8 rounded-full border-2 border-current border-t-transparent animate-spin" [style.color]="primaryColor()"></div>
-              <p class="text-xs font-semibold">{{ isBn() ? 'অ্যাকাউন্ট ড্যাশবোর্ড লোড হচ্ছে...' : 'Loading your account portal...' }}</p>
-            </div>
-          }
-        } @else {
-          <!-- ======================================================== -->
-          <!-- PAGE 4 (CHECKOUT) & PAGE 5 (ORDER CONFIRMED WELCOME)     -->
-          <!-- ======================================================== -->
-          <app-sentrix-checkout-and-confirm
-            [mode]="activePage() === 'confirmed' ? 'confirmed' : 'checkout'"
-            [tenant]="tenant()"
-            [storeSlug]="storeSlug() || tenant()?.slug || ''"
-            [storeName]="resolvedBrandName()"
-            [hotline]="cfg().sections.header.hotlineNumber"
-            [currency]="currency()"
-            [primaryColor]="primaryColor()"
-            [primarySoft]="primarySoft()"
-            [darkMode]="effectiveDarkMode()"
-            [isBn]="isBn()"
-            [isMobileView]="isMobileView()"
-            [cart]="cart()"
-            [checkoutForm]="checkoutForm()"
-            [subtotal]="cartSubtotal()"
-            [deliveryCharge]="deliveryCharge()"
-            [discountAmount]="discountAmount()"
-            [grandTotal]="grandTotal()"
-            [offers]="offers()"
-            [appliedOffer]="appliedOffer()"
-            [liveFraudResult]="liveFraudResult()"
-            [codRestricted]="codRestricted()"
-            [shieldBlockReason]="shieldBlockReason()"
-            [submitting]="submittingOrder()"
-            [customerEmail]="customerEmail()"
-            [addressTag]="addressTag()"
-            [selectedAreaId]="selectedAreaId()"
-            [selectedGateway]="selectedGateway()"
-            [trxReference]="trxReference()"
-            [confirmedOrder]="confirmedOrderView()"
-            [autoAccountCreated]="customerAuth.lastAutoAccountBanner()"
-            (goHome)="openHome()"
-            (goCatalog)="openCatalog()"
-            (openDashboard)="openCustomerPortal('orders')"
-            (qtyChange)="updateCartQty.emit($event)"
-            (zoneChange)="checkoutZoneChange.emit($event)"
-            (areaChange)="onCheckoutAreaChange($event)"
-            (addressTagChange)="addressTag.set($event)"
-            (customerEmailChange)="customerEmail.set($event)"
-            (paymentMethodChange)="onCheckoutPaymentChange($event)"
-            (trxReferenceChange)="onTrxReferenceChange($event)"
-            (applyCoupon)="applyCoupon.emit($event)"
-            (clearCoupon)="clearCoupon.emit()"
-            (submitRequested)="submitOrderRequested.emit()"
-          />
+          </div>
         }
       </main>
 
@@ -4717,9 +5943,10 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           [class.is-preview-clickable]="previewMode()"
           [class.is-selected]="previewMode() && selectedSection() === 'footer'"
           [class.pb-20]="isMobileView()"
-          [class]="effectiveDarkMode() ? 'border-white/10' : 'border-black/[0.05]'"
-          [style.background-color]="footerBgColor()"
-          [style.color]="effectiveDarkMode() ? '#cbd5e1' : cfg().sections.footer.textColor"
+          [class.border-white/10]="effectiveDarkMode() && !isPanjabi()"
+          [class.border-black/5]="!effectiveDarkMode() || isPanjabi()"
+          [style.background-color]="isPanjabi() ? '#183D35' : footerBgColor()"
+          [style.color]="isPanjabi() ? '#E2E8F0' : (effectiveDarkMode() ? '#cbd5e1' : cfg().sections.footer.textColor)"
           data-builder-section="footer"
           data-builder-label="Footer"
           tabindex="0"
@@ -4734,21 +5961,193 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             />
           }
 
-          @if (isMobileView()) {
+          @if (isPanjabi()) {
+            <!-- ==================== PANJABI 4-COLUMN DARK GREEN FOOTER ==================== -->
+            <div class="w-full text-white">
+              <div class="max-w-[1260px] mx-auto px-4 sm:px-6 pt-10 pb-8">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-10">
+                  <!-- Col 1: Brand + Social -->
+                  <div class="col-span-2 lg:col-span-1 space-y-4">
+                    <button
+                      type="button"
+                      (click)="openHome()"
+                      aria-label="Go to Panjabi home"
+                      class="inline-flex items-center cursor-pointer focus:outline-none"
+                    >
+                      <app-sentrix-brand-logo
+                        [brandName]="resolvedBrandName()"
+                        [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
+                        [brandDisplay]="'name'"
+                        [logoHeight]="32"
+                        [primaryColor]="'#C59B56'"
+                        [darkSurface]="true"
+                        [isPanjabi]="true"
+                      />
+                    </button>
+                    <p class="text-[12.5px] leading-relaxed text-white/80">
+                      Panjabi Is Your Premier Online Destination For Authentic Men&apos;s Ethnic Fashion In Bangladesh. We Bring You Timeless Craftsmanship, And Tailored Fits Designed For Every Celebration And Festive Moment.
+                    </p>
+                    <div class="space-y-2.5">
+                      <p class="text-[13px] font-bold text-white">Subscribe us</p>
+                      <div class="flex items-center gap-2.5">
+                        <a
+                          [href]="panjabiWhatsappUrl()"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Facebook"
+                          class="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-[#C59B56] hover:text-[#C59B56] transition-colors"
+                        >
+                          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" aria-hidden="true">
+                            <path d="M13.5 9H16V6h-2.5C11.57 6 10 7.57 10 9.5V11H8v3h2v7h3v-7h2.3l.7-3H13v-1.5c0-.28.22-.5.5-.5Z" />
+                          </svg>
+                        </a>
+                        <a
+                          [href]="panjabiWhatsappUrl()"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="X"
+                          class="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-[#C59B56] hover:text-[#C59B56] transition-colors"
+                        >
+                          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" aria-hidden="true">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117Z" />
+                          </svg>
+                        </a>
+                        <a
+                          [href]="panjabiWhatsappUrl()"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="YouTube"
+                          class="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-[#C59B56] hover:text-[#C59B56] transition-colors"
+                        >
+                          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" aria-hidden="true">
+                            <path d="M21.582 6.186a2.506 2.506 0 0 0-1.768-1.768C18.254 4 12 4 12 4s-6.254 0-7.814.418A2.506 2.506 0 0 0 2.418 6.186C2 7.746 2 12 2 12s0 4.254.418 5.814a2.506 2.506 0 0 0 1.768 1.768C5.746 20 12 20 12 20s6.254 0 7.814-.418a2.506 2.506 0 0 0 1.768-1.768C22 16.254 22 12 22 12s0-4.254-.418-5.814ZM10 15.464V8.536L16 12l-6 3.464Z" />
+                          </svg>
+                        </a>
+                        <a
+                          [href]="panjabiWhatsappUrl()"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Instagram"
+                          class="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-[#C59B56] hover:text-[#C59B56] transition-colors"
+                        >
+                          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" aria-hidden="true">
+                            <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.1 1.9a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
+                          </svg>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Col 2: QUICK LINKS -->
+                  <div class="space-y-3">
+                    <h3 class="text-[13px] font-extrabold uppercase tracking-wider text-white">QUICK LINKS</h3>
+                    <ul class="space-y-2 text-[12.5px] text-white/80">
+                      <li><button type="button" (click)="openPanjabiContact()" class="hover:text-[#C59B56] transition-colors">Contact Us</button></li>
+                      <li><button type="button" (click)="navigateTarget({ type: 'page', value: 'track-order' })" class="hover:text-[#C59B56] transition-colors">Track Order</button></li>
+                      <li><button type="button" (click)="openPanjabiContact()" class="hover:text-[#C59B56] transition-colors">Return &amp; Exchange</button></li>
+                      <li><button type="button" (click)="openPanjabiContact()" class="hover:text-[#C59B56] transition-colors">Shipping Information</button></li>
+                      <li><button type="button" (click)="openPanjabiContact()" class="hover:text-[#C59B56] transition-colors">Terms &amp; Conditions</button></li>
+                      <li><button type="button" (click)="openPanjabiContact()" class="hover:text-[#C59B56] transition-colors">Privacy Policy</button></li>
+                    </ul>
+                  </div>
+
+                  <!-- Col 3: FOOTER MENU -->
+                  <div class="space-y-3">
+                    <h3 class="text-[13px] font-extrabold uppercase tracking-wider text-white">FOOTER MENU</h3>
+                    <ul class="space-y-2 text-[12.5px] text-white/80">
+                      <li><button type="button" (click)="openCatalog()" class="hover:text-[#C59B56] transition-colors">All Products</button></li>
+                      <li><button type="button" (click)="openAuthModal('login')" class="hover:text-[#C59B56] transition-colors">Signup/Login</button></li>
+                      <li><button type="button" (click)="openCustomerPortal('dashboard')" class="hover:text-[#C59B56] transition-colors">My Account</button></li>
+                      <li><button type="button" (click)="openHome()" class="hover:text-[#C59B56] transition-colors">About Us</button></li>
+                      <li><button type="button" (click)="openPanjabiOffers()" class="hover:text-[#C59B56] transition-colors">Offers &amp; Deals</button></li>
+                      <li><button type="button" (click)="openPanjabiContact()" class="hover:text-[#C59B56] transition-colors">FAQs</button></li>
+                    </ul>
+                  </div>
+
+                  <!-- Col 4: APP & CONTACT INFO -->
+                  <div class="col-span-2 lg:col-span-1 space-y-3.5">
+                    <h3 class="text-[13px] font-extrabold uppercase tracking-wider text-white">DOWNLOAD APP ON MOBILE:</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        (click)="openCatalog()"
+                        class="inline-flex items-center gap-2 rounded-[4px] border border-white/25 bg-black/80 px-3 py-1.5 text-left text-white hover:border-[#C59B56] transition-colors"
+                      >
+                        <mat-icon class="!text-[18px] !w-4 !h-4 text-[#34D399]">play_arrow</mat-icon>
+                        <span class="leading-tight">
+                          <span class="block text-[8px] uppercase opacity-75">GET IT ON</span>
+                          <span class="block text-[11px] font-bold">Google Play</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="openCatalog()"
+                        class="inline-flex items-center gap-2 rounded-[4px] border border-white/25 bg-black/80 px-3 py-1.5 text-left text-white hover:border-[#C59B56] transition-colors"
+                      >
+                        <mat-icon class="!text-[18px] !w-4 !h-4 text-white">phone_iphone</mat-icon>
+                        <span class="leading-tight">
+                          <span class="block text-[8px] opacity-75">Download on the</span>
+                          <span class="block text-[11px] font-bold">App Store</span>
+                        </span>
+                      </button>
+                    </div>
+
+                    <div class="space-y-2 pt-1 text-[12.5px] text-white/85">
+                      <p class="flex items-center gap-2">
+                        <mat-icon class="!text-[16px] !w-4 !h-4 text-[#C59B56] shrink-0">home</mat-icon>
+                        <span>Dhaka, Bangladesh</span>
+                      </p>
+                      <a
+                        [href]="'mailto:' + (cfg().sections.footer.contactEmail || 'support@example.com')"
+                        class="flex items-center gap-2 hover:text-[#C59B56] transition-colors"
+                      >
+                        <mat-icon class="!text-[16px] !w-4 !h-4 text-[#C59B56] shrink-0">mail</mat-icon>
+                        <span>{{ cfg().sections.footer.contactEmail || 'support@example.com' }}</span>
+                      </a>
+                      <a
+                        [href]="'tel:' + (cfg().sections.footer.contactPhone || cfg().sections.header.hotlineNumber || '01700-000000')"
+                        class="flex items-center gap-2 hover:text-[#C59B56] transition-colors tabular-nums"
+                      >
+                        <mat-icon class="!text-[16px] !w-4 !h-4 text-[#C59B56] shrink-0">call</mat-icon>
+                        <span>{{ cfg().sections.footer.contactPhone || cfg().sections.header.hotlineNumber || '01700-000000' }}</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Copyright Bar -->
+              <div class="border-t border-white/10 bg-black/15">
+                <div class="max-w-[1260px] mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-center">
+                  <p class="text-[11.5px] sm:text-xs text-white/85 text-center">
+                    © 2026 Panjabi. All rights reserved. &nbsp;|&nbsp; Powered by Sentrix Commerce
+                  </p>
+                </div>
+              </div>
+            </div>
+          } @else if (isMobileView()) {
             <!-- ==================== COMPACT MOBILE FOOTER ==================== -->
             <div [class]="isAmarBazar() ? 'w-full bg-white text-slate-700 px-4 py-5 space-y-4' : 'w-full px-4 py-5 space-y-4'">
               <!-- Compact Brand + Socials Row -->
               @if (cfg().sections.footer.showCompanyInfo) {
                 <div class="flex items-center justify-between gap-3">
-                  <app-sentrix-brand-logo
-                    [brandName]="resolvedBrandName()"
-                    [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
-                    [brandDisplay]="cfg().sections.header.brandDisplay"
-                    [logoHeight]="30"
-                    [primaryColor]="isAmarBazar() ? '#F48721' : primaryColor()"
-                    [darkSurface]="isNexora() || (effectiveDarkMode() && !isAmarBazar())"
-                    [inlineName]="true"
-                  />
+                  <button
+                    type="button"
+                    (click)="openHome()"
+                    [attr.aria-label]="isBn() ? 'হোম পেজে যান' : 'Go to homepage'"
+                    class="inline-flex items-center cursor-pointer focus:outline-none"
+                  >
+                    <app-sentrix-brand-logo
+                      [brandName]="resolvedBrandName()"
+                      [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
+                      [brandDisplay]="cfg().sections.header.brandDisplay"
+                      [logoHeight]="30"
+                      [primaryColor]="isAmarBazar() ? '#F48721' : primaryColor()"
+                      [darkSurface]="isNexora() || (effectiveDarkMode() && !isAmarBazar())"
+                      [inlineName]="true"
+                      [isAmarBazar]="isAmarBazar()"
+                    />
+                  </button>
                   @if (cfg().sections.footer.showSocialLinks) {
                     <div class="flex items-center gap-1.5 shrink-0">
                       <a
@@ -4918,15 +6317,23 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 <div class="grid grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-8 lg:divide-x lg:divide-slate-200">
                   <!-- Col 1: Brand + Contact Info (Centered on mobile, left-aligned on desktop) -->
                   <div class="col-span-2 lg:col-span-4 space-y-3 lg:space-y-4 lg:pr-6 flex flex-col items-center text-center lg:items-start lg:text-left">
-                    <app-sentrix-brand-logo
-                      [brandName]="resolvedBrandName()"
-                      [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
-                      [brandDisplay]="cfg().sections.header.brandDisplay"
-                      [logoHeight]="36"
-                      [primaryColor]="'#F48721'"
-                      [darkSurface]="false"
-                      [inlineName]="true"
-                    />
+                    <button
+                      type="button"
+                      (click)="openHome()"
+                      [attr.aria-label]="isBn() ? 'হোম পেজে যান' : 'Go to homepage'"
+                      class="inline-flex items-center cursor-pointer focus:outline-none"
+                    >
+                      <app-sentrix-brand-logo
+                        [brandName]="resolvedBrandName()"
+                        [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
+                        [brandDisplay]="cfg().sections.header.brandDisplay"
+                        [logoHeight]="36"
+                        [primaryColor]="'#F48721'"
+                        [darkSurface]="false"
+                        [inlineName]="true"
+                        [isAmarBazar]="isAmarBazar()"
+                      />
+                    </button>
                     <p class="text-xs leading-relaxed text-slate-600 max-w-sm">
                       {{ cfg().sections.footer.tagline }}
                     </p>
@@ -5148,15 +6555,23 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 <!-- Column 1: Brand Info & Socials -->
                 @if (cfg().sections.footer.showCompanyInfo) {
                   <div class="space-y-3">
-                    <app-sentrix-brand-logo
-                      [brandName]="resolvedBrandName()"
-                      [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
-                      [brandDisplay]="cfg().sections.header.brandDisplay"
-                      [logoHeight]="cfg().sections.footer.logoHeight"
-                      [primaryColor]="primaryColor()"
-                      [darkSurface]="effectiveDarkMode()"
-                      [inlineName]="true"
-                    />
+                    <button
+                      type="button"
+                      (click)="openHome()"
+                      [attr.aria-label]="isBn() ? 'হোম পেজে যান' : 'Go to homepage'"
+                      class="inline-flex items-center cursor-pointer focus:outline-none"
+                    >
+                      <app-sentrix-brand-logo
+                        [brandName]="resolvedBrandName()"
+                        [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
+                        [brandDisplay]="cfg().sections.header.brandDisplay"
+                        [logoHeight]="cfg().sections.footer.logoHeight"
+                        [primaryColor]="primaryColor()"
+                        [darkSurface]="effectiveDarkMode()"
+                        [inlineName]="true"
+                        [isAmarBazar]="isAmarBazar()"
+                      />
+                    </button>
                     <p class="text-[11.5px] leading-relaxed opacity-80">
                       {{ cfg().sections.footer.tagline }}
                     </p>
@@ -5348,89 +6763,156 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
       <!-- ==================== MOBILE FIXED BOTTOM TAB BAR ==================== -->
       @if (isMobileView()) {
-        <nav
-          aria-label="Mobile Bottom Navigation"
-          class="fixed bottom-0 left-0 right-0 z-[45] overflow-visible border-t backdrop-blur-md shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
-          [class]="effectiveDarkMode() ? 'border-white/10 bg-[#0d1017]/95' : 'border-slate-200/90 bg-white/98'"
-        >
-          <div class="grid grid-cols-5 items-end px-1 pt-1.5 pb-2">
-            <!-- 1. Categories -->
-            <button
-              type="button"
-              (click)="cartDrawerOpen.set(false); openCategoriesPage()"
-              class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
-              [style.color]="!cartDrawerOpen() && activePage() === 'categories' ? primaryColor() : ''"
-              [class]="!cartDrawerOpen() && activePage() === 'categories' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
-            >
-              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">grid_view</mat-icon>
-              <span class="text-[10.5px] leading-none">{{ isBn() ? 'ক্যাটাগরি' : 'Categories' }}</span>
-            </button>
-
-            <!-- 2. Shop -->
-            <button
-              type="button"
-              (click)="cartDrawerOpen.set(false); openCatalog()"
-              class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
-              [style.color]="!cartDrawerOpen() && activePage() === 'catalog' ? primaryColor() : ''"
-              [class]="!cartDrawerOpen() && activePage() === 'catalog' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
-            >
-              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">storefront</mat-icon>
-              <span class="text-[10.5px] leading-none">{{ isBn() ? 'শপ' : 'Shop' }}</span>
-            </button>
-
-            <!-- 3. Home (Center Elevated Large Circle) -->
-            <button
-              type="button"
-              (click)="cartDrawerOpen.set(false); openHome()"
-              class="relative flex flex-col items-center justify-end py-0.5 transition-colors focus:outline-none"
-              [style.color]="!cartDrawerOpen() && activePage() === 'home' ? primaryColor() : ''"
-              [class]="!cartDrawerOpen() && activePage() === 'home' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-semibold' : 'text-[#3B4A5A] font-semibold')"
-            >
-              <span
-                class="-mt-7 mb-1 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[3.5px] text-white shadow-[0_4px_14px_rgba(15,23,42,0.2)] transition-transform active:scale-95"
-                [class]="effectiveDarkMode() ? 'border-[#0d1017]' : 'border-white'"
-                [style.background-color]="primaryColor()"
+        @if (isPanjabi()) {
+          <nav
+            aria-label="Panjabi Mobile Bottom Navigation"
+            class="fixed bottom-0 left-0 right-0 z-[45] overflow-visible border-t border-slate-200 bg-white shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+          >
+            <div class="grid grid-cols-5 items-end px-1 pt-1.5 pb-2">
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); mobileDrawerOpen.set(true)"
+                class="flex flex-col items-center justify-end gap-1 py-0.5 text-[#3B4A5A] font-medium"
               >
-                <mat-icon class="!text-[25px] !w-6 !h-6">home</mat-icon>
-              </span>
-              <span class="text-[10.5px] leading-none">{{ isBn() ? 'হোম' : 'Home' }}</span>
-            </button>
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">menu</mat-icon>
+                <span class="text-[10.5px] leading-none">Menu</span>
+              </button>
 
-            <!-- 4. Cart -->
-            <button
-              type="button"
-              (click)="cartDrawerOpen.set(!cartDrawerOpen())"
-              class="relative flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
-              [style.color]="cartDrawerOpen() || activePage() === 'checkout' ? primaryColor() : ''"
-              [class]="cartDrawerOpen() || activePage() === 'checkout' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
-            >
-              <span class="relative inline-flex items-center justify-center">
-                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_cart</mat-icon>
-                @if (cartCount() > 0) {
-                  <span
-                    class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white tabular-nums shadow-xs"
-                    [style.background-color]="primaryColor()"
-                  >
-                    {{ cartCount() }}
-                  </span>
-                }
-              </span>
-              <span class="text-[10.5px] leading-none">{{ isBn() ? 'কার্ট' : 'Cart' }}</span>
-            </button>
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); openCatalog()"
+                class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [class]="!cartDrawerOpen() && activePage() === 'catalog' ? 'text-[#183D35] font-bold' : 'text-[#3B4A5A] font-medium'"
+              >
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">storefront</mat-icon>
+                <span class="text-[10.5px] leading-none">Shop</span>
+              </button>
 
-            <!-- 5. Account -->
-            <button
-              type="button"
-              (click)="cartDrawerOpen.set(false); customerAuth.isLoggedIn() ? openCustomerPortal('dashboard') : openAuthModal('login')"
-              class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
-              [style.color]="!cartDrawerOpen() && activePage() === 'account' ? primaryColor() : ''"
-              [class]="!cartDrawerOpen() && activePage() === 'account' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
-            >
-              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">account_circle</mat-icon>
-              <span class="text-[10.5px] leading-none">{{ isBn() ? 'অ্যাকাউন্ট' : 'Account' }}</span>
-            </button>
-          </div>
-        </nav>
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); openHome()"
+                class="relative flex flex-col items-center justify-end py-0.5 transition-colors focus:outline-none"
+                [class]="!cartDrawerOpen() && activePage() === 'home' ? 'text-[#183D35] font-bold' : 'text-[#3B4A5A] font-semibold'"
+              >
+                <span class="-mt-7 mb-1 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[3.5px] border-white bg-[#183D35] text-white shadow-[0_4px_14px_rgba(24,61,53,0.28)]">
+                  <mat-icon class="!text-[24px] !w-6 !h-6">home</mat-icon>
+                </span>
+                <span class="text-[10.5px] leading-none">Home</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(!cartDrawerOpen())"
+                class="relative flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [class]="cartDrawerOpen() || activePage() === 'checkout' ? 'text-[#183D35] font-bold' : 'text-[#3B4A5A] font-medium'"
+              >
+                <span class="relative inline-flex items-center justify-center">
+                  <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_cart</mat-icon>
+                  @if (cartCount() > 0) {
+                    <span class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C59B56] px-1 text-[9px] font-extrabold text-[#183D35] tabular-nums">
+                      {{ cartCount() }}
+                    </span>
+                  }
+                </span>
+                <span class="text-[10.5px] leading-none">Cart</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); customerAuth.isLoggedIn() ? openCustomerPortal('dashboard') : openAuthModal('login')"
+                class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [class]="!cartDrawerOpen() && activePage() === 'account' ? 'text-[#183D35] font-bold' : 'text-[#3B4A5A] font-medium'"
+              >
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">person_outline</mat-icon>
+                <span class="text-[10.5px] leading-none">Account</span>
+              </button>
+            </div>
+          </nav>
+        } @else {
+          <nav
+            aria-label="Mobile Bottom Navigation"
+            class="fixed bottom-0 left-0 right-0 z-[45] overflow-visible border-t backdrop-blur-md shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+            [class]="effectiveDarkMode() ? 'border-white/10 bg-[#0d1017]/95' : 'border-slate-200/90 bg-white/98'"
+          >
+            <div class="grid grid-cols-5 items-end px-1 pt-1.5 pb-2">
+              <!-- 1. Categories -->
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); openCategoriesPage()"
+                class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [style.color]="!cartDrawerOpen() && activePage() === 'categories' ? primaryColor() : ''"
+                [class]="!cartDrawerOpen() && activePage() === 'categories' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
+              >
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">grid_view</mat-icon>
+                <span class="text-[10.5px] leading-none">{{ isBn() ? 'ক্যাটাগরি' : 'Categories' }}</span>
+              </button>
+
+              <!-- 2. Shop -->
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); openCatalog()"
+                class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [style.color]="!cartDrawerOpen() && activePage() === 'catalog' ? primaryColor() : ''"
+                [class]="!cartDrawerOpen() && activePage() === 'catalog' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
+              >
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">storefront</mat-icon>
+                <span class="text-[10.5px] leading-none">{{ isBn() ? 'শপ' : 'Shop' }}</span>
+              </button>
+
+              <!-- 3. Home (Center Elevated Large Circle) -->
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); openHome()"
+                class="relative flex flex-col items-center justify-end py-0.5 transition-colors focus:outline-none"
+                [style.color]="!cartDrawerOpen() && activePage() === 'home' ? primaryColor() : ''"
+                [class]="!cartDrawerOpen() && activePage() === 'home' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-semibold' : 'text-[#3B4A5A] font-semibold')"
+              >
+                <span
+                  class="-mt-7 mb-1 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[3.5px] text-white shadow-[0_4px_14px_rgba(15,23,42,0.2)] transition-transform active:scale-95"
+                  [class]="effectiveDarkMode() ? 'border-[#0d1017]' : 'border-white'"
+                  [style.background-color]="primaryColor()"
+                >
+                  <mat-icon class="!text-[25px] !w-6 !h-6">home</mat-icon>
+                </span>
+                <span class="text-[10.5px] leading-none">{{ isBn() ? 'হোম' : 'Home' }}</span>
+              </button>
+
+              <!-- 4. Cart -->
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(!cartDrawerOpen())"
+                class="relative flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [style.color]="cartDrawerOpen() || activePage() === 'checkout' ? primaryColor() : ''"
+                [class]="cartDrawerOpen() || activePage() === 'checkout' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
+              >
+                <span class="relative inline-flex items-center justify-center">
+                  <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_cart</mat-icon>
+                  @if (cartCount() > 0) {
+                    <span
+                      class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white tabular-nums shadow-xs"
+                      [style.background-color]="primaryColor()"
+                    >
+                      {{ cartCount() }}
+                    </span>
+                  }
+                </span>
+                <span class="text-[10.5px] leading-none">{{ isBn() ? 'কার্ট' : 'Cart' }}</span>
+              </button>
+
+              <!-- 5. Account -->
+              <button
+                type="button"
+                (click)="cartDrawerOpen.set(false); customerAuth.isLoggedIn() ? openCustomerPortal('dashboard') : openAuthModal('login')"
+                class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+                [style.color]="!cartDrawerOpen() && activePage() === 'account' ? primaryColor() : ''"
+                [class]="!cartDrawerOpen() && activePage() === 'account' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
+              >
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">account_circle</mat-icon>
+                <span class="text-[10.5px] leading-none">{{ isBn() ? 'অ্যাকাউন্ট' : 'Account' }}</span>
+              </button>
+            </div>
+          </nav>
+        }
       }
 
       <!-- ==================== MOBILE NAVIGATION DRAWER (EXACT REF 3) ==================== -->
@@ -5438,6 +6920,8 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
         <app-sentrix-mobile-drawer
           [brandName]="resolvedBrandName()"
           [logoUrl]="cfg().sections.header.logoUrl"
+          [isAmarBazar]="isAmarBazar()"
+          [isPanjabi]="isPanjabi()"
           [storeSlug]="storeSlug()"
           [primaryColor]="primaryColor()"
           [primarySoft]="primarySoft()"
@@ -5454,9 +6938,34 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
         />
       }
 
-      <!-- ==================== RIGHT-EDGE FLOATING MINI-CART PILL (DESKTOP ONLY) ==================== -->
-      @if (cfg().themeSettings.storeSettings.showFloatingCart && !previewMode() && !miniaturePreview() && !isMobileView()) {
-        @if (isNexora() || isAmarBazar()) {
+      <!-- ==================== RIGHT-EDGE FLOATING MINI-CART PILL ==================== -->
+      @if (cfg().themeSettings.storeSettings.showFloatingCart && !previewMode() && !miniaturePreview() && (!isMobileView() || isPanjabi())) {
+        @if (isPanjabi()) {
+          <button
+            type="button"
+            (click)="cartDrawerOpen.set(true)"
+            aria-label="Open shopping cart"
+            [class]="(isMobileView() ? 'w-[62px]' : 'w-[70px]') + ' fixed right-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center overflow-hidden rounded-none border border-r-0 border-[#183D35] bg-white shadow-[0_6px_20px_rgba(0,0,0,0.16)] transition-transform hover:-translate-x-0.5'"
+          >
+            <span class="w-full flex flex-col items-center justify-center gap-1 bg-[#183D35] px-1.5 py-2 text-white">
+              <svg viewBox="0 0 24 24" class="h-[21px] w-[21px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 4h2.5l2.1 9.4a1.2 1.2 0 0 0 1.17.94h9.46a1.2 1.2 0 0 0 1.16-.89L20.5 7H5.3"/>
+                <path d="M8.5 9.8h8.2"/>
+                <path d="M9.3 12.1h6.6"/>
+                <circle cx="9.2" cy="18.2" r="1.4"/>
+                <circle cx="16.4" cy="18.2" r="1.4"/>
+                <circle cx="9.2" cy="18.2" r="0.35" fill="currentColor"/>
+                <circle cx="16.4" cy="18.2" r="0.35" fill="currentColor"/>
+              </svg>
+              <span class="text-[11px] font-semibold leading-none tabular-nums">
+                {{ cartCount() }} items
+              </span>
+            </span>
+            <span class="w-full bg-white px-1 py-1.5 text-center text-[12.5px] font-extrabold text-[#183D35] tabular-nums leading-none">
+              {{ cartSubtotal() | number:'1.0-0' }}{{ currency() }}
+            </span>
+          </button>
+        } @else if (isNexora() || isAmarBazar()) {
           <button
             type="button"
             (click)="cartDrawerOpen.set(true)"
@@ -5507,7 +7016,57 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       }
 
       <!-- ==================== FLOATING SOCIAL WIDGET (WHATSAPP / MESSENGER) ==================== -->
-      @if (cfg().themeSettings.socialWidget.enabled && !miniaturePreview() && !isMobileView() && (tenant()?.chatWidgetConfig?.whatsappNumber || tenant()?.chatWidgetConfig?.messengerPageId)) {
+      @if (isPanjabi() && !miniaturePreview() && !previewMode()) {
+        <div [class]="isMobileView() ? 'fixed left-3 bottom-[76px] z-40' : 'fixed left-5 bottom-5 z-40'">
+          <a
+            [href]="panjabiWhatsappUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="WhatsApp Support"
+            class="flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_4px_14px_rgba(37,211,102,0.45)] ring-2 ring-white/85 transition-transform hover:scale-105 active:scale-95"
+          >
+            <svg viewBox="0 0 24 24" class="h-6 w-6 fill-current" aria-hidden="true">
+              <path d="M12.03 2C6.5 2 2 6.5 2 12.03c0 1.77.46 3.5 1.34 5.02L2 22l5.1-1.34a9.98 9.98 0 0 0 4.93 1.3h.01c5.52 0 10.02-4.5 10.02-10.03C22.06 6.5 17.56 2 12.03 2Zm5.84 14.23c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1.01-.33-1.74-.64-3.06-1.32-5.06-4.41-5.21-4.61-.15-.2-1.24-1.65-1.24-3.15 0-1.5.78-2.24 1.06-2.55.28-.3.61-.38.81-.38.2 0 .41.01.59.01.19 0 .44-.07.69.53.25.61.86 2.11.94 2.26.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.46.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.31.15.49.13.67-.08.18-.2.76-.89.96-1.19.2-.3.41-.25.69-.15.28.1 1.78.84 2.09.99.3.15.51.23.58.36.08.13.08.74-.17 1.44Z"/>
+            </svg>
+          </a>
+        </div>
+
+        @if (panjabiScrolledDown()) {
+          <button
+            type="button"
+            (click)="scrollPageToTop()"
+            aria-label="Scroll to top"
+            [class]="(isMobileView() ? 'fixed right-3 bottom-[76px] z-40' : 'fixed right-5 bottom-5 z-40') + ' group flex h-12 w-12 items-center justify-center rounded-full bg-white/95 shadow-[0_4px_16px_rgba(24,61,53,0.22)] transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none'"
+          >
+            <svg viewBox="0 0 48 48" class="h-12 w-12 -rotate-90" aria-hidden="true">
+              <circle
+                cx="24"
+                cy="24"
+                r="21"
+                fill="none"
+                stroke="rgba(24,61,53,0.25)"
+                stroke-width="2.2"
+              />
+              <circle
+                cx="24"
+                cy="24"
+                r="21"
+                fill="none"
+                stroke="#D98A1A"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="131.95"
+                [attr.stroke-dashoffset]="131.95 * (1 - panjabiScrollProgress())"
+              />
+            </svg>
+            <span class="absolute flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#183D35] text-white transition-colors group-hover:bg-[#13312A]">
+              <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m18 15-6-6-6 6"/>
+              </svg>
+            </span>
+          </button>
+        }
+      } @else if (cfg().themeSettings.socialWidget.enabled && !miniaturePreview() && !isMobileView() && (tenant()?.chatWidgetConfig?.whatsappNumber || tenant()?.chatWidgetConfig?.messengerPageId)) {
         <div
           class="fixed bottom-5 z-40 flex flex-col gap-2"
           [class]="cfg().themeSettings.socialWidget.position === 'bottom-left' ? 'left-5' : 'right-5'"
@@ -5918,6 +7477,7 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   readonly campaignClicked = output<VisitorCampaign>();
 
   // Live preview override signals (updated via postMessage when inside 3-Pane Theme Customizer iframe)
+  readonly Math = Math;
   private readonly liveConfigOverride = signal<ThemeBuilderConfig | null>(null);
   readonly selectedSection = signal<BuilderSectionId | null>(null);
 
@@ -6034,6 +7594,124 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
 
   readonly isNexora = computed(() => this.cfg().templateId === 'nexora-mart');
   readonly isAmarBazar = computed(() => this.cfg().templateId === 'amar-bazar');
+  readonly isPanjabi = computed(() => this.cfg().templateId === 'panjabi');
+  readonly panjabiHeroSlides = PANJABI_HERO_SLIDES;
+  readonly panjabiSizeGuide = PANJABI_SIZE_GUIDE;
+  readonly panjabiHeroIndex = signal<number>(0);
+  readonly panjabiFeaturedPage = signal<number>(0);
+  readonly panjabiDropdownOpen = signal<boolean>(false);
+  readonly panjabiSubView = signal<'none' | 'offers' | 'contact'>('none');
+  readonly panjabiScrolledDown = signal<boolean>(false);
+  readonly panjabiScrollProgress = signal<number>(0);
+  readonly panjabiActiveTab = signal<string>('all');
+  readonly panjabiShopSearch = signal<string>('');
+  readonly panjabiSelectedCatSlug = signal<string>('all');
+  readonly panjabiSelectedSize = signal<string>('all');
+  readonly panjabiFilterMaxPrice = signal<number>(6000);
+  readonly panjabiFilterMinRating = signal<number>(0);
+  readonly panjabiFilterInStock = signal<boolean>(false);
+  readonly panjabiCatalogLimit = signal<number>(12);
+  readonly panjabiMobileFilterOpen = signal<boolean>(false);
+  readonly panjabiPdpTab = signal<'desc' | 'info' | 'reviews'>('desc');
+  readonly panjabiDropdownItems = [
+    { slug: 'embroidered-panjabi', label: 'Embroidered Panjabi' },
+    { slug: 'semi-formal-panjabi', label: 'Semi-Formal Panjabi' },
+    { slug: 'formal-panjabi', label: 'Formal Panjabi' },
+    { slug: 'printed-panjabi', label: 'Printed Panjabi' },
+    { slug: 'casual-solid-panjabi', label: 'Casual & Solid Panjabi' },
+  ];
+  readonly panjabiCollectionTabs = [
+    { id: 'all', label: 'ALL PANJABI' },
+    { id: 'embroidered-panjabi', label: 'EMBROIDERED' },
+    { id: 'formal-panjabi', label: 'FORMAL' },
+    { id: 'printed-panjabi', label: 'PRINTED' },
+    { id: 'semi-formal-panjabi', label: 'SEMI-FORMAL' },
+  ];
+  readonly panjabiFeaturedProducts = computed(() => {
+    const all = this.products();
+    const map = new Map(all.map((p) => [p.id, p]));
+    const picked = PANJABI_FEATURED_IDS.map((id) => map.get(id)).filter((p): p is StoreProduct => Boolean(p));
+    if (picked.length > 0) return picked;
+    const tagged = all.filter((p) => (p.tags || []).includes('featured'));
+    return tagged.length > 0 ? tagged.slice(0, 6) : all.slice(0, 6);
+  });
+  readonly panjabiFeaturedDotIndices = computed(() =>
+    this.panjabiFeaturedProducts().map((_, i) => i),
+  );
+  readonly panjabiVisibleFeatured = computed(() => {
+    const list = this.panjabiFeaturedProducts();
+    if (list.length === 0) return [];
+    const count = this.isMobileView() ? Math.min(2, list.length) : Math.min(5, list.length);
+    const start = this.panjabiFeaturedPage() % list.length;
+    const out: StoreProduct[] = [];
+    for (let i = 0; i < count; i++) {
+      out.push(list[(start + i) % list.length]);
+    }
+    return out;
+  });
+  readonly panjabiTabProducts = computed(() => {
+    const tab = this.panjabiActiveTab();
+    const all = this.products();
+    if (tab === 'all') return all;
+    const matched = all.filter((p) => (p.tags || []).includes(tab) || p.categoryId === `pj_cat_${tab.replace(/-/g, '_')}`);
+    return matched.length > 0 ? matched : all;
+  });
+  readonly panjabiShopCategories = computed(() => {
+    const allProds = this.products();
+    return this.categories().map((cat) => {
+      const slug = cat.slug || cat.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const count = allProds.filter((p) => p.categoryId === cat.id || (p.tags || []).includes(slug)).length;
+      return { id: cat.id, name: cat.name, slug, count };
+    });
+  });
+  readonly panjabiShopBannerTitle = computed(() => {
+    const slug = this.panjabiSelectedCatSlug();
+    if (slug === 'all') return 'ALL PRODUCTS';
+    const found = this.panjabiShopCategories().find((c) => c.slug === slug);
+    return found ? found.name.toUpperCase() : 'ALL PRODUCTS';
+  });
+  readonly panjabiShopFilteredProducts = computed(() => {
+    const q = this.panjabiShopSearch().trim().toLowerCase();
+    const slug = this.panjabiSelectedCatSlug();
+    const size = this.panjabiSelectedSize();
+    const maxP = this.panjabiFilterMaxPrice();
+    const minR = this.panjabiFilterMinRating();
+    const inStock = this.panjabiFilterInStock();
+
+    return this.products().filter((p) => {
+      const effPrice = p.salePrice > 0 ? p.salePrice : p.regularPrice;
+      if (effPrice > maxP) return false;
+      if (inStock && p.stockQty <= 0) return false;
+      if (minR > 0 && this.ratingFor(p.id).avg < minR) return false;
+      if (slug !== 'all') {
+        const catId = `pj_cat_${slug.replace(/-/g, '_')}`;
+        const matchesCat = p.categoryId === catId || (p.tags || []).includes(slug);
+        if (!matchesCat) return false;
+      }
+      if (size !== 'all') {
+        const hasSize = (p.variants || []).some((v) => (v.size || '').toUpperCase() === size.toUpperCase());
+        if (!hasSize) return false;
+      }
+      if (q) {
+        const hay = `${p.name} ${p.categoryName || ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  });
+  readonly panjabiOfferProducts = computed(() =>
+    this.products().filter((p) => p.regularPrice > (p.salePrice > 0 ? p.salePrice : p.regularPrice)),
+  );
+  readonly panjabiWhatsappUrl = computed(() => {
+    const raw =
+      this.tenant()?.chatWidgetConfig?.whatsappNumber ||
+      this.cfg().sections.header.hotlineNumber ||
+      this.cfg().sections.footer.contactPhone ||
+      '01700000000';
+    const digits = raw.replace(/\D/g, '');
+    const intl = digits.startsWith('880') ? digits : digits.startsWith('0') ? `88${digits}` : digits || '8801700000000';
+    return `https://wa.me/${intl}`;
+  });
   readonly amarBazarHeroSlides = AMARBAZAR_HERO_SLIDES;
   readonly amarBazarPromoBanners = AMARBAZAR_PROMO_BANNERS;
   readonly amarBazarHeroIndex = signal<number>(0);
@@ -6530,16 +8208,32 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
       this.boundResizeHandler = () => this.windowWidth.set(window.innerWidth);
       window.addEventListener('resize', this.boundResizeHandler);
 
-      this.headerScrolled.set(window.scrollY > 44);
-      this.boundScrollHandler = () => {
-        const scrolled = window.scrollY > 44;
+      const updateScrollSignals = (): void => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+        const scrolled = scrollTop > 44;
         if (this.headerScrolled() !== scrolled) {
           this.headerScrolled.set(scrolled);
         }
+        const panjabiShowTop = scrollTop > 120;
+        if (this.panjabiScrolledDown() !== panjabiShowTop) {
+          this.panjabiScrolledDown.set(panjabiShowTop);
+        }
+        const docHeight = Math.max(
+          document.documentElement.scrollHeight,
+          document.body?.scrollHeight || 0,
+        );
+        const maxScroll = Math.max(0, docHeight - window.innerHeight);
+        const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+        this.panjabiScrollProgress.set(progress);
       };
+      updateScrollSignals();
+      this.boundScrollHandler = updateScrollSignals;
       window.addEventListener('scroll', this.boundScrollHandler, { passive: true });
 
       this.nexoraAutoTimer = setInterval(() => {
+        if (this.isPanjabi()) {
+          this.panjabiHeroIndex.update((i) => (i + 1) % this.panjabiHeroSlides.length);
+        }
         if (this.isAmarBazar()) {
           this.amarBazarHeroIndex.update((i) => (i + 1) % this.amarBazarHeroSlides.length);
         }
@@ -6761,6 +8455,8 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   openCustomerPortal(tab: CustomerPortalTab): void {
     this.accountDropdownOpen.set(false);
     this.catDropdownOpen.set(false);
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
     if (!this.customerAuth.isLoggedIn()) {
       this.openAuthModal(
         'login',
@@ -6824,6 +8520,8 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   openHome(): void {
     this.catDropdownOpen.set(false);
     this.accountDropdownOpen.set(false);
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
     this.amarBazarMoreOpen.set(false);
     this.activePage.set('home');
     this.scrollTop();
@@ -6832,9 +8530,60 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   openCatalog(): void {
     this.catDropdownOpen.set(false);
     this.accountDropdownOpen.set(false);
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
     this.mobileCatalogFilterOpen.set(false);
     this.activePage.set('catalog');
     this.catalogPage.set(1);
+    this.scrollTop();
+  }
+
+  openPanjabiCategorySlug(slug: string): void {
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
+    this.panjabiSelectedCatSlug.set(slug || 'all');
+    this.panjabiCatalogLimit.set(12);
+    this.activePage.set('catalog');
+    this.scrollTop();
+  }
+
+  openPanjabiOffers(): void {
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('offers');
+    this.activePage.set('catalog');
+    this.scrollTop();
+  }
+
+  openPanjabiContact(): void {
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('contact');
+    this.activePage.set('catalog');
+    this.scrollTop();
+  }
+
+  resetPanjabiShopFilters(): void {
+    this.panjabiShopSearch.set('');
+    this.searchQuery.set('');
+    this.panjabiSelectedCatSlug.set('all');
+    this.panjabiSelectedSize.set('all');
+    this.panjabiFilterMaxPrice.set(6000);
+    this.panjabiFilterMinRating.set(0);
+    this.panjabiFilterInStock.set(false);
+    this.panjabiCatalogLimit.set(12);
+  }
+
+  panjabiColorLabel(product: StoreProduct): string {
+    const tag = (product.tags || []).find((t) => t.startsWith('color:'));
+    if (tag) return tag.slice('color:'.length);
+    return product.variants?.[0]?.color || 'Classic Shade';
+  }
+
+  panjabiSizesList(product: StoreProduct): string {
+    const sizes = (product.variants || []).map((v) => v.size).filter((s): s is string => Boolean(s));
+    return sizes.length > 0 ? sizes.join(', ') : 'S, M, L, XL, XXL';
+  }
+
+  scrollPageToTop(): void {
     this.scrollTop();
   }
 
@@ -6862,6 +8611,8 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   openCheckout(): void {
     this.catDropdownOpen.set(false);
     this.accountDropdownOpen.set(false);
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
     this.activePage.set('checkout');
     this.scrollTop();
   }
@@ -6869,6 +8620,8 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   openProductDetail(product: StoreProduct): void {
     this.catDropdownOpen.set(false);
     this.accountDropdownOpen.set(false);
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
     this.customerAuth.trackRecentlyViewed(product.id);
     this.activeProduct.set(product);
     this.pdpSelectedThumbIdx.set(0);
@@ -6878,6 +8631,7 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     this.pdpSelectedVariant.set(product.variants?.[0] ?? null);
     this.pdpQty.set(1);
     this.pdpTab.set('desc');
+    this.panjabiPdpTab.set('desc');
     this.activePage.set('product');
     this.scrollTop();
   }
@@ -6906,9 +8660,12 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
 
   onSearchInput(val: string): void {
     this.searchQuery.set(val);
+    this.panjabiShopSearch.set(val);
     if (val.trim().length > 0 && this.activePage() === 'home') {
+      this.panjabiSubView.set('none');
       this.activePage.set('catalog');
       this.catalogPage.set(1);
+      this.panjabiCatalogLimit.set(12);
     }
   }
 
@@ -7122,6 +8879,8 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   }
 
   openCategoriesPage(): void {
+    this.panjabiDropdownOpen.set(false);
+    this.panjabiSubView.set('none');
     this.activePage.set('categories');
     this.scrollTop();
   }

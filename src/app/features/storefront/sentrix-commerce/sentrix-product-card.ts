@@ -8,7 +8,68 @@ import { StoreProduct } from '../../../core/models/saas.models';
   imports: [MatIconModule, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (variant() === 'amar-bazar' && layout() === 'grid') {
+    @if (variant() === 'panjabi' && layout() === 'grid') {
+      <!-- Panjabi Minimal Ethnic Fashion Card (4:5 Portrait Model Frame) -->
+      <article class="group relative flex flex-col bg-white">
+        <div class="relative aspect-[4/5] w-full overflow-hidden bg-[#F5F4F1]">
+          @if (discountPercent() > 0) {
+            <span class="pointer-events-none absolute top-2 left-2 z-10 rounded-[2px] border border-red-300 bg-white/95 px-2 py-0.5 text-[10.5px] font-bold text-[#DC2626] tabular-nums">
+              -{{ discountPercent() }}%
+            </span>
+          }
+          <button
+            type="button"
+            (click)="viewProduct.emit(product())"
+            class="block h-full w-full focus:outline-none"
+          >
+            @if (product().desktopImage && !imgBroken()) {
+              <img
+                [src]="product().desktopImage"
+                [alt]="product().name"
+                loading="lazy"
+                decoding="async"
+                (error)="imgBroken.set(true)"
+                class="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                referrerpolicy="no-referrer"
+              />
+            } @else {
+              <div class="flex h-full w-full items-center justify-center text-slate-300">
+                <mat-icon class="!text-[40px] !w-10 !h-10">checkroom</mat-icon>
+              </div>
+            }
+          </button>
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); addToCart.emit(product())"
+            [attr.aria-label]="isBn() ? 'কার্টে যোগ করুন' : 'Quick Add to Cart'"
+            class="absolute bottom-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#183D35] border border-slate-200/80 shadow-sm opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 hover:bg-[#183D35] hover:text-white hover:border-[#183D35] transition-all"
+          >
+            <mat-icon class="!text-[16px] !w-4 !h-4">add_shopping_cart</mat-icon>
+          </button>
+        </div>
+
+        <div class="mt-2.5 flex flex-col text-left">
+          <button
+            type="button"
+            (click)="viewProduct.emit(product())"
+            class="text-left text-[11.5px] sm:text-[12.5px] font-bold uppercase tracking-wide leading-[1.32] text-[#111827] hover:text-[#183D35] line-clamp-2 min-h-[2.6em] transition-colors"
+            [title]="product().name"
+          >
+            {{ product().name }}
+          </button>
+          <div class="mt-1 flex items-baseline gap-1.5 tabular-nums text-[13px]">
+            @if (hasStrikePrice()) {
+              <span class="text-slate-400 line-through font-medium">
+                {{ product().regularPrice | number:'1.0-0' }}{{ currency() }}
+              </span>
+            }
+            <span class="font-extrabold text-[#111827]">
+              {{ effectivePrice() | number:'1.0-0' }}{{ currency() }}
+            </span>
+          </div>
+        </div>
+      </article>
+    } @else if (variant() === 'amar-bazar' && layout() === 'grid') {
       <!-- Amar Bazar Clean Card: Green/Orange Badge + Hover-Orange Add to Cart -->
       <article class="group relative flex flex-col rounded-[7px] border border-slate-200/80 bg-white p-2.5 sm:p-3 transition-all duration-200 hover:shadow-md">
         @if (discountPercent() > 0) {
@@ -451,7 +512,7 @@ export class SentrixProductCard {
   readonly showBuyNow = input<boolean>(true);
   readonly showArrowOnBuy = input<boolean>(false);
   readonly mobileView = input<boolean>(false);
-  readonly variant = input<'standard' | 'flash' | 'nexora' | 'amar-bazar'>('standard');
+  readonly variant = input<'standard' | 'flash' | 'nexora' | 'amar-bazar' | 'panjabi'>('standard');
   readonly layout = input<'grid' | 'list'>('grid');
   readonly ratingAvg = input<number>(4.8);
   readonly ratingCount = input<number>(3);

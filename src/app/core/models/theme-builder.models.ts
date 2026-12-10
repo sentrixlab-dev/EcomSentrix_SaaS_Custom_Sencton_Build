@@ -334,6 +334,7 @@ export interface TemplateCatalogCard {
   secondaryPreviewColor: string;
   surfacePreviewColor: string;
   thumbnailImage: string;
+  mockupImage?: string;
   available: boolean;
   includedInPackages?: string[];
   price?: number;
@@ -498,6 +499,17 @@ export const THEME_COLOR_PRESETS: ThemeColorPreset[] = [
     footerTintLight: '#FFFFFF',
     footerTintDark: '#041F1E',
   },
+  {
+    id: 'panjabi_emerald',
+    label: 'Panjabi Emerald Gold',
+    primary: '#183D35',
+    secondary: '#111827',
+    accent: '#C59B56',
+    background: '#FFFFFF',
+    foreground: '#111827',
+    footerTintLight: '#183D35',
+    footerTintDark: '#183D35',
+  },
 ];
 
 export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
@@ -546,6 +558,7 @@ export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
     secondaryPreviewColor: '#141414',
     surfacePreviewColor: '#FFF7ED',
     thumbnailImage: '/src/assets/images/hero_ecommerce_bd_1795042505868.jpg',
+    mockupImage: '/assets/aistudio/NEXORA_MART_E-Commerce_Homepage_Mockup_d6cca6ea.png',
     available: true,
     includedInPackages: ['starter', 'growth', 'enterprise', 'pkg_starter', 'pkg_growth', 'pkg_enterprise'],
     highlights: [
@@ -590,6 +603,37 @@ export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
       'ফুল-উইডথ ৩-স্লাইড অর্গানিক গ্রোসারি হিরো ক্যারোসেল',
       'ফিচার্ড ক্যাটাগরি গ্রিড ও ৫-কলাম প্রোডাক্ট কার্ড',
       'অ্যাম্বার অ্যাকসেন্ট বার ও SSLCommerz ব্যাজসহ ক্লিন হোয়াইট ফুটার',
+    ],
+  },
+  {
+    id: 'panjabi',
+    name: 'Panjabi',
+    nameBn: 'পাঞ্জাবি',
+    categoryLabel: 'Fashion & Apparel',
+    categoryLabelBn: 'ফ্যাশন ও অ্যাপারেল',
+    categoryIcon: 'checkroom',
+    heroHeadline: 'Crafted for Every Celebration',
+    tags: ['Ethnic Wear', 'Emerald & Gold', 'Size Guide'],
+    description: 'Authentic men’s ethnic & festive Panjabi storefront with 3-row header, featured showcase, tabbed collection, filterable shop & size guide PDP.',
+    descriptionBn: '৩-রো হেডার, ফিচার্ড পাঞ্জাবি, ট্যাবড কালেকশন, ফিল্টারযোগ্য শপ ও সাইজ গাইডসহ মেনস এথনিক ফ্যাশন স্টোরফ্রন্ট।',
+    status: 'NEW',
+    primaryPreviewColor: '#183D35',
+    secondaryPreviewColor: '#C59B56',
+    surfacePreviewColor: '#ECFDF5',
+    thumbnailImage: 'https://panjabi.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-25-2026-02_44_29-AM-1-1.png',
+    available: true,
+    includedInPackages: ['starter', 'growth', 'enterprise', 'pkg_starter', 'pkg_growth', 'pkg_enterprise'],
+    highlights: [
+      '3-Row Emerald & White Header with Centered Nav & Dropdown',
+      'Featured Panjabi 5-Col Carousel + Tabbed Collection Grid',
+      'PDP with S–XXL Selector, WhatsApp Order & Men’s Size Guide',
+      'Filterable Shop Sidebar, Offers & Deals Banner & Contact View',
+    ],
+    highlightsBn: [
+      '৩-রো এমারেল্ড ও হোয়াইট হেডার এবং সেন্টার্ড নেভিগেশন',
+      'ফিচার্ড পাঞ্জাবি ৫-কলাম ক্যারোসেল ও ট্যাবড কালেকশন গ্রিড',
+      'S–XXL সাইজ সিলেক্টর, হোয়াটসঅ্যাপ অর্ডার ও সাইজ গাইড',
+      'ফিল্টারযোগ্য শপ সাইডবার, অফার ব্যানার ও কন্টাক্ট পেজ',
     ],
   },
   {
@@ -1716,7 +1760,9 @@ export function createAmarBazarPresetConfig(
         ...base.sections.header,
         visible: true,
         navBarColor: '#FFFFFF',
-        brandDisplay: 'name',
+        brandDisplay: 'logo',
+        logoUrl: '/assets/aistudio/amar_bazar_adea233a.png',
+        logoHeight: 44,
         brandNameOverride: 'AMAR BAZAR',
         showCategoriesDropdown: false,
         showHotline: false,
@@ -1774,6 +1820,7 @@ export function createAmarBazarPresetConfig(
       footer: {
         ...base.sections.footer,
         visible: true,
+        logoUrl: '/assets/aistudio/amar_bazar_adea233a.png',
         tagline: 'Amar Bazar is dedicated to providing safe, pure and reliable organic food to every home.',
         businessHours: '9:00 AM – 11:00 PM',
         contactPhone: '01700-000000',
@@ -1806,3 +1853,135 @@ export function createAmarBazarPresetConfig(
     },
   };
 }
+
+export function createPanjabiPresetConfig(
+  fallbackOpts?: { storeName?: string; hotline?: string; accentColor?: string; checkoutLanguage?: 'EN' | 'BN' },
+): ThemeBuilderConfig {
+  const base = createDefaultSentrixBuilderConfig({
+    storeName: fallbackOpts?.storeName || 'PANJABI',
+    hotline: fallbackOpts?.hotline || '01700-000000',
+    accentColor: '#C59B56',
+    checkoutLanguage: fallbackOpts?.checkoutLanguage || 'EN',
+  });
+
+  return {
+    ...base,
+    templateId: 'panjabi',
+    templateName: 'Panjabi',
+    sectionOrder: ['hero', 'featuredProducts', 'newArrivals'],
+    sections: {
+      ...base.sections,
+      announcementBar: {
+        ...base.sections.announcementBar,
+        visible: true,
+        content: {
+          ...base.sections.announcementBar.content,
+          message: 'FREE DELIVERY ON ORDER OVER 2000TK',
+          linkLabel: 'NEW EID COLLECTION IS LIVE',
+          linkUrl: { type: 'page', value: 'catalog' },
+        },
+        style: {
+          ...base.sections.announcementBar.style,
+          bgColor: '#183D35',
+          textColor: '#FFFFFF',
+        },
+      },
+      header: {
+        ...base.sections.header,
+        visible: true,
+        navBarColor: '#FFFFFF',
+        brandDisplay: 'name',
+        brandNameOverride: 'PANJABI',
+        showCategoriesDropdown: false,
+        showHotline: false,
+        hotlineNumber: fallbackOpts?.hotline || '01700-000000',
+        navLinks: [
+          { label: 'HOME', target: { type: 'page', value: 'home' } },
+          { label: 'SHOP', target: { type: 'page', value: 'catalog' } },
+          { label: 'PANJABI', target: { type: 'page', value: 'catalog' } },
+          { label: 'OFFERS & DEALS', target: { type: 'page', value: 'offers' } },
+          { label: 'TRACK ORDER', target: { type: 'page', value: 'track-order' } },
+          { label: 'CONTACT US', target: { type: 'page', value: 'contact' } },
+        ],
+      },
+      hero: {
+        ...base.sections.hero,
+        visible: true,
+        content: {
+          ...base.sections.hero.content,
+          bgImage: 'https://panjabi.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-25-2026-02_45_29-AM.png',
+          title: 'Crafted for Every Celebration',
+          subtitle: 'Premium Panjabis designed with timeless craftsmanship, modern comfort, and understated elegance.',
+          buttonText: 'Shop Collection',
+          showBadge: false,
+          showSideBanners: false,
+        },
+        style: {
+          ...base.sections.hero.style,
+          overlayColor: '#183D35',
+          overlayOpacity: 0,
+          titleColor: '#183D35',
+          subtitleColor: '#374151',
+          buttonStyle: 'primary',
+          contentAlign: 'left',
+        },
+      },
+      categories: { ...base.sections.categories, visible: false },
+      shopByCategory: { ...base.sections.shopByCategory, visible: false },
+      sale: { ...base.sections.sale, visible: false },
+      flashSale: { ...base.sections.flashSale, visible: false },
+      dealOfTheDay: { ...base.sections.dealOfTheDay, visible: false },
+      featuredProducts: { ...base.sections.featuredProducts, visible: true },
+      newArrivals: { ...base.sections.newArrivals, visible: true, showBanners: false },
+      promoBanner: { ...base.sections.promoBanner, visible: false },
+      trustBadges: { ...base.sections.trustBadges, visible: false },
+      sectionHeadings: {
+        ...base.sections.sectionHeadings,
+        featured: {
+          heading: 'FEATURED PANJABI',
+          subtitle: '',
+          linkLabel: 'View All',
+        },
+        newArrivals: {
+          heading: 'ALL PANJABI',
+          subtitle: '',
+          linkLabel: '',
+        },
+      },
+      footer: {
+        ...base.sections.footer,
+        visible: true,
+        tagline:
+          'Panjabi is your premier online destination for authentic men’s ethnic fashion in Bangladesh. We bring you timeless craftsmanship and tailored fits designed for every celebration and festive moment.',
+        businessHours: 'Daily: 9:00 AM – 10:00 PM',
+        contactPhone: '01700-000000',
+        contactEmail: 'support@example.com',
+        copyrightText: '© 2026 Panjabi. All rights reserved.',
+        designerCredit: 'Powered by Sentrix Commerce',
+        bgColor: '#183D35',
+        darkBgColor: '#183D35',
+        textColor: '#E2E8F0',
+        headingColor: '#C59B56',
+      },
+    },
+    themeSettings: {
+      ...base.themeSettings,
+      colours: {
+        preset: 'panjabi_emerald',
+        primary: '#183D35',
+        secondary: '#111827',
+        accent: '#C59B56',
+        background: '#FFFFFF',
+        foreground: '#111827',
+      },
+      storeSettings: {
+        ...base.themeSettings.storeSettings,
+        defaultThemeMode: 'light',
+        showBuyNowButton: true,
+        showFloatingCart: true,
+        defaultLanguage: fallbackOpts?.checkoutLanguage || 'EN',
+      },
+    },
+  };
+}
+

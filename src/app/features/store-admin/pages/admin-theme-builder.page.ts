@@ -23,6 +23,7 @@ import {
   ThemeBuilderConfig,
   createAmarBazarPresetConfig,
   createNexoraMartPresetConfig,
+  createPanjabiPresetConfig,
   mergeBuilderConfig,
 } from '../../../core/models/theme-builder.models';
 import { AdminI18nService } from '../../../core/services/admin-i18n.service';
@@ -84,28 +85,47 @@ type CardPreviewView = 'home' | 'category' | 'product';
           </div>
 
           <!-- Framed Hero Showcase Card -->
-          <div class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-4 shadow-xs">
-            <div
-              class="relative overflow-hidden rounded-lg p-4 sm:p-6 flex items-center justify-center"
-              [style.background]="'linear-gradient(135deg, ' + detailTpl.surfacePreviewColor + ' 0%, #FFFFFF 55%, ' + detailTpl.surfacePreviewColor + ' 100%)'"
-            >
-              <div class="w-full max-w-4xl overflow-hidden rounded-lg border border-slate-200/80 bg-white shadow-lg">
+          <div class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-3.5 sm:p-4 shadow-xs">
+            @if (detailTpl.mockupImage) {
+              <div class="relative overflow-hidden rounded-xl border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-black/30">
                 <img
-                  [src]="detailTpl.thumbnailImage"
+                  [src]="detailTpl.mockupImage"
                   [alt]="detailTpl.name"
-                  class="w-full max-h-[440px] object-cover object-top"
+                  class="w-full max-h-[520px] object-cover object-top"
                 />
+                @if (detailState === 'locked' && detailTpl.price) {
+                  <div class="absolute bottom-4 right-0 flex items-center gap-2 rounded-l-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 py-2 text-white shadow-lg">
+                    @if (detailTpl.regularPrice) {
+                      <span class="text-xs line-through opacity-80">৳{{ detailTpl.regularPrice }}</span>
+                    }
+                    <span class="text-base font-extrabold">৳{{ detailTpl.price }}</span>
+                  </div>
+                }
               </div>
-
-              @if (detailState === 'locked' && detailTpl.price) {
-                <div class="absolute bottom-4 right-0 flex items-center gap-2 rounded-l-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 py-2 text-white shadow-lg">
-                  @if (detailTpl.regularPrice) {
-                    <span class="text-xs line-through opacity-80">৳{{ detailTpl.regularPrice }}</span>
-                  }
-                  <span class="text-base font-extrabold">৳{{ detailTpl.price }}</span>
+            } @else {
+              <div
+                class="relative overflow-hidden rounded-lg p-4 sm:p-6 flex items-center justify-center"
+                [style.background]="'linear-gradient(135deg, ' + detailTpl.surfacePreviewColor + ' 0%, #FFFFFF 55%, ' + detailTpl.surfacePreviewColor + ' 100%)'"
+              >
+                <div class="w-full max-w-4xl overflow-hidden rounded-lg border border-slate-200/80 bg-white shadow-lg">
+                  <img
+                    [src]="detailTpl.thumbnailImage"
+                    [alt]="detailTpl.name"
+                    referrerpolicy="no-referrer"
+                    class="w-full max-h-[440px] object-cover object-top"
+                  />
                 </div>
-              }
-            </div>
+
+                @if (detailState === 'locked' && detailTpl.price) {
+                  <div class="absolute bottom-4 right-0 flex items-center gap-2 rounded-l-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 py-2 text-white shadow-lg">
+                    @if (detailTpl.regularPrice) {
+                      <span class="text-xs line-through opacity-80">৳{{ detailTpl.regularPrice }}</span>
+                    }
+                    <span class="text-base font-extrabold">৳{{ detailTpl.price }}</span>
+                  </div>
+                }
+              </div>
+            }
 
             <!-- 2-Button Action Row Directly Below Preview -->
             <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -127,7 +147,7 @@ type CardPreviewView = 'home' | 'category' | 'product';
                   class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#EA580C] to-[#F37700] px-4 text-sm font-bold text-white shadow-sm hover:brightness-105 transition"
                 >
                   <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">tune</mat-icon>
-                  <span>{{ i18n.bi('Customize Template', 'টেমপ্লেট কাস্টমাইজ করুন') }}</span>
+                  <span>{{ i18n.bi('Customize', 'কাস্টমাইজ') }}</span>
                 </button>
               } @else {
                 <button
@@ -142,38 +162,26 @@ type CardPreviewView = 'home' | 'category' | 'product';
             </div>
           </div>
 
-          <!-- Features & Overview -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 space-y-3">
-              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
-                {{ i18n.bi('Key Features & Overview', 'প্রধান ফিচারসমূহ ও ওভারভিউ') }}
+          <!-- Compact Features Overview -->
+          <div class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] px-4 py-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                {{ i18n.bi('Overview', 'সংক্ষিপ্ত বিবরণ') }}
               </h2>
-              <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
                 {{ i18n.bi(detailTpl.description, detailTpl.descriptionBn) }}
               </p>
-              @if (detailTpl.highlights?.length) {
-                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                  @for (item of (i18n.lang() === 'BN' ? (detailTpl.highlightsBn || detailTpl.highlights!) : detailTpl.highlights!); track item) {
-                    <li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200">
-                      <mat-icon class="!text-[16px] !w-4 !h-4 text-[#F37700] shrink-0 mt-0.5">check_circle</mat-icon>
-                      <span>{{ item }}</span>
-                    </li>
-                  }
-                </ul>
-              }
             </div>
-            <div class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 space-y-3">
-              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">
-                {{ i18n.bi('Included Pages', 'অন্তর্ভুক্ত পেজসমূহ') }}
-              </h2>
-              <div class="flex flex-wrap gap-1.5">
-                @for (pg of ['Home', 'Shop', 'Categories', 'Product Detail', 'Cart Drawer', 'Checkout', 'Track Order', 'Support']; track pg) {
-                  <span class="rounded-md bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                    {{ pg }}
+            @if (detailTpl.highlights?.length) {
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-slate-100 dark:border-white/10 pt-2.5">
+                @for (item of (i18n.lang() === 'BN' ? (detailTpl.highlightsBn || detailTpl.highlights!) : detailTpl.highlights!); track item) {
+                  <span class="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    <mat-icon class="!text-[15px] !w-4 !h-4 text-[#F37700] shrink-0">check_circle</mat-icon>
+                    <span>{{ item }}</span>
                   </span>
                 }
               </div>
-            </div>
+            }
           </div>
         </div>
       } @else {
@@ -191,91 +199,102 @@ type CardPreviewView = 'home' | 'category' | 'product';
                   : 'border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
               "
             >
-              <!-- Clean Framed Storefront Website Mockup Area (Borbila Style) -->
+              <!-- Clean Framed Storefront Website Mockup Area -->
               <div
                 role="button"
                 tabindex="0"
                 (click)="onTemplateCardClick(tpl)"
                 (keydown.enter)="onTemplateCardClick(tpl)"
                 (keydown.space)="$event.preventDefault(); onTemplateCardClick(tpl)"
-                class="relative aspect-[16/11] w-full overflow-hidden p-3 sm:p-3.5 flex items-center justify-center cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F37700]"
-                [style.background]="'linear-gradient(135deg, ' + tpl.primaryPreviewColor + '22 0%, ' + tpl.surfacePreviewColor + ' 50%, ' + tpl.primaryPreviewColor + '30 100%)'"
+                class="relative aspect-[5/4] w-full overflow-hidden flex items-center justify-center cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F37700]"
+                [class]="tpl.mockupImage ? 'bg-slate-100 dark:bg-black/30' : 'p-3 sm:p-3.5'"
+                [style.background]="tpl.mockupImage ? null : 'linear-gradient(135deg, ' + tpl.primaryPreviewColor + '22 0%, ' + tpl.surfacePreviewColor + ' 50%, ' + tpl.primaryPreviewColor + '30 100%)'"
               >
-                <!-- Framed Mini Storefront Page -->
-                <div class="h-full w-full overflow-hidden rounded-lg border border-black/10 bg-white shadow-md flex flex-col transition-transform duration-300 group-hover:scale-[1.02]">
-                  <!-- Mini Top Utility Bar -->
-                  <div
-                    class="h-2.5 w-full px-2 flex items-center justify-between text-[5px] text-white shrink-0"
-                    [style.background-color]="tpl.id === 'nexora-mart' ? '#000000' : tpl.secondaryPreviewColor"
-                  >
-                    <span class="opacity-85 truncate">01700-000000</span>
-                    <span class="opacity-85">Track Order</span>
-                  </div>
-                  <!-- Mini Navbar -->
-                  <div class="h-4 w-full px-2 border-b border-slate-100 bg-white flex items-center justify-between gap-1.5 shrink-0">
-                    <span class="text-[6.5px] font-black uppercase tracking-tight truncate" [style.color]="tpl.primaryPreviewColor">
-                      {{ tpl.name }}
-                    </span>
-                    <div class="flex items-center gap-1.5 text-[5px] text-slate-500 font-semibold">
-                      <span>Home</span>
-                      <span>Shop</span>
-                      <span>Categories</span>
+                @if (tpl.mockupImage) {
+                  <img
+                    [src]="tpl.mockupImage"
+                    [alt]="tpl.name"
+                    loading="lazy"
+                    class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                } @else {
+                  <!-- Framed Mini Storefront Page -->
+                  <div class="h-full w-full overflow-hidden rounded-lg border border-black/10 bg-white shadow-md flex flex-col transition-transform duration-300 group-hover:scale-[1.02]">
+                    <!-- Mini Top Utility Bar -->
+                    <div
+                      class="h-2.5 w-full px-2 flex items-center justify-between text-[5px] text-white shrink-0"
+                      [style.background-color]="tpl.id === 'nexora-mart' ? '#000000' : tpl.secondaryPreviewColor"
+                    >
+                      <span class="opacity-85 truncate">01700-000000</span>
+                      <span class="opacity-85">Track Order</span>
                     </div>
-                    <div class="h-2 w-8 rounded-sm bg-slate-100 border border-slate-200"></div>
-                  </div>
-                  <!-- Mini Split Hero -->
-                  <div class="grid grid-cols-12 gap-1.5 p-1.5 shrink-0">
-                    <div class="col-span-8 relative h-14 rounded overflow-hidden bg-slate-900">
-                      <img
-                        [src]="tpl.thumbnailImage"
-                        [alt]="tpl.name"
-                        loading="lazy"
-                        class="h-full w-full object-cover opacity-85"
-                      />
-                      <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent p-1.5 flex flex-col justify-center">
-                        <span class="text-[6.5px] font-extrabold text-white leading-tight line-clamp-1">{{ tpl.heroHeadline }}</span>
-                        <span
-                          class="mt-1 inline-block w-fit rounded-full px-1.5 py-0.5 text-[4.5px] font-bold text-white"
-                          [style.background-color]="tpl.primaryPreviewColor"
-                        >
-                          Shop Now
-                        </span>
+                    <!-- Mini Navbar -->
+                    <div class="h-4 w-full px-2 border-b border-slate-100 bg-white flex items-center justify-between gap-1.5 shrink-0">
+                      <span class="text-[6.5px] font-black uppercase tracking-tight truncate" [style.color]="tpl.primaryPreviewColor">
+                        {{ tpl.name }}
+                      </span>
+                      <div class="flex items-center gap-1.5 text-[5px] text-slate-500 font-semibold">
+                        <span>Home</span>
+                        <span>Shop</span>
+                        <span>Categories</span>
+                      </div>
+                      <div class="h-2 w-8 rounded-sm bg-slate-100 border border-slate-200"></div>
+                    </div>
+                    <!-- Mini Split Hero -->
+                    <div class="grid grid-cols-12 gap-1.5 p-1.5 shrink-0">
+                      <div class="col-span-8 relative h-14 rounded overflow-hidden bg-slate-900">
+                        <img
+                          [src]="tpl.thumbnailImage"
+                          [alt]="tpl.name"
+                          loading="lazy"
+                          referrerpolicy="no-referrer"
+                          class="h-full w-full object-cover opacity-85"
+                        />
+                        <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent p-1.5 flex flex-col justify-center">
+                          <span class="text-[6.5px] font-extrabold text-white leading-tight line-clamp-1">{{ tpl.heroHeadline }}</span>
+                          <span
+                            class="mt-1 inline-block w-fit rounded-full px-1.5 py-0.5 text-[4.5px] font-bold text-white"
+                            [style.background-color]="tpl.primaryPreviewColor"
+                          >
+                            Shop Now
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        class="col-span-4 h-14 rounded p-1.5 flex flex-col justify-between border border-black/5"
+                        [style.background-color]="tpl.surfacePreviewColor"
+                      >
+                        <span class="text-[5.5px] font-extrabold text-slate-900 leading-tight line-clamp-2">{{ tpl.categoryLabel }}</span>
+                        <span class="inline-block w-fit rounded bg-[#191A1A] px-1 py-0.5 text-[4.5px] font-bold text-white">Explore</span>
                       </div>
                     </div>
-                    <div
-                      class="col-span-4 h-14 rounded p-1.5 flex flex-col justify-between border border-black/5"
-                      [style.background-color]="tpl.surfacePreviewColor"
-                    >
-                      <span class="text-[5.5px] font-extrabold text-slate-900 leading-tight line-clamp-2">{{ tpl.categoryLabel }}</span>
-                      <span class="inline-block w-fit rounded bg-[#191A1A] px-1 py-0.5 text-[4.5px] font-bold text-white">Explore</span>
-                    </div>
-                  </div>
-                  <!-- Mini Circular Categories -->
-                  <div class="px-2 py-0.5 flex items-center justify-center gap-2 shrink-0">
-                    @for (c of [1, 2, 3, 4, 5]; track c) {
-                      <span class="h-3.5 w-3.5 rounded-full border border-slate-200 bg-slate-50"></span>
-                    }
-                  </div>
-                  <!-- Mini Signature Section Bar + 4 Product Cards -->
-                  <div class="px-1.5 pb-1.5 flex-1 flex flex-col gap-1 min-h-0">
-                    <div
-                      class="h-3 rounded px-1.5 flex items-center justify-between text-[5.5px] font-bold text-white shrink-0"
-                      [style.background-color]="tpl.primaryPreviewColor"
-                    >
-                      <span>Latest Products</span>
-                      <span class="rounded bg-[#FEFAC5] text-black px-1 text-[4.5px]">All</span>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1 flex-1 min-h-0">
-                      @for (item of [1, 2, 3, 4]; track item) {
-                        <div class="rounded border border-slate-200/80 bg-white p-1 flex flex-col justify-between">
-                          <div class="flex-1 rounded-xs bg-slate-100"></div>
-                          <div class="mt-0.5 h-1 w-3/4 rounded bg-slate-200"></div>
-                          <div class="mt-0.5 h-1.5 w-full rounded-xs" [style.background-color]="tpl.primaryPreviewColor"></div>
-                        </div>
+                    <!-- Mini Circular Categories -->
+                    <div class="px-2 py-0.5 flex items-center justify-center gap-2 shrink-0">
+                      @for (c of [1, 2, 3, 4, 5]; track c) {
+                        <span class="h-3.5 w-3.5 rounded-full border border-slate-200 bg-slate-50"></span>
                       }
                     </div>
+                    <!-- Mini Signature Section Bar + 4 Product Cards -->
+                    <div class="px-1.5 pb-1.5 flex-1 flex flex-col gap-1 min-h-0">
+                      <div
+                        class="h-3 rounded px-1.5 flex items-center justify-between text-[5.5px] font-bold text-white shrink-0"
+                        [style.background-color]="tpl.primaryPreviewColor"
+                      >
+                        <span>Latest Products</span>
+                        <span class="rounded bg-[#FEFAC5] text-black px-1 text-[4.5px]">All</span>
+                      </div>
+                      <div class="grid grid-cols-4 gap-1 flex-1 min-h-0">
+                        @for (item of [1, 2, 3, 4]; track item) {
+                          <div class="rounded border border-slate-200/80 bg-white p-1 flex flex-col justify-between">
+                            <div class="flex-1 rounded-xs bg-slate-100"></div>
+                            <div class="mt-0.5 h-1 w-3/4 rounded bg-slate-200"></div>
+                            <div class="mt-0.5 h-1.5 w-full rounded-xs" [style.background-color]="tpl.primaryPreviewColor"></div>
+                          </div>
+                        }
+                      </div>
+                    </div>
                   </div>
-                </div>
+                }
 
                 @if (state === 'coming_soon') {
                   <!-- Coming Soon Badge (No price, No lock) -->
@@ -414,9 +433,9 @@ type CardPreviewView = 'home' | 'category' | 'product';
           >
             <div class="relative overflow-hidden rounded-lg border border-slate-100 dark:border-white/10">
               <img
-                [src]="soonTpl.thumbnailImage"
+                [src]="soonTpl.mockupImage || soonTpl.thumbnailImage"
                 [alt]="soonTpl.name"
-                class="aspect-[16/10] w-full object-cover object-top"
+                class="aspect-[5/4] w-full object-cover object-top"
               />
               <span class="absolute top-3 right-3 rounded-md bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold">
                 {{ i18n.bi('Coming Soon', 'শীঘ্রই আসছে') }}
@@ -618,6 +637,14 @@ export class AdminThemeBuilderPage implements AfterViewInit, OnDestroy {
       const t = this.saas.activeTenant();
       const preset = createAmarBazarPresetConfig({
         storeName: t?.name || 'Amar Bazar',
+        hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
+        checkoutLanguage: this.builderDraft().themeSettings.storeSettings.defaultLanguage,
+      });
+      this.onDraftConfigChange(preset);
+    } else if (tpl.id === 'panjabi' && this.builderDraft().templateId !== 'panjabi') {
+      const t = this.saas.activeTenant();
+      const preset = createPanjabiPresetConfig({
+        storeName: t?.name || 'PANJABI',
         hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
         checkoutLanguage: this.builderDraft().themeSettings.storeSettings.defaultLanguage,
       });
