@@ -16,6 +16,10 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import {
+  AMARBAZAR_HERO_SLIDES,
+  AMARBAZAR_PROMO_BANNERS,
+} from '../../../core/models/amarbazar-demo-data';
+import {
   CustomerBroadcast,
   FraudCheckResult,
   PaymentMethod,
@@ -124,6 +128,26 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
         position: relative;
         transition: outline-color 0.16s ease, box-shadow 0.16s ease;
       }
+      @keyframes sc-header-stick {
+        0% {
+          transform: translateY(-14px);
+          opacity: 0.92;
+        }
+        100% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      .builder-section-frame.sc-sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 35;
+        transition: box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
+      }
+      .builder-section-frame.sc-sticky-header.is-scrolled {
+        box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.14);
+        animation: sc-header-stick 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      }
       .builder-section-frame.is-preview-clickable {
         cursor: pointer;
       }
@@ -170,10 +194,11 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           class="builder-section-frame border-b text-[11px]"
           [class.is-preview-clickable]="previewMode()"
           [class.is-selected]="previewMode() && selectedSection() === 'announcementBar'"
-          [class]="effectiveDarkMode() ? 'border-white/10' : 'border-slate-200/75'"
+          [class.border-white/10]="effectiveDarkMode()"
+          [class.border-slate-200/75]="!effectiveDarkMode()"
           [style.background-color]="announcementBg()"
           [style.color]="announcementText()"
-          [style.font-size.px]="cfg().sections.announcementBar.style.fontSize"
+          [style.font-size.px]="(isNexora() || isAmarBazar()) && !isMobileView() ? null : cfg().sections.announcementBar.style.fontSize"
           data-builder-section="announcementBar"
           data-builder-label="Announcement bar"
           tabindex="0"
@@ -194,26 +219,45 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               }
               <span class="truncate">{{ cfg().sections.announcementBar.content.message }}</span>
             </div>
-          } @else if (isNexora()) {
-            <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-2 text-[11px]'">
-              <div class="flex items-center gap-2 text-white/90">
-                <span>Need any help? Call: <strong class="text-white">01700-000000</strong></span>
+          } @else if (isNexora() || isAmarBazar()) {
+            <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-2.5 text-[13.5px] font-medium leading-none'">
+              <div class="flex items-center gap-2 text-white/95">
+                <span>Need any help? Call: <strong class="font-semibold text-white">{{ cfg().sections.header.hotlineNumber || cfg().sections.footer.contactPhone || '01700-000000' }}</strong></span>
               </div>
-              <div class="flex items-center gap-4 text-white/90">
+              <div class="flex items-center gap-4 text-white/95">
                 <button
                   type="button"
                   (click)="navigateTarget({ type: 'page', value: 'track-order' })"
-                  class="inline-flex items-center gap-1 hover:text-[#FF6900] transition-colors"
+                  class="inline-flex items-center gap-1.5 hover:text-[#FF6900] transition-colors"
                 >
-                  <mat-icon class="!text-[14px] !w-3.5 !h-3.5 text-[#FF6900]">local_shipping</mat-icon>
+                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px] text-[#FF6900]">local_shipping</mat-icon>
                   <span>Track your order</span>
                 </button>
-                <span class="opacity-30">|</span>
-                <div class="flex items-center gap-2">
+                <span class="h-4 w-px bg-white/30" aria-hidden="true"></span>
+                <div class="flex items-center gap-3">
                   <span>Follow us:</span>
-                  <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="hover:text-[#FF6900] transition-colors">f</a>
-                  <a [href]="messengerUrl()" target="_blank" rel="noopener noreferrer" aria-label="X" class="hover:text-[#FF6900] transition-colors">𝕏</a>
-                  <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="hover:text-[#FF6900] transition-colors">▶</a>
+                  <div class="flex items-center gap-3">
+                    <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="text-white hover:text-[#FF6900] transition-colors inline-flex items-center justify-center">
+                      <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-current" aria-hidden="true">
+                        <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10Z" />
+                      </svg>
+                    </a>
+                    <a [href]="messengerUrl()" target="_blank" rel="noopener noreferrer" aria-label="X" class="text-white hover:text-[#FF6900] transition-colors inline-flex items-center justify-center">
+                      <svg viewBox="0 0 24 24" class="h-[17px] w-[17px] fill-current" aria-hidden="true">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117Z" />
+                      </svg>
+                    </a>
+                    <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="text-white hover:text-[#FF6900] transition-colors inline-flex items-center justify-center">
+                      <svg viewBox="0 0 24 24" class="h-[19px] w-[19px] fill-current" aria-hidden="true">
+                        <path d="M21.582 6.186a2.506 2.506 0 0 0-1.768-1.768C18.254 4 12 4 12 4s-6.254 0-7.814.418A2.506 2.506 0 0 0 2.418 6.186C2 7.746 2 12 2 12s0 4.254.418 5.814a2.506 2.506 0 0 0 1.768 1.768C5.746 20 12 20 12 20s6.254 0 7.814-.418a2.506 2.506 0 0 0 1.768-1.768C22 16.254 22 12 22 12s0-4.254-.418-5.814ZM10 15.464V8.536L16 12l-6 3.464Z" />
+                      </svg>
+                    </a>
+                    <a [href]="messengerUrl()" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="text-white hover:text-[#FF6900] transition-colors inline-flex items-center justify-center">
+                      <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-current" aria-hidden="true">
+                        <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.1 1.9a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
+                      </svg>
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -258,10 +302,15 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       <!-- ==================== 2. HEADER (DESKTOP 2-ROW / MOBILE APP BAR) ==================== -->
       @if (cfg().sections.header.visible && isVisibleOnCurrentDevice('header')) {
         <header
-          class="builder-section-frame sticky top-0 z-30 border-b backdrop-blur-md transition-colors"
+          class="builder-section-frame relative z-50 border-b backdrop-blur-md"
+          [class.sc-sticky-header]="!isAmarBazar() || isMobileView()"
+          [class.is-scrolled]="headerScrolled()"
           [class.is-preview-clickable]="previewMode()"
           [class.is-selected]="previewMode() && selectedSection() === 'header'"
-          [class]="effectiveDarkMode() ? 'border-white/10 bg-[#0d1017]/95' : 'border-slate-200/75 bg-white/96'"
+          [class.border-white/10]="effectiveDarkMode()"
+          [class.bg-[#0d1017]/95]="effectiveDarkMode()"
+          [class.border-slate-200/75]="!effectiveDarkMode()"
+          [class.bg-white/95]="!effectiveDarkMode()"
           data-builder-section="header"
           data-builder-label="Header"
           tabindex="0"
@@ -276,7 +325,63 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             />
           }
 
-          @if (isMobileView()) {
+          @if (isAmarBazar() && isMobileView()) {
+            <!-- ======== AMAR BAZAR MOBILE HEADER (REFERENCE IMAGE 5) ======== -->
+            <div class="bg-white px-3 pt-2.5 pb-2.5 space-y-2.5 border-b border-slate-100">
+              <div class="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  (click)="mobileDrawerOpen.set(true)"
+                  [attr.aria-label]="isBn() ? 'মেনু খুলুন' : 'Open navigation menu'"
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-800 hover:bg-slate-100"
+                >
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+
+                <button type="button" (click)="openHome()" class="focus:outline-none">
+                  <app-sentrix-brand-logo
+                    [brandName]="resolvedBrandName()"
+                    [logoUrl]="cfg().sections.header.logoUrl"
+                    [brandDisplay]="cfg().sections.header.brandDisplay"
+                    [logoHeight]="32"
+                    [primaryColor]="'#F48721'"
+                    [darkSurface]="false"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  (click)="cartDrawerOpen.set(true)"
+                  [attr.aria-label]="isBn() ? 'কার্ট' : 'Open cart'"
+                  class="relative flex h-9 w-9 shrink-0 items-center justify-center text-slate-800"
+                >
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  <span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F48721] px-1 text-[9.5px] font-bold text-white tabular-nums">
+                    {{ cartCount() }}
+                  </span>
+                </button>
+              </div>
+
+              <div class="flex items-center overflow-hidden rounded-[6px] border border-slate-200 bg-[#F4F4F5] px-3 py-2">
+                <input
+                  type="search"
+                  [value]="searchQuery()"
+                  (input)="onSearchInput($any($event.target).value)"
+                  (keydown.enter)="openCatalog()"
+                  [placeholder]="isBn() ? 'পণ্য খুঁজুন...' : 'Search for Products...'"
+                  class="flex-1 min-w-0 bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  (click)="openCatalog()"
+                  aria-label="Search"
+                  class="ml-2 flex h-5 w-5 shrink-0 items-center justify-center text-slate-700"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+              </div>
+            </div>
+          } @else if (isMobileView()) {
             <!-- ======== MOBILE APP HEADER (REFERENCE IMAGE 2) ======== -->
             <div class="px-3.5 pt-2.5 pb-2.5 space-y-2.5">
               <!-- Row 1: Hamburger + Brand Lockup + Wishlist / Cart / Theme -->
@@ -384,9 +489,121 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 </button>
               </div>
             </div>
+          } @else if (isAmarBazar()) {
+            <!-- ======== AMAR BAZAR 2-ROW HEADER (WHITE TOP + SOLID BLACK NAV BAR) ======== -->
+            <div class="bg-white">
+              <div [class]="containerClass() + ' flex items-center justify-between gap-6 py-3.5'">
+                <button type="button" (click)="openHome()" class="shrink-0 focus:outline-none">
+                  <app-sentrix-brand-logo
+                    [brandName]="resolvedBrandName()"
+                    [logoUrl]="cfg().sections.header.logoUrl"
+                    [brandDisplay]="cfg().sections.header.brandDisplay"
+                    [logoHeight]="42"
+                    [primaryColor]="'#F48721'"
+                    [darkSurface]="false"
+                  />
+                </button>
+
+                <div class="flex-1 max-w-[540px]">
+                  <div class="flex w-full items-center overflow-hidden rounded-[6px] border border-slate-200/90 bg-[#F4F4F5] px-4 py-2.5">
+                    <input
+                      type="search"
+                      [value]="searchQuery()"
+                      (input)="onSearchInput($any($event.target).value)"
+                      (keydown.enter)="openCatalog()"
+                      [placeholder]="isBn() ? 'অর্গানিক পণ্য খুঁজুন...' : 'Search for Products...'"
+                      class="flex-1 min-w-0 bg-transparent text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      (click)="openCatalog()"
+                      aria-label="Search"
+                      class="ml-2 flex h-6 w-6 shrink-0 items-center justify-center text-slate-800 hover:text-[#F48721] transition-colors"
+                    >
+                      <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="relative flex items-center gap-5 shrink-0 text-[11px] font-semibold text-slate-800">
+                  <button
+                    type="button"
+                    (click)="navigateTarget({ type: 'page', value: 'track-order' })"
+                    class="flex flex-col items-center gap-1 hover:text-[#F48721] transition-colors"
+                  >
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19l-6 2V7l5-1.7M15 19l6 2V7l-5-1.7M9 19v-7M15 19v-7"/><path d="M12 2a4 4 0 0 0-4 4c0 3 4 7 4 7s4-4 4-7a4 4 0 0 0-4-4z"/><circle cx="12" cy="6" r="1.3" fill="currentColor"/></svg>
+                    <span>Track Order</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openCustomerPortal('profile')"
+                    class="flex flex-col items-center gap-1 hover:text-[#F48721] transition-colors"
+                  >
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9.5" r="3"/><path d="M7 18.8a6.5 6.5 0 0 1 10 0"/></svg>
+                    <span>Sign In</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cartDrawerOpen.set(true)"
+                    class="relative flex flex-col items-center gap-1 hover:text-[#F48721] transition-colors"
+                  >
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    <span>Cart</span>
+                    <span class="absolute -top-1 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F48721] px-1 text-[9.5px] font-bold text-white tabular-nums">
+                      {{ cartCount() }}
+                    </span>
+                  </button>
+                  <div
+                    class="relative pb-2 -mb-2"
+                    (mouseenter)="amarBazarMoreOpen.set(true)"
+                    (mouseleave)="amarBazarMoreOpen.set(false)"
+                  >
+                    <button
+                      type="button"
+                      (click)="amarBazarMoreOpen.set(!amarBazarMoreOpen())"
+                      class="flex flex-col items-center gap-1 transition-colors"
+                      [class]="amarBazarMoreOpen() ? 'text-[#F48721]' : 'hover:text-[#F48721]'"
+                    >
+                      <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                      <span>More</span>
+                    </button>
+
+                    @if (amarBazarMoreOpen()) {
+                      <div class="absolute right-0 top-full z-[60] w-56 rounded-b-md border border-slate-100 bg-white py-1 shadow-2xl text-[12.5px] font-medium text-slate-800 divide-y divide-slate-100">
+                        <button type="button" (click)="amarBazarMoreOpen.set(false); openHome()" class="flex w-full items-center gap-3 px-4 py-3 hover:bg-[#FBF9F5] hover:text-[#F48721] text-left transition-colors">
+                          <mat-icon class="!text-[18px] !w-[18px] !h-[18px] text-[#111827]">account_circle</mat-icon>
+                          <span>About Us</span>
+                        </button>
+                        <button type="button" (click)="amarBazarMoreOpen.set(false); openCatalog()" class="flex w-full items-center gap-3 px-4 py-3 hover:bg-[#FBF9F5] hover:text-[#F48721] text-left transition-colors">
+                          <mat-icon class="!text-[18px] !w-[18px] !h-[18px] text-[#111827]">question_answer</mat-icon>
+                          <span>Contact Us</span>
+                        </button>
+                        <button type="button" (click)="amarBazarMoreOpen.set(false); openHome()" class="flex w-full items-center gap-3 px-4 py-3 hover:bg-[#FBF9F5] hover:text-[#F48721] text-left transition-colors">
+                          <mat-icon class="!text-[18px] !w-[18px] !h-[18px] text-[#111827]">help_outline</mat-icon>
+                          <span>FAQs</span>
+                        </button>
+                        <a [href]="'tel:' + (cfg().sections.footer.contactPhone || '01700000000')" class="flex w-full items-center gap-3 px-4 py-3 hover:bg-[#FBF9F5] hover:text-[#F48721] transition-colors">
+                          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#22c55e] text-white">
+                            <mat-icon class="!text-[13px] !w-3.5 !h-3.5">call</mat-icon>
+                          </span>
+                          <span>Call Us</span>
+                        </a>
+                        <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" class="flex w-full items-center gap-3 px-4 py-3 hover:bg-[#FBF9F5] hover:text-[#F48721] transition-colors">
+                          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#22c55e] text-white">
+                            <mat-icon class="!text-[13px] !w-3.5 !h-3.5">chat</mat-icon>
+                          </span>
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+
+            </div>
           } @else if (isNexora()) {
             <!-- ======== NEXORA MART SINGLE-ROW DESKTOP HEADER ======== -->
-            <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-3'">
+            <div [class]="containerClass() + ' flex items-center justify-between gap-4 py-2.5'">
               <button type="button" (click)="openHome()" class="shrink-0 focus:outline-none">
                 <app-sentrix-brand-logo
                   [brandName]="resolvedBrandName()"
@@ -398,13 +615,13 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 />
               </button>
 
-              <nav class="hidden lg:flex items-center gap-6 text-[13px] font-semibold">
+              <nav class="hidden lg:flex items-center gap-6 text-[13.5px] font-semibold">
                 @for (link of cfg().sections.header.navLinks; track link.label; let idx = $index) {
                   <button
                     type="button"
                     (click)="navigateTarget(link.target)"
                     class="transition-colors whitespace-nowrap"
-                    [class]="idx === 0 && activePage() === 'home' ? 'text-[#FF6900] font-bold' : 'text-slate-700 hover:text-[#FF6900]'"
+                    [class]="idx === 0 && activePage() === 'home' ? 'text-[#FF6900] font-bold' : (effectiveDarkMode() ? 'text-slate-200 hover:text-[#FF6900]' : 'text-slate-700 hover:text-[#FF6900]')"
                   >
                     {{ link.label }}
                   </button>
@@ -435,18 +652,20 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   type="button"
                   (click)="openCustomerPortal('profile')"
                   [attr.aria-label]="isBn() ? 'অ্যাকাউন্ট' : 'Account'"
-                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors"
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors"
+                  [class]="effectiveDarkMode() ? 'text-slate-200 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-100'"
                 >
-                  <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">account_circle</mat-icon>
+                  <mat-icon class="!text-[22px] !w-[22px] !h-[22px]">account_circle</mat-icon>
                 </button>
 
                 <button
                   type="button"
                   (click)="cartDrawerOpen.set(true)"
                   [attr.aria-label]="isBn() ? 'কার্ট' : 'Cart'"
-                  class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors"
+                  class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors"
+                  [class]="effectiveDarkMode() ? 'text-slate-200 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-100'"
                 >
-                  <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_cart</mat-icon>
+                  <mat-icon class="!text-[22px] !w-[22px] !h-[22px]">shopping_cart</mat-icon>
                   @if (cartCount() > 0) {
                     <span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6900] px-1 text-[10px] font-bold text-white tabular-nums">
                       {{ cartCount() }}
@@ -817,6 +1036,22 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
         </header>
       }
 
+      @if (isAmarBazar() && !isMobileView() && cfg().sections.header.visible && isVisibleOnCurrentDevice('header')) {
+        <!-- Amar Bazar Sticky Black Navigation Bar (Only this bar stays sticky on scroll) -->
+        <nav class="sticky top-0 z-30 bg-[#000000] text-white shadow-sm">
+          <div [class]="containerClass() + ' flex items-center justify-start gap-6 lg:gap-7 overflow-x-auto no-scrollbar py-3 text-[13px] font-semibold'">
+            <button type="button" (click)="openHome()" class="whitespace-nowrap hover:text-[#F48721] transition-colors" [class.text-[#F48721]]="activePage() === 'home'">Home</button>
+            <button type="button" (click)="openCatalog()" class="whitespace-nowrap hover:text-[#F48721] transition-colors" [class.text-[#F48721]]="activePage() === 'catalog'">Shop</button>
+            @for (cat of displayCategories(); track cat.id) {
+              <button type="button" (click)="selectCategoryAndBrowse(cat.id)" class="whitespace-nowrap hover:text-[#F48721] transition-colors">
+                {{ cat.name }}
+              </button>
+            }
+            <button type="button" (click)="openHome()" class="whitespace-nowrap hover:text-[#F48721] transition-colors">Blogs</button>
+          </div>
+        </nav>
+      }
+
       <!-- ==================== 3. OPTIONAL NEWS TICKER ==================== -->
       @if (cfg().sections.newsTicker.visible && isVisibleOnCurrentDevice('newsTicker') && cfg().sections.newsTicker.content.messages.length > 0 && activePage() === 'home') {
         <div
@@ -854,10 +1089,366 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
       <!-- ==================== MAIN STOREFRONT BODY ==================== -->
       <main [class]="(isMobileView() ? 'w-full px-3.5' : containerClass()) + ' flex-1 w-full'">
         @if (activePage() === 'home') {
+          @if (isAmarBazar()) {
+            <!-- ======================================================== -->
+            <!-- AMAR BAZAR DEDICATED 9-SECTION HOMEPAGE (MOBILE + DESKTOP) -->
+            <!-- ======================================================== -->
+            <div [class]="isMobileView() ? 'py-3 space-y-6' : 'py-4 space-y-8'">
+              <!-- 1. Split Hero (70% 3-Slide Carousel / 30% Side Promo Banner) -->
+              <section class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                <div class="md:col-span-8 relative overflow-hidden rounded-[8px] border border-amber-100 bg-white h-[210px] sm:h-[300px] lg:h-[360px]">
+                  <div
+                    class="flex h-full w-full transition-transform duration-500 ease-out"
+                    [style.transform]="'translateX(-' + (amarBazarHeroIndex() * 100) + '%)'"
+                  >
+                    @for (slide of amarBazarHeroSlides; track slide.url) {
+                      <button type="button" (click)="openCatalog()" class="w-full h-full shrink-0 focus:outline-none">
+                        <img [src]="slide.url" [alt]="slide.alt" class="h-full w-full object-cover" referrerpolicy="no-referrer" />
+                      </button>
+                    }
+                  </div>
+                  <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+                    @for (slide of amarBazarHeroSlides; track slide.url; let i = $index) {
+                      <button
+                        type="button"
+                        (click)="amarBazarHeroIndex.set(i)"
+                        [attr.aria-label]="'Slide ' + (i + 1)"
+                        class="h-1.5 rounded-full transition-all"
+                        [class]="amarBazarHeroIndex() === i ? 'w-5 bg-[#F48721]' : 'w-2 bg-white/75'"
+                      ></button>
+                    }
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="openCatalog()"
+                  class="hidden md:block md:col-span-4 relative overflow-hidden rounded-[8px] border border-amber-100 bg-white h-[360px] group focus:outline-none"
+                >
+                  <img
+                    src="https://amarbazar.borbila.net/wp-content/uploads/2026/09/5000.jpg"
+                    alt="Organic Special"
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    referrerpolicy="no-referrer"
+                  />
+                </button>
+              </section>
+
+              <!-- 2. Featured Categories (8-Col Desktop / 3-Col Mobile Strip with Larger Images & Orange Arrows) -->
+              <section class="space-y-4">
+                <h2 class="text-center text-lg sm:text-xl font-extrabold text-[#111827]">Featured Categories</h2>
+                <div class="relative flex items-center">
+                  <button
+                    type="button"
+                    (click)="openCatalog()"
+                    aria-label="Previous"
+                    class="flex -left-2.5 sm:-left-3.5 absolute z-10 h-7 w-7 items-center justify-center rounded-full bg-[#F48721] text-white shadow-sm hover:brightness-110"
+                  >
+                    <mat-icon class="!text-[16px] !w-4 !h-4">chevron_left</mat-icon>
+                  </button>
+                  <div [class]="isMobileView() ? 'w-full grid grid-cols-3 gap-2.5' : 'w-full grid grid-cols-4 md:grid-cols-8 gap-3'">
+                    @for (cat of (isMobileView() ? displayCategories().slice(0, 3) : displayCategories().slice(0, 8)); track cat.id) {
+                      <button
+                        type="button"
+                        (click)="selectCategoryAndBrowse(cat.id)"
+                        class="group flex flex-col items-center gap-2 rounded-[7px] border border-slate-200/80 bg-white p-1.5 sm:p-2 shadow-2xs transition-all hover:border-[#F48721] hover:shadow-md"
+                      >
+                        <span class="w-full h-[92px] sm:h-[112px] overflow-hidden rounded-[5px] bg-white flex items-center justify-center">
+                          @if (cat.imageUrl) {
+                            <img [src]="cat.imageUrl" [alt]="cat.name" class="h-full w-full object-contain scale-105 group-hover:scale-110 transition-transform" referrerpolicy="no-referrer" />
+                          } @else {
+                            <mat-icon class="!text-[28px] text-[#F48721]">eco</mat-icon>
+                          }
+                        </span>
+                        <span class="text-[11.5px] sm:text-xs font-bold text-[#111827] group-hover:text-[#F48721] line-clamp-1 text-center pb-0.5">{{ cat.name }}</span>
+                      </button>
+                    }
+                  </div>
+                  <button
+                    type="button"
+                    (click)="openCatalog()"
+                    aria-label="Next"
+                    class="flex -right-2.5 sm:-right-3.5 absolute z-10 h-7 w-7 items-center justify-center rounded-full bg-[#F48721] text-white shadow-sm hover:brightness-110"
+                  >
+                    <mat-icon class="!text-[16px] !w-4 !h-4">chevron_right</mat-icon>
+                  </button>
+                </div>
+              </section>
+
+              <!-- 3. Top Selling Products (2x2 Desktop Horizontal Cards / 2-Col Mobile Vertical Cards) -->
+              <section class="space-y-4 sm:space-y-5">
+                <h2 class="text-center text-lg sm:text-xl font-extrabold text-[#111827]">Top Selling Products</h2>
+                @if (isMobileView()) {
+                  <div class="grid grid-cols-2 gap-2.5">
+                    @for (p of products().slice(0, 4); track p.id) {
+                      <article class="relative flex flex-col rounded-[7px] border border-slate-200/80 bg-white p-2.5 shadow-2xs">
+                        <span class="absolute top-2 right-2 z-10 rounded-[3px] bg-[#CC0000] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                          ★ Best Selling
+                        </span>
+                        <button type="button" (click)="openProductDetail(p)" class="aspect-square w-full overflow-hidden rounded-[5px] bg-white p-1 flex items-center justify-center">
+                          <img [src]="p.desktopImage" [alt]="p.name" class="h-full w-full object-contain" referrerpolicy="no-referrer" />
+                        </button>
+                        <button type="button" (click)="openProductDetail(p)" class="mt-2 text-left text-[12px] font-bold text-[#111827] line-clamp-2 min-h-[2.4em] leading-snug">
+                          {{ p.name }}
+                        </button>
+                        <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                          <span class="text-[13px] font-extrabold text-[#F48721]">{{ (p.salePrice > 0 ? p.salePrice : p.regularPrice) | number:'1.0-0' }}{{ currency() }}</span>
+                          @if (p.regularPrice > (p.salePrice > 0 ? p.salePrice : p.regularPrice)) {
+                            <span class="text-[10.5px] text-slate-400 line-through">{{ p.regularPrice | number:'1.0-0' }}{{ currency() }}</span>
+                          }
+                        </div>
+                        <button type="button" (click)="addProductToCart.emit(p)" class="mt-2 inline-flex h-8 w-full items-center justify-center gap-1 rounded-[5px] border border-[#F48721] bg-white text-[11px] font-bold text-[#F48721] hover:bg-[#F48721] hover:text-white transition-colors">
+                          <mat-icon class="!text-[14px] !w-3.5 !h-3.5">shopping_cart</mat-icon>
+                          <span>Add to Cart</span>
+                        </button>
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @for (p of products().slice(0, 4); track p.id) {
+                      <article class="relative flex items-center gap-5 rounded-[8px] border border-slate-200/80 bg-white p-5 sm:p-6 min-h-[195px] shadow-2xs hover:shadow-md transition-shadow">
+                        <span class="absolute top-3 right-3 rounded-[4px] bg-[#CC0000] px-2.5 py-1 text-[10.5px] font-bold text-white">
+                          ★ Best Selling
+                        </span>
+                        <button type="button" (click)="openProductDetail(p)" class="h-32 w-32 sm:h-40 sm:w-40 shrink-0 rounded-[6px] bg-white p-1 flex items-center justify-center">
+                          <img [src]="p.desktopImage" [alt]="p.name" class="h-full w-full object-contain" referrerpolicy="no-referrer" />
+                        </button>
+                        <div class="min-w-0 flex-1 space-y-2.5 pr-2">
+                          <button type="button" (click)="openProductDetail(p)" class="text-left text-[15px] sm:text-[17px] font-bold text-[#111827] hover:text-[#F48721] line-clamp-2 leading-snug">
+                            {{ p.name }}
+                          </button>
+                          <div class="flex items-baseline gap-2.5 tabular-nums">
+                            <span class="text-[15px] sm:text-[16px] font-extrabold text-[#F48721]">{{ (p.salePrice > 0 ? p.salePrice : p.regularPrice) | number:'1.0-0' }}{{ currency() }}</span>
+                            @if (p.regularPrice > (p.salePrice > 0 ? p.salePrice : p.regularPrice)) {
+                              <span class="text-sm text-slate-400 line-through">{{ p.regularPrice | number:'1.0-0' }}{{ currency() }}</span>
+                            }
+                          </div>
+                          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                            <button type="button" (click)="addProductToCart.emit(p)" class="inline-flex h-10 items-center gap-1.5 rounded-[5px] border border-[#F48721] bg-white px-4 text-xs font-bold text-[#F48721] hover:bg-[#F48721] hover:text-white transition-colors">
+                              <mat-icon class="!text-[16px] !w-4 !h-4">shopping_cart</mat-icon>
+                              <span>Add to Cart</span>
+                            </button>
+                            <button type="button" (click)="handleBuyNow(p)" class="inline-flex h-10 items-center gap-1.5 rounded-[5px] bg-[#F48721] hover:bg-[#e07615] px-5 text-xs font-bold text-white transition-colors">
+                              <mat-icon class="!text-[16px] !w-4 !h-4">shopping_bag</mat-icon>
+                              <span>Buy Now</span>
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    }
+                  </div>
+                }
+              </section>
+
+              <!-- 4. Organic Certified (5-Col Desktop / 2-Col Mobile + Dots) -->
+              <section class="space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                  <h2 class="text-sm sm:text-base font-extrabold text-[#111827]">Organic Certified</h2>
+                  <button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1 rounded-[4px] bg-[#F48721] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#e07615]">
+                    <span>View All</span>
+                    <mat-icon class="!text-[13px] !w-3.5 !h-3.5">chevron_right</mat-icon>
+                  </button>
+                </div>
+                <div [class]="isMobileView() ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5'">
+                  @for (p of (isMobileView() ? products().slice(0, 2) : products().slice(0, 5)); track p.id) {
+                    <app-sentrix-product-card
+                      [product]="p"
+                      [variant]="'amar-bazar'"
+                      [mobileView]="isMobileView()"
+                      [currency]="currency()"
+                      [primaryColor]="'#F48721'"
+                      [darkMode]="false"
+                      [isBn]="isBn()"
+                      (viewProduct)="openProductDetail($event)"
+                      (addToCart)="addProductToCart.emit($event)"
+                      (buyNow)="handleBuyNow($event)"
+                    />
+                  }
+                </div>
+                @if (isMobileView()) {
+                  <div class="flex items-center justify-center gap-1.5 pt-1">
+                    <span class="h-1.5 w-4 rounded-full bg-[#F48721]"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                  </div>
+                }
+              </section>
+
+              <!-- 5. Exclusive Combo Deals (Warm Peach Container) -->
+              <section class="rounded-[10px] border border-orange-200/60 bg-[#FFF3EB] p-3.5 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded bg-[#F48721] text-white">
+                      <mat-icon class="!text-[15px] !w-4 !h-4">local_offer</mat-icon>
+                    </span>
+                    <h2 class="text-sm sm:text-base font-extrabold text-[#111827]">Exclusive Combo Deals</h2>
+                  </div>
+                  <button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1 rounded-[4px] bg-[#F48721] px-2.5 sm:px-3 py-1 text-[11px] font-bold text-white hover:bg-[#e07615]">
+                    <span>View All Combos</span>
+                    <mat-icon class="!text-[13px] !w-3.5 !h-3.5">chevron_right</mat-icon>
+                  </button>
+                </div>
+                <div [class]="isMobileView() ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5'">
+                  @for (p of (isMobileView() ? products().slice(5, 7) : products().slice(5, 10)); track p.id) {
+                    <article class="group relative flex flex-col rounded-[7px] border border-orange-100 bg-white p-2.5 sm:p-3 transition-shadow hover:shadow-md">
+                      <span class="absolute top-2.5 right-2.5 z-10 rounded bg-[#F48721] px-2 py-0.5 text-[10px] font-bold text-white">
+                        Save ৳{{ p.regularPrice > p.salePrice ? (p.regularPrice - p.salePrice) : 100 }}
+                      </span>
+                      <button type="button" (click)="openProductDetail(p)" class="aspect-square w-full overflow-hidden rounded-[6px] bg-white p-2 flex items-center justify-center">
+                        <img [src]="p.desktopImage" [alt]="p.name" class="h-full w-full object-contain group-hover:scale-105 transition-transform" referrerpolicy="no-referrer" />
+                      </button>
+                      <button type="button" (click)="openProductDetail(p)" class="mt-2 text-left text-[12.5px] font-semibold text-[#111827] hover:text-[#F48721] line-clamp-2 min-h-[2.45em]">
+                        {{ p.name }}
+                      </button>
+                      <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                        <span class="text-[14px] font-extrabold text-[#F48721]">{{ (p.salePrice > 0 ? p.salePrice : p.regularPrice) | number:'1.0-0' }}{{ currency() }}</span>
+                        @if (p.regularPrice > p.salePrice) {
+                          <span class="text-[11px] text-slate-400 line-through">{{ p.regularPrice | number:'1.0-0' }}{{ currency() }}</span>
+                        }
+                      </div>
+                      <button type="button" (click)="handleBuyNow(p)" class="mt-auto pt-2.5 w-full">
+                        <span class="inline-flex h-8 w-full items-center justify-center rounded-[5px] bg-[#F48721] hover:bg-[#e07615] text-[11px] font-bold text-white transition-colors">
+                          Order Combo
+                        </span>
+                      </button>
+                    </article>
+                  }
+                </div>
+                @if (isMobileView()) {
+                  <div class="flex items-center justify-center gap-1.5 pt-1">
+                    <span class="h-1.5 w-4 rounded-full bg-[#F48721]"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-orange-200"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-orange-200"></span>
+                  </div>
+                }
+              </section>
+
+              <!-- 6. Full-Width Mid Promo Banner -->
+              <section>
+                <button type="button" (click)="openCatalog()" class="w-full overflow-hidden rounded-[8px] border border-slate-200/80 bg-white h-[140px] sm:h-[210px] block focus:outline-none">
+                  <img
+                    src="https://amarbazar.borbila.net/wp-content/uploads/2026/09/677777777.jpg"
+                    alt="Amar Bazar Organic Banner"
+                    class="h-full w-full object-cover"
+                    referrerpolicy="no-referrer"
+                  />
+                </button>
+              </section>
+
+              <!-- 7. Cooking Essentials (5-Col Desktop / 2-Col Mobile + Dots) -->
+              <section class="space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                  <h2 class="text-sm sm:text-base font-extrabold text-[#111827]">Cooking Essentials</h2>
+                  <button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1 rounded-[4px] bg-[#F48721] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#e07615]">
+                    <span>View All</span>
+                    <mat-icon class="!text-[13px] !w-3.5 !h-3.5">chevron_right</mat-icon>
+                  </button>
+                </div>
+                <div [class]="isMobileView() ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5'">
+                  @for (p of (isMobileView() ? products().slice(2, 4) : products().slice(2, 7)); track p.id) {
+                    <app-sentrix-product-card
+                      [product]="p"
+                      [variant]="'amar-bazar'"
+                      [mobileView]="isMobileView()"
+                      [currency]="currency()"
+                      [primaryColor]="'#F48721'"
+                      [darkMode]="false"
+                      [isBn]="isBn()"
+                      (viewProduct)="openProductDetail($event)"
+                      (addToCart)="addProductToCart.emit($event)"
+                      (buyNow)="handleBuyNow($event)"
+                    />
+                  }
+                </div>
+                @if (isMobileView()) {
+                  <div class="flex items-center justify-center gap-1.5 pt-1">
+                    <span class="h-1.5 w-4 rounded-full bg-[#F48721]"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                  </div>
+                }
+              </section>
+
+              <!-- 8. Recent products (5-Col x 2-Row Grid + LOAD MORE) -->
+              <section class="space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                  <h2 class="text-sm sm:text-base font-extrabold text-[#111827]">Recent products</h2>
+                  <button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1 rounded-[4px] bg-[#F48721] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#e07615]">
+                    <span>View All</span>
+                    <mat-icon class="!text-[13px] !w-3.5 !h-3.5">chevron_right</mat-icon>
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                  @for (p of products().slice(0, amarBazarRecentLimit()); track p.id) {
+                    <app-sentrix-product-card
+                      [product]="p"
+                      [variant]="'amar-bazar'"
+                      [currency]="currency()"
+                      [primaryColor]="'#F48721'"
+                      [darkMode]="false"
+                      [isBn]="isBn()"
+                      (viewProduct)="openProductDetail($event)"
+                      (addToCart)="addProductToCart.emit($event)"
+                      (buyNow)="handleBuyNow($event)"
+                    />
+                  }
+                </div>
+                <div class="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    (click)="openCatalog()"
+                    class="rounded-full border border-slate-400 bg-white px-7 py-1.5 text-xs font-bold uppercase tracking-wide text-[#111827] hover:border-[#F48721] hover:text-[#F48721] transition-colors"
+                  >
+                    LOAD MORE
+                  </button>
+                </div>
+              </section>
+
+              <!-- 9. Customer Reviews (3-Column Desktop / 1-Card Mobile Carousel) -->
+              <section class="space-y-3 pt-2">
+                <div class="relative">
+                  <div [class]="isMobileView() ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-3 gap-4'">
+                    @for (rev of (isMobileView() ? [
+                      { name: 'Tasnim Rahman', role: 'Dhaka', text: 'সুক্কারি খেজুর ও মধু একদম খাঁটি ও ফ্রেশ ছিল। প্যাকেজিং এবং ডেলিভারি খুব দ্রুত হয়েছে।' }
+                    ] : [
+                      { name: 'Tasnim Rahman', role: 'Dhaka', text: 'সুক্কারি খেজুর ও মধু একদম খাঁটি ও ফ্রেশ ছিল। প্যাকেজিং এবং ডেলিভারি খুব দ্রুত হয়েছে।' },
+                      { name: 'Mahmudul Hasan', role: 'Chattogram', text: 'অর্গানিক লাল চাল ও মসলা নিয়মিত নিচ্ছি। মান খুবই ভালো এবং দামও সাধ্যের মধ্যে।' },
+                      { name: 'Nusrat Jahan', role: 'Sylhet', text: 'সরিষার তেল ও ঘি-এর ঘ্রাণ ও মান অসাধারণ। পরিবারের সবার জন্য নিরাপদ খাবার।' }
+                    ]); track rev.name) {
+                      <div class="rounded-[8px] border border-slate-200/80 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
+                        <div class="flex items-center justify-between">
+                          <div class="flex items-center gap-0.5 text-[#F48721] text-sm">★★★★★</div>
+                          <span class="text-2xl font-serif leading-none text-[#F48721]/60">&rdquo;</span>
+                        </div>
+                        <p class="text-xs leading-relaxed text-slate-600">{{ rev.text }}</p>
+                        <div class="flex items-center gap-2.5 pt-1">
+                          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#F48721]/15 text-xs font-extrabold text-[#F48721]">
+                            {{ rev.name[0] }}
+                          </span>
+                          <div>
+                            <p class="text-xs font-bold text-[#111827]">{{ rev.name }}</p>
+                            <p class="text-[10px] text-slate-400">{{ rev.role }}</p>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+                @if (isMobileView()) {
+                  <div class="flex items-center justify-center gap-1.5">
+                    <span class="h-1.5 w-4 rounded-full bg-[#F48721]"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                  </div>
+                }
+              </section>
+            </div>
+          } @else {
           <!-- ======================================================== -->
           <!-- PAGE 1: SENTRIX COMMERCE HOMEPAGE (DESKTOP REF 1 + MOBILE REF 2) -->
           <!-- ======================================================== -->
-          <div [class]="isMobileView() ? 'py-3 space-y-6' : 'py-5 space-y-9'">
+          <div [class]="isMobileView() ? 'py-2.5 space-y-5' : 'py-5 space-y-9'">
             @for (secId of orderedHomeSections(); track secId) {
               @switch (secId) {
                 <!-- ==================== 1. HERO BENTO ==================== -->
@@ -882,10 +1473,50 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                         />
                       }
 
-                      @if (isNexora()) {
-                        <!-- Nexora Mart Split Hero (70% / 30% 3-Slide Auto-Slider) -->
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                          <div class="lg:col-span-8 relative overflow-hidden rounded-[8px] border border-orange-100 bg-[#FFF4EC] min-h-[260px] sm:min-h-[340px] lg:min-h-[380px]">
+                      @if (isAmarBazar()) {
+                        <!-- Amar Bazar Full-Width 3-Slide Organic Grocery Hero Carousel -->
+                        <div class="relative overflow-hidden rounded-[8px] border border-amber-100 bg-[#FBF9F5] aspect-[1896/829] md:aspect-auto md:min-h-[340px] lg:min-h-[380px]">
+                          <div
+                            class="flex h-full w-full transition-transform duration-500 ease-out"
+                            [style.transform]="'translateX(-' + (amarBazarHeroIndex() * 100) + '%)'"
+                          >
+                            @for (slide of amarBazarHeroSlides; track slide.url) {
+                              <button
+                                type="button"
+                                (click)="openCatalog()"
+                                class="w-full h-full shrink-0 focus:outline-none"
+                              >
+                                <img
+                                  [src]="slide.url"
+                                  [alt]="slide.alt"
+                                  class="h-full w-full object-cover"
+                                  referrerpolicy="no-referrer"
+                                />
+                              </button>
+                            }
+                          </div>
+                          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+                            @for (slide of amarBazarHeroSlides; track slide.url; let i = $index) {
+                              <button
+                                type="button"
+                                (click)="amarBazarHeroIndex.set(i)"
+                                [attr.aria-label]="'Slide ' + (i + 1)"
+                                class="h-1.5 rounded-full transition-all"
+                                [class]="amarBazarHeroIndex() === i ? 'w-5 bg-[#F48721]' : 'w-2 bg-white/70 hover:bg-white'"
+                              ></button>
+                            }
+                          </div>
+                        </div>
+                      } @else if (isNexora()) {
+                        <!-- Nexora Mart Split Hero (Full 16:7 Slider on Mobile without Side Banner; 70% / 30% Split on Desktop) -->
+                        <div [class]="isMobileView() ? 'grid grid-cols-1' : 'grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch'">
+                          <div
+                            [class]="
+                              isMobileView()
+                                ? 'relative overflow-hidden rounded-[12px] border border-orange-100 bg-[#FFF4EC] w-full aspect-[1896/829]'
+                                : 'md:col-span-8 relative overflow-hidden rounded-[8px] border border-orange-100 bg-[#FFF4EC] aspect-[1896/829] md:aspect-auto md:min-h-[340px] lg:min-h-[380px]'
+                            "
+                          >
                             <div
                               class="flex h-full w-full transition-transform duration-500 ease-out"
                               [style.transform]="'translateX(-' + (nexoraHeroIndex() * 100) + '%)'"
@@ -894,19 +1525,19 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                                 <button
                                   type="button"
                                   (click)="navigateTarget(cfg().sections.hero.content.buttonTarget)"
-                                  class="w-full h-full shrink-0 focus:outline-none"
+                                  [class]="isMobileView() ? 'w-full shrink-0 aspect-[1896/829] focus:outline-none' : 'w-full shrink-0 aspect-[1896/829] md:aspect-auto md:h-full focus:outline-none'"
                                 >
                                   <img
                                     [src]="slide.url"
                                     [alt]="slide.alt"
-                                    class="h-full w-full object-cover"
+                                    class="block h-full w-full object-cover"
                                     referrerpolicy="no-referrer"
                                   />
                                 </button>
                               }
                             </div>
                             <!-- Slider Dot Indicators -->
-                            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+                            <div class="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
                               @for (slide of nexoraHeroSlides; track slide.url; let i = $index) {
                                 <button
                                   type="button"
@@ -919,18 +1550,20 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            (click)="openCatalog()"
-                            class="lg:col-span-4 relative overflow-hidden rounded-[8px] border border-slate-200/80 bg-white min-h-[240px] sm:min-h-[340px] lg:min-h-[380px] text-left group focus:outline-none"
-                          >
-                            <img
-                              src="https://kafelashop.borbila.net/wp-content/uploads/2026/11/Tech-Forward-Earbuds-Banner.png"
-                              alt="Tech-Forward"
-                              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
-                              referrerpolicy="no-referrer"
-                            />
-                          </button>
+                          @if (!isMobileView()) {
+                            <button
+                              type="button"
+                              (click)="openCatalog()"
+                              class="hidden md:block md:col-span-4 relative overflow-hidden rounded-[8px] border border-slate-200/80 bg-white md:min-h-[340px] lg:min-h-[380px] text-left group focus:outline-none"
+                            >
+                              <img
+                                src="https://kafelashop.borbila.net/wp-content/uploads/2026/11/Tech-Forward-Earbuds-Banner.png"
+                                alt="Tech-Forward"
+                                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
+                                referrerpolicy="no-referrer"
+                              />
+                            </button>
+                          }
                         </div>
                       } @else {
                       <div
@@ -1139,12 +1772,15 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                         />
                       }
 
-                      @if (isNexora() && !isMobileView()) {
-                        <!-- Nexora Mart 4-Column White Cards with #FF6900 Square Icon Badges -->
+                      @if ((isNexora() || isAmarBazar()) && !isMobileView()) {
+                        <!-- Nexora Mart / Amar Bazar 4-Column White Cards -->
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 px-1">
                           @for (b of cfg().sections.trustBadges.badges.slice(0, 4); track b.id) {
                             <div class="flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white px-4 py-3">
-                              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#FF6900] text-white">
+                              <span
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-white"
+                                [class]="isAmarBazar() ? 'bg-[#F48721]' : 'bg-[#FF6900]'"
+                              >
                                 <mat-icon class="!text-[20px] !w-5 !h-5">{{ b.icon }}</mat-icon>
                               </span>
                               <div class="min-w-0">
@@ -1564,18 +2200,36 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           (action)="emitSectionQuickAction('featuredProducts', $event)"
                         />
                       }
-                      @if (isNexora()) {
-                        <!-- Nexora Mart Signature Orange Header Bar + Category Filter Pills -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-[7px] bg-[#FF6900] px-4 py-2.5 text-white shadow-xs">
-                          <h2 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                      @if (isNexora() || isAmarBazar()) {
+                        <!-- Nexora Mart / Amar Bazar Signature Header Bar + Category Filter Pills -->
+                        <div
+                          [class]="
+                            isMobileView()
+                              ? 'flex flex-col gap-2 rounded-[7px] px-2.5 py-2 text-white shadow-xs'
+                              : 'flex flex-col md:flex-row md:items-center md:justify-between gap-2 rounded-[7px] px-2.5 md:px-4 py-2 md:py-2.5 text-white shadow-xs'
+                          "
+                          [style.background-color]="isAmarBazar() ? '#041F1E' : '#FF6900'"
+                        >
+                          <h2 [class]="isMobileView() ? 'text-[15px] font-bold tracking-tight text-white leading-tight' : 'text-[15px] md:text-lg font-bold tracking-tight text-white leading-tight'">
                             {{ cfg().sections.sectionHeadings.featured.heading || 'Latest Products' }}
                           </h2>
-                          <div class="flex flex-wrap items-center gap-1.5">
+                          <div
+                            [class]="
+                              isMobileView()
+                                ? 'flex flex-nowrap items-center gap-1 w-full'
+                                : 'flex flex-nowrap md:flex-wrap items-center gap-1 md:gap-1.5 w-full md:w-auto'
+                            "
+                          >
                             <button
                               type="button"
                               (click)="nexoraActiveCategory.set('all')"
-                              class="rounded-[6px] px-3 py-1 text-[11px] font-semibold transition-colors"
-                              [class]="nexoraActiveCategory() === 'all' ? 'bg-[#FEFAC5] text-black font-bold' : 'bg-white text-black hover:bg-white/90'"
+                              [class]="
+                                (isMobileView()
+                                  ? 'flex-auto min-w-0 truncate rounded-[5px] px-1.5 py-1 text-[10px] text-center whitespace-nowrap transition-colors'
+                                  : 'flex-auto md:flex-none min-w-0 truncate rounded-[5px] md:rounded-[6px] px-1.5 md:px-3 py-1 text-[10px] md:text-[11px] text-center whitespace-nowrap transition-colors') +
+                                ' ' +
+                                (nexoraActiveCategory() === 'all' ? 'bg-[#FEFAC5] text-black font-bold' : 'bg-white text-black font-semibold hover:bg-white/90')
+                              "
                             >
                               {{ isBn() ? 'সব পণ্য' : 'All Products' }}
                             </button>
@@ -1583,8 +2237,13 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                               <button
                                 type="button"
                                 (click)="nexoraActiveCategory.set(cat.id)"
-                                class="rounded-[6px] px-3 py-1 text-[11px] font-semibold transition-colors"
-                                [class]="nexoraActiveCategory() === cat.id ? 'bg-[#FEFAC5] text-black font-bold' : 'bg-white text-black hover:bg-white/90'"
+                                [class]="
+                                  (isMobileView()
+                                    ? 'flex-auto min-w-0 truncate rounded-[5px] px-1.5 py-1 text-[10px] text-center whitespace-nowrap transition-colors'
+                                    : 'flex-auto md:flex-none min-w-0 truncate rounded-[5px] md:rounded-[6px] px-1.5 md:px-3 py-1 text-[10px] md:text-[11px] text-center whitespace-nowrap transition-colors') +
+                                  ' ' +
+                                  (nexoraActiveCategory() === cat.id ? 'bg-[#FEFAC5] text-black font-bold' : 'bg-white text-black font-semibold hover:bg-white/90')
+                                "
                               >
                                 {{ cat.name }}
                               </button>
@@ -1597,6 +2256,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                             <app-sentrix-product-card
                               [product]="p"
                               [variant]="'nexora'"
+                              [mobileView]="isMobileView()"
                               [currency]="currency()"
                               [primaryColor]="primaryColor()"
                               [darkMode]="effectiveDarkMode()"
@@ -1820,7 +2480,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
                 <!-- ==================== 8. SHOP BY CATEGORY ROWS ==================== -->
                 @case ('shopByCategory') {
-                  @if (cfg().sections.shopByCategory.visible && isVisibleOnCurrentDevice('shopByCategory') && (isNexora() ? displayCategories().length > 0 : shopByCategoryRows().length > 0)) {
+                  @if (cfg().sections.shopByCategory.visible && isVisibleOnCurrentDevice('shopByCategory') && (isNexora() || isAmarBazar() ? displayCategories().length > 0 : shopByCategoryRows().length > 0)) {
                     <section
                       class="builder-section-frame space-y-7"
                       [class.is-preview-clickable]="previewMode()"
@@ -1840,71 +2500,192 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           (action)="emitSectionQuickAction('shopByCategory', $event)"
                         />
                       }
-                      @if (isNexora()) {
-                        <!-- Nexora Mart 7-Column Auto-Sliding Circular Category Carousel -->
-                        <div
-                          class="space-y-6 text-center"
-                          (mouseenter)="nexoraCatPaused.set(true)"
-                          (mouseleave)="nexoraCatPaused.set(false)"
-                        >
+                      @if (isAmarBazar()) {
+                        <!-- Amar Bazar Featured Categories Grid -->
+                        <div class="space-y-5 text-center">
                           <div>
-                            <h2 class="text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[#111827]">
-                              {{ cfg().sections.sectionHeadings.categories.heading || 'SHOP BY CATEGORY' }}
+                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#041F1E]">
+                              {{ cfg().sections.sectionHeadings.categories.heading || 'Featured Categories' }}
                             </h2>
                             <p class="text-xs text-slate-500 mt-1">
+                              {{ cfg().sections.sectionHeadings.categories.subtitle || 'Explore pure organic essentials by category' }}
+                            </p>
+                          </div>
+                          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+                            @for (cat of displayCategories().slice(0, 12); track cat.id) {
+                              <button
+                                type="button"
+                                (click)="selectCategoryAndBrowse(cat.id)"
+                                class="group flex flex-col items-center gap-2.5 rounded-[8px] border border-slate-200/80 bg-white p-3.5 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#F48721] hover:shadow-md focus:outline-none"
+                              >
+                                <span class="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-[8px] bg-[#FBF9F5] p-1.5">
+                                  @if (cat.imageUrl) {
+                                    <img [src]="cat.imageUrl" [alt]="cat.name" class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" referrerpolicy="no-referrer" />
+                                  } @else {
+                                    <mat-icon class="!text-[28px] !w-7 !h-7 text-[#F48721]">eco</mat-icon>
+                                  }
+                                </span>
+                                <span class="text-xs font-bold text-[#111827] group-hover:text-[#F48721] transition-colors line-clamp-1">
+                                  {{ cat.name }}
+                                </span>
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      } @else if (isNexora()) {
+                        <!-- Nexora Mart Auto-Sliding Circular Category Carousel (3-up on Mobile, 7-up on Desktop) -->
+                        <div
+                          [class]="isMobileView() ? 'space-y-4 text-center' : 'space-y-6 text-center'"
+                          (mouseenter)="nexoraCatPaused.set(true)"
+                          (mouseleave)="nexoraCatPaused.set(false)"
+                          (touchstart)="onNexoraCatTouchStart()"
+                          (touchend)="onNexoraCatTouchEnd()"
+                        >
+                          <div>
+                            <h2 [class]="isMobileView() ? 'text-[18px] font-extrabold uppercase tracking-tight text-[#111827]' : 'text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[#111827]'">
+                              {{ cfg().sections.sectionHeadings.categories.heading || 'SHOP BY CATEGORY' }}
+                            </h2>
+                            <p [class]="isMobileView() ? 'text-[11px] text-slate-500 mt-0.5' : 'text-xs text-slate-500 mt-1'">
                               {{ cfg().sections.sectionHeadings.categories.subtitle || 'Discover our wide range of product categories' }}
                             </p>
                           </div>
 
-                          <div class="relative flex items-center">
-                            @if (displayCategories().length > 7) {
-                              <button
-                                type="button"
-                                (click)="nexoraPrevCat()"
-                                aria-label="Previous categories"
-                                class="hidden sm:flex absolute left-0 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
-                              >
-                                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_left</mat-icon>
-                              </button>
-                            }
-
-                            <div class="w-full grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-4 sm:gap-5 px-2 sm:px-10">
-                              @for (cat of nexoraVisibleCategories(); track cat.id) {
+                          @if (isMobileView()) {
+                            <div class="relative flex items-center">
+                              @if (displayCategories().length > 3) {
                                 <button
                                   type="button"
-                                  (click)="selectCategoryAndBrowse(cat.id)"
-                                  class="group flex flex-col items-center gap-2.5 focus:outline-none"
+                                  (click)="nexoraPrevCat()"
+                                  aria-label="Previous categories"
+                                  class="flex absolute left-0 top-[44px] -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-400/90 bg-white/95 text-slate-800 shadow-sm active:scale-95 hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
                                 >
-                                  <span class="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center overflow-hidden rounded-full border border-slate-200/80 bg-[#F9F8F6] p-1.5 shadow-2xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#FF6900] group-hover:shadow-md">
-                                    @if (cat.imageUrl) {
-                                      <img
-                                        [src]="cat.imageUrl"
-                                        [alt]="cat.name"
-                                        class="h-full w-full object-cover rounded-full transition-transform duration-300 group-hover:scale-105"
-                                        referrerpolicy="no-referrer"
-                                      />
-                                    } @else {
-                                      <mat-icon class="!text-[28px] !w-7 !h-7 text-slate-400">category</mat-icon>
+                                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_left</mat-icon>
+                                </button>
+                              }
+
+                              <div class="w-full overflow-hidden">
+                                @if (displayCategories().length <= 3) {
+                                  <div class="grid grid-cols-3 gap-2">
+                                    @for (cat of displayCategories(); track cat.id) {
+                                      <button
+                                        type="button"
+                                        (click)="selectCategoryAndBrowse(cat.id)"
+                                        class="group flex flex-col items-center gap-2 focus:outline-none"
+                                      >
+                                        <span class="flex h-[88px] w-[88px] max-w-full aspect-square items-center justify-center overflow-hidden rounded-full border border-slate-200/90 bg-[#F9F8F6] p-1.5 shadow-2xs transition-transform duration-300 group-hover:scale-105 group-hover:border-[#FF6900]">
+                                          @if (cat.imageUrl) {
+                                            <img
+                                              [src]="cat.imageUrl"
+                                              [alt]="cat.name"
+                                              class="h-full w-full object-cover rounded-full"
+                                              referrerpolicy="no-referrer"
+                                            />
+                                          } @else {
+                                            <mat-icon class="!text-[26px] !w-[26px] !h-[26px] text-slate-400">category</mat-icon>
+                                          }
+                                        </span>
+                                        <span class="text-[11px] font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors line-clamp-1 px-1">
+                                          {{ cat.name }}
+                                        </span>
+                                      </button>
                                     }
-                                  </span>
-                                  <span class="text-xs font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors line-clamp-1">
-                                    {{ cat.name }}
-                                  </span>
+                                  </div>
+                                } @else {
+                                  <div
+                                    class="flex w-full ease-out"
+                                    [class.transition-transform]="nexoraCatTransition()"
+                                    [class.duration-500]="nexoraCatTransition()"
+                                    [style.transform]="'translateX(-' + (nexoraCatMobileIndex() * 100 / 3) + '%)'"
+                                  >
+                                    @for (cat of nexoraMobileCategoryTrack(); track cat.id + '-' + $index) {
+                                      <button
+                                        type="button"
+                                        (click)="selectCategoryAndBrowse(cat.id)"
+                                        class="basis-1/3 w-1/3 shrink-0 px-1.5 group flex flex-col items-center gap-2 focus:outline-none"
+                                      >
+                                        <span class="flex h-[88px] w-[88px] max-w-full aspect-square items-center justify-center overflow-hidden rounded-full border border-slate-200/90 bg-[#F9F8F6] p-1.5 shadow-2xs transition-transform duration-300 group-hover:scale-105 group-hover:border-[#FF6900]">
+                                          @if (cat.imageUrl) {
+                                            <img
+                                              [src]="cat.imageUrl"
+                                              [alt]="cat.name"
+                                              class="h-full w-full object-cover rounded-full"
+                                              referrerpolicy="no-referrer"
+                                            />
+                                          } @else {
+                                            <mat-icon class="!text-[26px] !w-[26px] !h-[26px] text-slate-400">category</mat-icon>
+                                          }
+                                        </span>
+                                        <span class="text-[11px] font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors line-clamp-1 px-0.5">
+                                          {{ cat.name }}
+                                        </span>
+                                      </button>
+                                    }
+                                  </div>
+                                }
+                              </div>
+
+                              @if (displayCategories().length > 3) {
+                                <button
+                                  type="button"
+                                  (click)="nexoraNextCat()"
+                                  aria-label="Next categories"
+                                  class="flex absolute right-0 top-[44px] -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-400/90 bg-white/95 text-slate-800 shadow-sm active:scale-95 hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
+                                >
+                                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_right</mat-icon>
                                 </button>
                               }
                             </div>
+                          } @else {
+                            <div class="relative flex items-center">
+                              @if (displayCategories().length > 7) {
+                                <button
+                                  type="button"
+                                  (click)="nexoraPrevCat()"
+                                  aria-label="Previous categories"
+                                  class="hidden md:flex absolute left-0 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
+                                >
+                                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_left</mat-icon>
+                                </button>
+                              }
 
-                            @if (displayCategories().length > 7) {
-                              <button
-                                type="button"
-                                (click)="nexoraNextCat()"
-                                aria-label="Next categories"
-                                class="hidden sm:flex absolute right-0 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
-                              >
-                                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_right</mat-icon>
-                              </button>
-                            }
-                          </div>
+                              <div class="w-full grid grid-cols-3 md:grid-cols-7 gap-3 md:gap-5 px-1 md:px-10 max-md:[&>*:nth-child(n+4)]:hidden">
+                                @for (cat of nexoraVisibleCategories(); track cat.id) {
+                                  <button
+                                    type="button"
+                                    (click)="selectCategoryAndBrowse(cat.id)"
+                                    class="group flex flex-col items-center gap-2.5 focus:outline-none"
+                                  >
+                                    <span class="flex h-[88px] w-[88px] md:h-28 md:w-28 items-center justify-center overflow-hidden rounded-full border border-slate-200/80 bg-[#F9F8F6] p-1.5 shadow-2xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#FF6900] group-hover:shadow-md">
+                                      @if (cat.imageUrl) {
+                                        <img
+                                          [src]="cat.imageUrl"
+                                          [alt]="cat.name"
+                                          class="h-full w-full object-cover rounded-full transition-transform duration-300 group-hover:scale-105"
+                                          referrerpolicy="no-referrer"
+                                        />
+                                      } @else {
+                                        <mat-icon class="!text-[28px] !w-7 !h-7 text-slate-400">category</mat-icon>
+                                      }
+                                    </span>
+                                    <span class="text-[11px] md:text-xs font-semibold text-slate-800 group-hover:text-[#FF6900] transition-colors line-clamp-1">
+                                      {{ cat.name }}
+                                    </span>
+                                  </button>
+                                }
+                              </div>
+
+                              @if (displayCategories().length > 7) {
+                                <button
+                                  type="button"
+                                  (click)="nexoraNextCat()"
+                                  aria-label="Next categories"
+                                  class="hidden md:flex absolute right-0 z-10 h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-[#FF6900] hover:text-[#FF6900] transition-colors"
+                                >
+                                  <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">chevron_right</mat-icon>
+                                </button>
+                              }
+                            </div>
+                          }
                         </div>
                       } @else {
                       @for (row of shopByCategoryRows(); track row.category.id) {
@@ -1973,7 +2754,25 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                           (action)="emitSectionQuickAction('newArrivals', $event)"
                         />
                       }
-                      @if (isNexora()) {
+                      @if (isAmarBazar()) {
+                        <!-- Amar Bazar 2-Column Organic Promo Banners -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          @for (b of amarBazarPromoBanners; track b.url) {
+                            <button
+                              type="button"
+                              (click)="openCatalog()"
+                              class="relative overflow-hidden rounded-[8px] border border-amber-200/60 bg-white min-h-[170px] sm:min-h-[210px] group focus:outline-none"
+                            >
+                              <img
+                                [src]="b.url"
+                                [alt]="b.alt"
+                                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
+                                referrerpolicy="no-referrer"
+                              />
+                            </button>
+                          }
+                        </div>
+                      } @else if (isNexora()) {
                         <!-- Nexora Mart 2-Column Split Promo Banners -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <button
@@ -2102,7 +2901,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             }
 
             <!-- ==================== FEATURED COLLECTIONS ==================== -->
-            @if (!isNexora() && displayCategories().length > 0) {
+            @if (!isNexora() && !isAmarBazar() && displayCategories().length > 0) {
               <section id="featured-collections" class="space-y-4">
                 <div class="flex items-center justify-between">
                   <h2
@@ -2200,7 +2999,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               </section>
             }
 
-            @if (!isNexora()) {
+            @if (!isNexora() && !isAmarBazar()) {
             <!-- ==================== JUST FOR YOU (DESKTOP + MOBILE) ==================== -->
             <section class="space-y-4">
               <div class="flex items-center justify-between gap-4">
@@ -2258,7 +3057,8 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               }
             </section>
             }
-          </div>
+            </div>
+          }
         } @else if (activePage() === 'categories') {
           <!-- ======================================================== -->
           <!-- DEDICATED CATEGORIES PAGE (SHOP BY CATEGORY) -->
@@ -2269,7 +3069,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 {{ isBn() ? 'ক্যাটাগরি অনুযায়ী শপিং' : 'Shop by Category' }}
               </h1>
               <p class="text-xs sm:text-sm text-slate-500">
-                {{ isBn() ? 'আপনার পছন্দের ক্যাটাগরি বেছে নিন এবং সেরা পণ্যগুলো দেখুন' : 'Explore our carefully curated categories and find exactly what you\'re looking for' }}
+                {{ isBn() ? 'আপনার পছন্দের ক্যাটাগরি বেছে নিন এবং সেরা পণ্যগুলো দেখুন' : 'Explore our carefully curated categories and find exactly what you are looking for' }}
               </p>
             </div>
 
@@ -3034,61 +3834,120 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           <!-- ======================================================== -->
           <!-- PAGE 3: SINGLE PRODUCT DETAILS PAGE (EXACT SCREENSHOT 3) -->
           <!-- ======================================================== -->
-          <section [class]="isMobileView() ? 'py-3 space-y-6' : 'py-5 sm:py-8 space-y-10'">
-            <!-- Breadcrumb -->
-            <nav class="flex flex-wrap items-center gap-1.5 text-xs" [class]="effectiveDarkMode() ? 'text-slate-400' : 'text-slate-500'">
-              <button type="button" (click)="openHome()" class="inline-flex items-center gap-1 hover:underline">
-                <mat-icon class="!text-[15px] !w-4 !h-4">home</mat-icon>
-                <span>{{ isBn() ? 'হোম' : 'Home' }}</span>
-              </button>
-              <mat-icon class="!text-[14px] !w-3.5 !h-3.5">chevron_right</mat-icon>
-              @if (prod.categoryName) {
-                <button type="button" (click)="selectCategoryAndBrowse(prod.categoryId || 'ALL')" class="hover:underline">
-                  {{ prod.categoryName }}
+          <section [class]="isMobileView() ? 'py-3 space-y-5' : 'py-5 sm:py-7 space-y-8'">
+            @if (!isNexora() && !isAmarBazar()) {
+              <!-- Breadcrumb (Standard Theme) -->
+              <nav class="flex flex-wrap items-center gap-1.5 text-xs" [class]="effectiveDarkMode() ? 'text-slate-400' : 'text-slate-500'">
+                <button type="button" (click)="openHome()" class="inline-flex items-center gap-1 hover:underline">
+                  <mat-icon class="!text-[15px] !w-4 !h-4">home</mat-icon>
+                  <span>{{ isBn() ? 'হোম' : 'Home' }}</span>
                 </button>
                 <mat-icon class="!text-[14px] !w-3.5 !h-3.5">chevron_right</mat-icon>
-              }
-              <span class="font-semibold truncate max-w-[200px] sm:max-w-xs" [class]="effectiveDarkMode() ? 'text-white' : 'text-slate-900'">
-                {{ prod.name }}
-              </span>
-            </nav>
+                @if (prod.categoryName) {
+                  <button type="button" (click)="selectCategoryAndBrowse(prod.categoryId || 'ALL')" class="hover:underline">
+                    {{ prod.categoryName }}
+                  </button>
+                  <mat-icon class="!text-[14px] !w-3.5 !h-3.5">chevron_right</mat-icon>
+                }
+                <span class="font-semibold truncate max-w-[200px] sm:max-w-xs" [class]="effectiveDarkMode() ? 'text-white' : 'text-slate-900'">
+                  {{ prod.name }}
+                </span>
+              </nav>
+            }
 
-            @if (isNexora()) {
-              <!-- ==================== NEXORA MART SHARP SINGLE PRODUCT LAYOUT ==================== -->
-              <div class="max-w-[1140px] mx-auto space-y-8">
-              <div class="rounded-[8px] border border-slate-200 bg-white p-5 sm:p-7 shadow-2xs">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-                  <!-- Left Gallery -->
-                  <div class="lg:col-span-5 space-y-3">
-                    <div class="relative aspect-square w-full overflow-hidden rounded-[6px] border border-slate-100 bg-white flex items-center justify-center p-4">
+            @if (isNexora() || isAmarBazar()) {
+              <!-- ==================== NEXORA MART / AMAR BAZAR SHARP SINGLE PRODUCT LAYOUT ==================== -->
+              <div class="max-w-[1040px] mx-auto space-y-5 sm:space-y-6">
+              <!-- Nexora Clean Slash Breadcrumb -->
+              <nav class="flex flex-wrap items-center gap-1.5 text-[12.5px] text-slate-600 px-0.5">
+                <button type="button" (click)="openHome()" class="hover:text-[#FF6900] transition-colors">
+                  {{ isBn() ? 'হোম' : 'Home' }}
+                </button>
+                <span class="text-slate-400">/</span>
+                @if (prod.categoryName) {
+                  <button type="button" (click)="selectCategoryAndBrowse(prod.categoryId || 'ALL')" class="hover:text-[#FF6900] transition-colors">
+                    {{ prod.categoryName }}
+                  </button>
+                  <span class="text-slate-400">/</span>
+                }
+                <span class="font-medium text-[#FF6900] truncate max-w-[220px] sm:max-w-md">
+                  {{ prod.name }}
+                </span>
+              </nav>
+
+              <div class="rounded-[8px] border border-slate-200 bg-white p-4 sm:p-6 shadow-2xs">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                  <!-- Left Gallery with Hover Zoom + Pan + Zoom Icon + Multi-Image Thumbnails -->
+                  <div class="lg:col-span-5 space-y-2.5">
+                    <div
+                      class="relative aspect-square w-full max-w-[400px] mx-auto lg:mx-0 overflow-hidden rounded-[8px] border border-slate-200 bg-white flex items-center justify-center p-5 select-none"
+                      [class.cursor-zoom-in]="!isMobileView()"
+                      (mouseenter)="!isMobileView() && pdpZoomActive.set(true)"
+                      (mousemove)="onPdpImageMouseMove($event)"
+                      (mouseleave)="pdpZoomActive.set(false); pdpZoomOrigin.set('50% 50%')"
+                      (click)="isMobileView() && pdpLightboxOpen.set(true)"
+                    >
+                      @if (isAmarBazar() && pdpDiscountPct(prod) > 0) {
+                        <span class="absolute top-3 left-3 z-10 rounded-[4px] bg-[#F48721] px-2.5 py-1 text-[11px] font-extrabold text-white tabular-nums">
+                          SAVE {{ pdpDiscountPct(prod) }}%
+                        </span>
+                      }
+                      <button
+                        type="button"
+                        (click)="$event.stopPropagation(); pdpLightboxOpen.set(true)"
+                        (mouseenter)="$event.stopPropagation(); pdpZoomActive.set(false)"
+                        [attr.aria-label]="isBn() ? 'ছবি বড় করে দেখুন' : 'Zoom product image'"
+                        class="absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#111827] shadow-xs ring-1 ring-slate-200/80 hover:bg-[#FF6900] hover:text-white hover:ring-[#FF6900] transition-colors"
+                      >
+                        <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">search</mat-icon>
+                      </button>
                       @if (pdpMainImage(prod)) {
                         <img
                           [src]="pdpMainImage(prod)"
                           [alt]="prod.name"
-                          class="h-full w-full object-contain"
+                          [style.transform-origin]="pdpZoomOrigin()"
+                          [style.transform]="pdpZoomActive() ? 'scale(2)' : 'scale(1)'"
+                          class="h-full w-full object-contain transition-transform duration-150 ease-out will-change-transform pointer-events-none"
                           referrerpolicy="no-referrer"
                         />
                       } @else {
                         <mat-icon class="!text-[72px] opacity-30">inventory_2</mat-icon>
                       }
                     </div>
+
+                    <!-- Small Thumbnails Below When Product Has Multiple Images -->
+                    @if (pdpGalleryImages(prod).length > 1) {
+                      <div class="flex flex-wrap items-center gap-2 max-w-[400px] mx-auto lg:mx-0">
+                        @for (thumb of pdpGalleryImages(prod); track $index) {
+                          <button
+                            type="button"
+                            (click)="pdpSelectedThumbIdx.set($index); pdpZoomActive.set(false); pdpZoomOrigin.set('50% 50%')"
+                            [attr.aria-label]="'Product photo ' + ($index + 1)"
+                            class="h-14 w-14 overflow-hidden rounded-[6px] border bg-white p-1 transition-all"
+                            [class]="pdpSelectedThumbIdx() === $index ? 'border-[#FF6900] ring-1 ring-[#FF6900]/35' : 'border-slate-200 hover:border-slate-400'"
+                          >
+                            <img [src]="thumb" [alt]="prod.name" class="h-full w-full object-contain" referrerpolicy="no-referrer" />
+                          </button>
+                        }
+                      </div>
+                    }
                   </div>
 
-                  <!-- Right Sharp Buy Box -->
-                  <div class="lg:col-span-7 space-y-4">
+                  <!-- Right Sharp Buy Box (Proportion-Matched Thicker Buttons) -->
+                  <div class="lg:col-span-7 space-y-3.5 pt-0.5">
                     <span
-                      class="inline-block rounded px-2.5 py-0.5 text-[11px] font-bold"
-                      [class]="prod.stockQty > 0 ? 'bg-emerald-50 text-[#006B07]' : 'bg-rose-50 text-[#CC0000]'"
+                      class="inline-block rounded-[4px] border px-2.5 py-0.5 text-[11px] font-bold"
+                      [class]="prod.stockQty > 0 ? 'border-emerald-200 bg-emerald-50 text-[#008A20]' : 'border-rose-200 bg-rose-50 text-[#CC0000]'"
                     >
-                      {{ prod.stockQty > 0 ? (isBn() ? 'স্টকে আছে' : 'In stock') : (isBn() ? 'স্টক শেষ' : 'Out of stock') }}
+                      {{ prod.stockQty > 0 ? (isBn() ? 'স্টকে আছে' : 'In Stock') : (isBn() ? 'স্টক শেষ' : 'Out of Stock') }}
                     </span>
 
-                    <h1 class="text-xl sm:text-2xl font-bold text-[#111827] leading-snug">
+                    <h1 class="text-xl sm:text-[22px] font-bold text-[#111827] leading-snug max-w-[520px]">
                       {{ prod.name }}
                     </h1>
 
                     <div class="flex items-baseline gap-2.5 tabular-nums">
-                      <span class="text-xl sm:text-2xl font-extrabold text-[#111827]">
+                      <span class="text-xl sm:text-[22px] font-extrabold text-[#111827]">
                         {{ pdpEffectivePrice(prod) | number:'1.0-0' }}{{ currency() }}
                       </span>
                       @if (prod.regularPrice > pdpEffectivePrice(prod)) {
@@ -3116,45 +3975,103 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                       </div>
                     }
 
-                    <!-- Qty Stepper + Solid Orange Add To Cart (Thick h-11) -->
-                    <div class="flex items-center gap-2.5 pt-2">
-                      <div class="inline-flex h-11 items-center rounded-[4px] border border-slate-300 bg-white">
+                    @if (isAmarBazar()) {
+                      <!-- Amar Bazar Exact Single Product Buy Box (Screenshot 3) -->
+                      <div class="w-full space-y-3 pt-2">
+                        <!-- Row 1: Stepper + ADD TO CART + BUY NOW -->
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                          <div class="inline-flex h-11 items-center rounded-[5px] border border-slate-300 bg-white overflow-hidden shrink-0">
+                            <button type="button" (click)="pdpQty.set(pdpQty() > 1 ? pdpQty() - 1 : 1)" class="flex h-full w-9 items-center justify-center text-base font-bold text-[#111827] hover:bg-slate-50">−</button>
+                            <span class="w-9 text-center text-sm font-bold tabular-nums text-[#111827]">{{ pdpQty() }}</span>
+                            <button type="button" (click)="pdpQty.set(pdpQty() + 1)" class="flex h-full w-9 items-center justify-center text-base font-bold text-[#111827] hover:bg-slate-50">+</button>
+                          </div>
+
+                          <button
+                            type="button"
+                            (click)="addPdpToCart(prod, false)"
+                            class="inline-flex flex-1 h-11 items-center justify-center gap-1.5 rounded-[5px] bg-[#F48721] hover:bg-[#e07615] px-4 text-xs sm:text-[13px] font-extrabold uppercase tracking-wide text-white transition-colors whitespace-nowrap"
+                          >
+                            <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">shopping_bag</mat-icon>
+                            <span>{{ isBn() ? 'কার্টে যোগ করুন' : 'ADD TO CART' }}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            (click)="addPdpToCart(prod, true)"
+                            class="inline-flex flex-1 h-11 items-center justify-center gap-1.5 rounded-[5px] bg-[#000000] hover:bg-[#191A1A] px-4 text-xs sm:text-[13px] font-extrabold uppercase tracking-wide text-white transition-colors whitespace-nowrap"
+                          >
+                            <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">shopping_cart_checkout</mat-icon>
+                            <span>{{ isBn() ? 'এখনই কিনুন' : 'BUY NOW' }}</span>
+                          </button>
+                        </div>
+
+                        <!-- Row 2: Order On WhatsApp + Call For Order -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <a
+                            [href]="whatsappUrl()"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex h-10 items-center justify-center gap-1.5 rounded-[5px] bg-[#16A34A] hover:bg-[#15803D] px-4 text-xs font-bold text-white transition-colors"
+                          >
+                            <mat-icon class="!text-[16px] !w-4 !h-4">chat</mat-icon>
+                            <span>Order On WhatsApp</span>
+                          </a>
+                          <a
+                            [href]="'tel:' + (cfg().sections.footer.contactPhone || '01700000000')"
+                            class="inline-flex h-10 items-center justify-center gap-1.5 rounded-[5px] bg-[#1D4ED8] hover:bg-[#1E40AF] px-4 text-xs font-bold text-white transition-colors"
+                          >
+                            <mat-icon class="!text-[16px] !w-4 !h-4">call</mat-icon>
+                            <span>Call For Order</span>
+                          </a>
+                        </div>
+                      </div>
+                    } @else {
+                    <!-- Constrained Width & Thicker Height CTAs Matching Reference -->
+                    <div class="w-full max-w-[430px] space-y-2.5 pt-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div
+                          class="inline-flex h-12 items-center rounded-[5px] border bg-white overflow-hidden"
+                          [style.border-color]="isAmarBazar() ? '#F48721' : '#FF6900'"
+                        >
+                          <button
+                            type="button"
+                            (click)="pdpQty.set(pdpQty() > 1 ? pdpQty() - 1 : 1)"
+                            class="flex h-full w-9 items-center justify-center text-base font-bold text-[#111827] hover:bg-orange-50 transition-colors"
+                          >
+                            −
+                          </button>
+                          <span class="w-10 text-center text-sm font-bold tabular-nums text-[#111827]">{{ pdpQty() }}</span>
+                          <button
+                            type="button"
+                            (click)="pdpQty.set(pdpQty() + 1)"
+                            class="flex h-full w-9 items-center justify-center text-base font-bold text-[#111827] hover:bg-orange-50 transition-colors"
+                          >
+                            +
+                          </button>
+                        </div>
+
                         <button
                           type="button"
-                          (click)="pdpQty.set(pdpQty() > 1 ? pdpQty() - 1 : 1)"
-                          class="flex h-full w-10 items-center justify-center text-sm font-bold text-slate-700 hover:bg-slate-50"
+                          (click)="addPdpToCart(prod, false)"
+                          class="inline-flex flex-1 h-12 items-center justify-center gap-2 rounded-[5px] px-5 text-[14.5px] font-bold text-white transition-colors"
+                          [class]="isAmarBazar() ? 'bg-[#F48721] hover:bg-[#e07615]' : 'bg-[#FF6900] hover:bg-[#E65000]'"
                         >
-                          -
-                        </button>
-                        <span class="w-10 text-center text-sm font-bold tabular-nums text-[#111827]">{{ pdpQty() }}</span>
-                        <button
-                          type="button"
-                          (click)="pdpQty.set(pdpQty() + 1)"
-                          class="flex h-full w-10 items-center justify-center text-sm font-bold text-slate-700 hover:bg-slate-50"
-                        >
-                          +
+                          <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">shopping_cart</mat-icon>
+                          <span>{{ isBn() ? 'কার্টে যোগ করুন' : 'Add To Cart' }}</span>
                         </button>
                       </div>
 
                       <button
                         type="button"
-                        (click)="addPdpToCart(prod, false)"
-                        class="inline-flex flex-1 h-11 items-center justify-center gap-2 rounded-[4px] bg-[#FF6900] hover:bg-[#E65000] px-5 text-xs sm:text-sm font-bold text-white transition-colors"
+                        (click)="addPdpToCart(prod, true)"
+                        class="inline-flex w-full h-12 items-center justify-center gap-2 rounded-[5px] px-5 text-[14.5px] font-bold text-white transition-colors"
+                        [class]="isAmarBazar() ? 'bg-[#041F1E] hover:bg-black' : 'bg-[#000000] hover:bg-[#191A1A]'"
                       >
-                        <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">shopping_cart</mat-icon>
-                        <span>{{ isBn() ? 'কার্টে যোগ করুন' : 'Add To Cart' }}</span>
+                        <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">payments</mat-icon>
+                        <span>{{ isBn() ? 'অর্ডার করুন' : 'Order Now' }}</span>
                       </button>
                     </div>
-
-                    <!-- Full-Width Solid Black Order Now (Thick h-11) -->
-                    <button
-                      type="button"
-                      (click)="addPdpToCart(prod, true)"
-                      class="inline-flex w-full h-11 items-center justify-center gap-2 rounded-[4px] bg-[#111827] hover:bg-black px-5 text-xs sm:text-sm font-bold text-white transition-colors"
-                    >
-                      <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">shopping_bag</mat-icon>
-                      <span>{{ isBn() ? 'অর্ডার করুন' : 'Order Now' }}</span>
-                    </button>
+                    }
                   </div>
                 </div>
               </div>
@@ -3199,44 +4116,89 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 </div>
               </div>
 
-              <!-- Related Products with Orange Header Bar -->
+              <!-- Related Products -->
               @if (relatedProducts().length > 0) {
-                <div class="space-y-4">
-                  <div class="flex items-center justify-between gap-2 rounded-[7px] bg-[#FF6900] px-4 py-2.5 text-white">
-                    <h2 class="text-base sm:text-lg font-bold tracking-tight">
-                      {{ isBn() ? 'সম্পর্কিত পণ্য' : 'Related products' }}
-                    </h2>
-                    <button
-                      type="button"
-                      (click)="openCatalog()"
-                      class="inline-flex items-center gap-1 rounded-[5px] bg-white px-3 py-1 text-[11px] font-bold text-[#111827] hover:bg-white/90"
-                    >
-                      <span>{{ isBn() ? 'সব দেখুন' : 'View all' }}</span>
-                      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">arrow_forward</mat-icon>
-                    </button>
+                @if (isAmarBazar()) {
+                  <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                      <h2 class="text-lg sm:text-xl font-extrabold text-[#111827] tracking-tight">
+                        {{ isBn() ? 'সম্পর্কিত পণ্য' : 'Related Products' }}
+                      </h2>
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          (click)="openCatalog()"
+                          aria-label="Previous"
+                          class="flex h-7 w-7 items-center justify-center rounded-full bg-[#F48721] text-white hover:brightness-110 transition-all"
+                        >
+                          <mat-icon class="!text-[16px] !w-4 !h-4">chevron_left</mat-icon>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openCatalog()"
+                          aria-label="Next"
+                          class="flex h-7 w-7 items-center justify-center rounded-full bg-[#F48721] text-white hover:brightness-110 transition-all"
+                        >
+                          <mat-icon class="!text-[16px] !w-4 !h-4">chevron_right</mat-icon>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                      @for (rp of relatedProducts().slice(0, 4); track rp.id) {
+                        <app-sentrix-product-card
+                          [product]="rp"
+                          [variant]="'amar-bazar'"
+                          [mobileView]="isMobileView()"
+                          [currency]="currency()"
+                          [primaryColor]="'#F48721'"
+                          [darkMode]="false"
+                          [isBn]="isBn()"
+                          (viewProduct)="openProductDetail($event)"
+                          (addToCart)="addProductToCart.emit($event)"
+                          (buyNow)="handleBuyNow($event)"
+                        />
+                      }
+                    </div>
                   </div>
-                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                    @for (rp of relatedProducts(); track rp.id) {
-                      <app-sentrix-product-card
-                        [product]="rp"
-                        [variant]="'nexora'"
-                        [currency]="currency()"
-                        [primaryColor]="primaryColor()"
-                        [darkMode]="effectiveDarkMode()"
-                        [isBn]="isBn()"
-                        [showBuyNow]="cfg().themeSettings.storeSettings.showBuyNowButton"
-                        [ratingAvg]="ratingFor(rp.id).avg"
-                        [ratingCount]="ratingFor(rp.id).count"
-                        [soldCount]="soldCountFor(rp)"
-                        [wishlisted]="wishlistIds().has(rp.id)"
-                        (viewProduct)="openProductDetail($event)"
-                        (addToCart)="addProductToCart.emit($event)"
-                        (buyNow)="handleBuyNow($event)"
-                        (toggleWishlist)="toggleWishlist($event)"
-                      />
-                    }
+                } @else {
+                  <div class="space-y-4">
+                    <div class="flex items-center justify-between gap-2 rounded-[7px] bg-[#FF6900] px-4 py-2.5 text-white">
+                      <h2 class="text-base sm:text-lg font-bold tracking-tight">
+                        {{ isBn() ? 'সম্পর্কিত পণ্য' : 'Related products' }}
+                      </h2>
+                      <button
+                        type="button"
+                        (click)="openCatalog()"
+                        class="inline-flex items-center gap-1 rounded-[5px] bg-white px-3 py-1 text-[11px] font-bold text-[#111827] hover:bg-white/90"
+                      >
+                        <span>{{ isBn() ? 'সব দেখুন' : 'View all' }}</span>
+                        <mat-icon class="!text-[14px] !w-3.5 !h-3.5">arrow_forward</mat-icon>
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                      @for (rp of relatedProducts(); track rp.id) {
+                        <app-sentrix-product-card
+                          [product]="rp"
+                          [variant]="'nexora'"
+                          [mobileView]="isMobileView()"
+                          [currency]="currency()"
+                          [primaryColor]="primaryColor()"
+                          [darkMode]="effectiveDarkMode()"
+                          [isBn]="isBn()"
+                          [showBuyNow]="cfg().themeSettings.storeSettings.showBuyNowButton"
+                          [ratingAvg]="ratingFor(rp.id).avg"
+                          [ratingCount]="ratingFor(rp.id).count"
+                          [soldCount]="soldCountFor(rp)"
+                          [wishlisted]="wishlistIds().has(rp.id)"
+                          (viewProduct)="openProductDetail($event)"
+                          (addToCart)="addProductToCart.emit($event)"
+                          (buyNow)="handleBuyNow($event)"
+                          (toggleWishlist)="toggleWishlist($event)"
+                        />
+                      }
+                    </div>
                   </div>
-                </div>
+                }
               }
               </div>
             } @else {
@@ -3245,22 +4207,39 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               <!-- Left Image Gallery -->
               <div [class]="isMobileView() ? 'space-y-2.5' : 'lg:col-span-5 space-y-3'">
                 <div
-                  class="relative aspect-square w-full overflow-hidden rounded-2xl border flex items-center justify-center"
+                  class="relative aspect-square w-full overflow-hidden rounded-2xl border flex items-center justify-center select-none"
                   [class]="(isMobileView() ? 'p-3 ' : 'p-6 ') + (effectiveDarkMode() ? 'border-white/10 bg-[#151821]' : 'border-slate-200/90 bg-white')"
+                  [class.cursor-zoom-in]="!isMobileView()"
+                  (mouseenter)="!isMobileView() && pdpZoomActive.set(true)"
+                  (mousemove)="onPdpImageMouseMove($event)"
+                  (mouseleave)="pdpZoomActive.set(false); pdpZoomOrigin.set('50% 50%')"
+                  (click)="isMobileView() && pdpLightboxOpen.set(true)"
                 >
                   @if (pdpDiscountPct(prod) > 0) {
                     <span
-                      class="absolute top-3 left-3 rounded-lg px-2.5 py-1 text-xs font-extrabold text-white tabular-nums"
+                      class="absolute top-3 left-3 z-10 rounded-lg px-2.5 py-1 text-xs font-extrabold text-white tabular-nums"
                       [style.background-color]="primaryColor()"
                     >
                       {{ pdpDiscountPct(prod) }}% OFF
                     </span>
                   }
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); pdpLightboxOpen.set(true)"
+                    (mouseenter)="$event.stopPropagation(); pdpZoomActive.set(false)"
+                    [attr.aria-label]="isBn() ? 'ছবি বড় করে দেখুন' : 'Zoom product image'"
+                    class="absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full shadow-xs transition-colors"
+                    [class]="effectiveDarkMode() ? 'bg-black/60 text-white hover:bg-black/80' : 'bg-white/90 text-slate-800 ring-1 ring-slate-200/80 hover:bg-slate-100'"
+                  >
+                    <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">search</mat-icon>
+                  </button>
                   @if (pdpMainImage(prod)) {
                     <img
                       [src]="pdpMainImage(prod)"
                       [alt]="prod.name"
-                      class="h-full w-full object-contain"
+                      [style.transform-origin]="pdpZoomOrigin()"
+                      [style.transform]="pdpZoomActive() ? 'scale(2)' : 'scale(1)'"
+                      class="h-full w-full object-contain transition-transform duration-150 ease-out will-change-transform pointer-events-none"
                       referrerpolicy="no-referrer"
                     />
                   } @else {
@@ -3268,20 +4247,22 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   }
                 </div>
 
-                <!-- Thumbnails -->
-                <div class="flex items-center gap-2.5">
-                  @for (thumb of pdpGalleryImages(prod); track $index) {
-                    <button
-                      type="button"
-                      (click)="pdpSelectedThumbIdx.set($index)"
-                      class="h-18 w-18 overflow-hidden rounded-xl border p-1.5 transition-all"
-                      [class]="effectiveDarkMode() ? 'bg-[#151821]' : 'bg-white'"
-                      [style.border-color]="pdpSelectedThumbIdx() === $index ? primaryColor() : (effectiveDarkMode() ? 'rgba(255,255,255,0.12)' : '#e2e8f0')"
-                    >
-                      <img [src]="thumb" [alt]="prod.name" class="h-full w-full object-contain" referrerpolicy="no-referrer" />
-                    </button>
-                  }
-                </div>
+                <!-- Thumbnails (When Product Has Multiple Images) -->
+                @if (pdpGalleryImages(prod).length > 1) {
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    @for (thumb of pdpGalleryImages(prod); track $index) {
+                      <button
+                        type="button"
+                        (click)="pdpSelectedThumbIdx.set($index); pdpZoomActive.set(false); pdpZoomOrigin.set('50% 50%')"
+                        class="h-16 w-16 overflow-hidden rounded-xl border p-1.5 transition-all"
+                        [class]="effectiveDarkMode() ? 'bg-[#151821]' : 'bg-white'"
+                        [style.border-color]="pdpSelectedThumbIdx() === $index ? primaryColor() : (effectiveDarkMode() ? 'rgba(255,255,255,0.12)' : '#e2e8f0')"
+                      >
+                        <img [src]="thumb" [alt]="prod.name" class="h-full w-full object-contain" referrerpolicy="no-referrer" />
+                      </button>
+                    }
+                  </div>
+                }
               </div>
 
               <!-- Right Contiguous Purchase Module -->
@@ -3747,7 +4728,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
           @if (isMobileView()) {
             <!-- ==================== COMPACT MOBILE FOOTER ==================== -->
-            <div class="w-full px-4 py-5 space-y-4">
+            <div [class]="isAmarBazar() ? 'w-full bg-white text-slate-700 px-4 py-5 space-y-4' : 'w-full px-4 py-5 space-y-4'">
               <!-- Compact Brand + Socials Row -->
               @if (cfg().sections.footer.showCompanyInfo) {
                 <div class="flex items-center justify-between gap-3">
@@ -3756,8 +4737,8 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                     [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
                     [brandDisplay]="cfg().sections.header.brandDisplay"
                     [logoHeight]="30"
-                    [primaryColor]="primaryColor()"
-                    [darkSurface]="effectiveDarkMode()"
+                    [primaryColor]="isAmarBazar() ? '#F48721' : primaryColor()"
+                    [darkSurface]="isNexora() || (effectiveDarkMode() && !isAmarBazar())"
                     [inlineName]="true"
                   />
                   @if (cfg().sections.footer.showSocialLinks) {
@@ -3796,7 +4777,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                 @if (cfg().sections.footer.contactPhone) {
                   <div
                     class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
-                    [class]="effectiveDarkMode() ? 'border-white/10 bg-white/[0.03]' : 'border-black/[0.06] bg-white/80'"
+                    [class]="isNexora() || (effectiveDarkMode() && !isAmarBazar()) ? 'border-white/10 bg-white/[0.06] text-slate-200' : 'border-black/[0.06] bg-white/80'"
                   >
                     <a
                       [href]="'tel:' + cfg().sections.footer.contactPhone"
@@ -3813,7 +4794,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                         <span class="block text-[9.5px] font-semibold opacity-65">{{ cfg().sections.header.hotlineLabel || 'Hotline' }}</span>
                         <span
                           class="block text-xs font-extrabold tabular-nums truncate"
-                          [style.color]="effectiveDarkMode() ? '#ffffff' : cfg().sections.footer.headingColor"
+                          [style.color]="isNexora() || (effectiveDarkMode() && !isAmarBazar()) ? '#ffffff' : cfg().sections.footer.headingColor"
                         >
                           {{ cfg().sections.footer.contactPhone }}
                         </span>
@@ -3834,7 +4815,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                   <div class="space-y-1.5">
                     <h3
                       class="text-[11.5px] font-extrabold"
-                      [style.color]="effectiveDarkMode() ? '#ffffff' : cfg().sections.footer.headingColor"
+                      [style.color]="isNexora() || (effectiveDarkMode() && !isAmarBazar()) ? '#ffffff' : (isAmarBazar() ? '#041F1E' : cfg().sections.footer.headingColor)"
                     >
                       {{ col.title }}
                     </h3>
@@ -3920,6 +4901,131 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
                     <span class="font-semibold">{{ cfg().sections.footer.designerCredit }}</span>
                   }
                 </p>
+              </div>
+            </div>
+          } @else if (isAmarBazar()) {
+            <!-- ==================== AMAR BAZAR 4-COLUMN WHITE FOOTER + DARK FOREST BAR ==================== -->
+            <div class="bg-white border-t border-slate-200 text-slate-700">
+              <div [class]="containerClass() + ' py-8 sm:py-14'">
+                <div class="grid grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-8 lg:divide-x lg:divide-slate-200">
+                  <!-- Col 1: Brand + Contact Info (Centered on mobile, left-aligned on desktop) -->
+                  <div class="col-span-2 lg:col-span-4 space-y-3 lg:space-y-4 lg:pr-6 flex flex-col items-center text-center lg:items-start lg:text-left">
+                    <app-sentrix-brand-logo
+                      [brandName]="resolvedBrandName()"
+                      [logoUrl]="cfg().sections.footer.logoUrl || cfg().sections.header.logoUrl"
+                      [brandDisplay]="cfg().sections.header.brandDisplay"
+                      [logoHeight]="36"
+                      [primaryColor]="'#F48721'"
+                      [darkSurface]="false"
+                      [inlineName]="true"
+                    />
+                    <p class="text-xs leading-relaxed text-slate-600 max-w-sm">
+                      {{ cfg().sections.footer.tagline }}
+                    </p>
+                    <div class="flex flex-col items-center lg:items-start space-y-2 pt-1 text-xs text-slate-700">
+                      <div class="flex items-center lg:items-start gap-2">
+                        <mat-icon class="!text-[17px] !w-4 !h-4 text-[#F48721] lg:mt-0.5 shrink-0">call</mat-icon>
+                        <div class="text-left">
+                          <p class="font-bold text-[#041F1E]">{{ cfg().sections.footer.contactPhone || '01700-000000' }}</p>
+                          <p class="text-[11px] text-slate-500">{{ cfg().sections.footer.businessHours || '9:00 AM – 11:00 PM' }}</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <mat-icon class="!text-[17px] !w-4 !h-4 text-[#F48721] shrink-0">mail</mat-icon>
+                        <span>{{ cfg().sections.footer.contactEmail || 'support@example.com' }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <mat-icon class="!text-[17px] !w-4 !h-4 text-[#F48721] shrink-0">location_on</mat-icon>
+                        <span>Dhaka, Bangladesh</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Col 2: Customer Service (Left column on mobile) -->
+                  <div class="col-span-1 lg:col-span-3 space-y-3 lg:px-6">
+                    <div>
+                      <h4 class="text-sm font-bold text-[#041F1E]">Customer Service</h4>
+                      <div class="mt-1.5 h-[2px] w-14 bg-[#F48721]"></div>
+                    </div>
+                    <ul class="space-y-2 text-xs text-slate-600">
+                      <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Contact Us</button></li>
+                      <li><button type="button" (click)="navigateTarget({ type: 'page', value: 'track-order' })" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Track Order</button></li>
+                      <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Return &amp; Exchange</button></li>
+                      <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Shipping Information</button></li>
+                      <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Terms &amp; Conditions</button></li>
+                      <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Privacy Policy</button></li>
+                    </ul>
+                  </div>
+
+                  <!-- Col 3: Useful Links (Right column on mobile) -->
+                  <div class="col-span-1 lg:col-span-2 space-y-3 lg:px-6">
+                    <div>
+                      <h4 class="text-sm font-bold text-[#041F1E]">Useful Links</h4>
+                      <div class="mt-1.5 h-[2px] w-14 bg-[#F48721]"></div>
+                    </div>
+                    <ul class="space-y-2 text-xs text-slate-600">
+                      <li><button type="button" (click)="openCatalog()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> All Products</button></li>
+                      <li><button type="button" (click)="openCustomerPortal('profile')" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Signup/Login</button></li>
+                      <li><button type="button" (click)="openCustomerPortal('profile')" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> My Account</button></li>
+                      <li><button type="button" (click)="openHome()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> About Us</button></li>
+                      <li><button type="button" (click)="openHome()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> Blogs</button></li>
+                      <li><button type="button" (click)="openHome()" class="inline-flex items-center gap-1.5 hover:text-[#F48721] transition-colors"><span class="text-[#F48721]">&rsaquo;</span> FAQs</button></li>
+                    </ul>
+                  </div>
+
+                  <!-- Col 4: Follow Us & Payment Gateways -->
+                  <div class="col-span-2 lg:col-span-3 space-y-3 lg:pl-6">
+                    <div>
+                      <h4 class="text-sm font-bold text-[#041F1E]">Follow Us</h4>
+                      <div class="mt-1.5 h-[2px] w-14 bg-[#F48721]"></div>
+                    </div>
+                    <p class="text-xs text-slate-500">Stay connected with us</p>
+                    <div class="flex items-center gap-2 pt-0.5">
+                      <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#F48721] text-white hover:brightness-110 transition">
+                        <mat-icon class="!text-[16px] !w-4 !h-4">chat</mat-icon>
+                      </a>
+                      <a [href]="messengerUrl()" target="_blank" rel="noopener noreferrer" aria-label="Messenger" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#F48721] text-white hover:brightness-110 transition">
+                        <mat-icon class="!text-[16px] !w-4 !h-4">forum</mat-icon>
+                      </a>
+                      <a [href]="'mailto:' + (cfg().sections.footer.contactEmail || 'support@example.com')" aria-label="Email" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#F48721] text-white hover:brightness-110 transition">
+                        <mat-icon class="!text-[16px] !w-4 !h-4">mail</mat-icon>
+                      </a>
+                    </div>
+                    <div class="mt-3 rounded-[6px] border border-orange-200/70 bg-[#FFF9F4] p-2.5 space-y-1.5">
+                      <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#111827]">DOWNLOAD OUR APP</p>
+                      <div class="flex flex-col gap-1.5">
+                        <span class="inline-flex items-center gap-1.5 rounded bg-black px-2.5 py-1 text-[10px] font-bold text-white w-fit">▶ Google Play</span>
+                        <span class="inline-flex items-center gap-1.5 rounded bg-black px-2.5 py-1 text-[10px] font-bold text-white w-fit"> App Store</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- We Accept & Our Delivery Partners Strip -->
+                <div class="mt-8 pt-6 border-t border-slate-200 grid grid-cols-2 gap-4 items-start sm:items-center">
+                  <div class="space-y-1.5">
+                    <p class="text-[11px] font-bold text-[#041F1E]">We Accept</p>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      @for (pm of activeFooterPaymentBadges(); track pm.id) {
+                        <span class="rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold" [style.color]="pm.color">{{ pm.short }}</span>
+                      }
+                    </div>
+                  </div>
+                  <div class="space-y-1.5 text-right">
+                    <p class="text-[11px] font-bold text-[#041F1E]">Our Delivery Partners</p>
+                    <div class="flex flex-wrap items-center gap-1.5 justify-end text-[11px] font-extrabold text-slate-600">
+                      <span class="rounded border border-slate-200 bg-[#FBF9F5] px-2.5 py-0.5">Pathao</span>
+                      <span class="rounded border border-slate-200 bg-[#FBF9F5] px-2.5 py-0.5">Steadfast</span>
+                      <span class="rounded border border-slate-200 bg-[#FBF9F5] px-2.5 py-0.5">REDX</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-[#F48721] py-3 text-white">
+                <div [class]="containerClass() + ' flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold'">
+                  <span>{{ cfg().sections.footer.copyrightText || '© 2026 Amar Bazar. All rights reserved.' }}</span>
+                  <span>{{ cfg().sections.footer.designerCredit || 'Powered by Sentrix Commerce' }}</span>
+                </div>
               </div>
             </div>
           } @else if (isNexora()) {
@@ -4232,93 +5338,88 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
         </footer>
       }
 
-      <!-- ==================== MOBILE FIXED BOTTOM TAB BAR (EXACT REF 2) ==================== -->
+      <!-- ==================== MOBILE FIXED BOTTOM TAB BAR ==================== -->
       @if (isMobileView()) {
         <nav
           aria-label="Mobile Bottom Navigation"
-          class="fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-md shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
-          [class]="effectiveDarkMode() ? 'border-white/10 bg-[#0d1017]/95' : 'border-slate-200/85 bg-white/96'"
+          class="fixed bottom-0 left-0 right-0 z-[45] overflow-visible border-t backdrop-blur-md shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+          [class]="effectiveDarkMode() ? 'border-white/10 bg-[#0d1017]/95' : 'border-slate-200/90 bg-white/98'"
         >
-          <div class="grid grid-cols-5 items-center px-1.5 py-1.5">
-            <!-- Home -->
+          <div class="grid grid-cols-5 items-end px-1 pt-1.5 pb-2">
+            <!-- 1. Categories -->
             <button
               type="button"
-              (click)="openHome()"
-              class="flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition-colors"
-              [style.background-color]="activePage() === 'home' ? primarySoft() : ''"
-              [style.color]="activePage() === 'home' ? primaryColor() : ''"
-              [class]="activePage() === 'home' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-400' : 'text-slate-600')"
+              (click)="cartDrawerOpen.set(false); openCategoriesPage()"
+              class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+              [style.color]="!cartDrawerOpen() && activePage() === 'categories' ? primaryColor() : ''"
+              [class]="!cartDrawerOpen() && activePage() === 'categories' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
             >
-              <mat-icon class="!text-[21px] !w-5 !h-5">home</mat-icon>
-              <span class="text-[10px] leading-none">{{ isBn() ? 'হোম' : 'Home' }}</span>
+              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">grid_view</mat-icon>
+              <span class="text-[10.5px] leading-none">{{ isBn() ? 'ক্যাটাগরি' : 'Categories' }}</span>
             </button>
 
-            <!-- Categories -->
+            <!-- 2. Shop -->
             <button
               type="button"
-              (click)="selectCategoryAndBrowse('ALL')"
-              class="flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition-colors"
-              [style.background-color]="activePage() === 'catalog' && !filterOnSaleOnly() && !filterWishlistOnly() ? primarySoft() : ''"
-              [style.color]="activePage() === 'catalog' && !filterOnSaleOnly() && !filterWishlistOnly() ? primaryColor() : ''"
-              [class]="activePage() === 'catalog' && !filterOnSaleOnly() && !filterWishlistOnly() ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-400' : 'text-slate-600')"
+              (click)="cartDrawerOpen.set(false); openCatalog()"
+              class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+              [style.color]="!cartDrawerOpen() && activePage() === 'catalog' ? primaryColor() : ''"
+              [class]="!cartDrawerOpen() && activePage() === 'catalog' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
             >
-              <mat-icon class="!text-[21px] !w-5 !h-5">grid_view</mat-icon>
-              <span class="text-[10px] leading-none">{{ isBn() ? 'ক্যাটাগরি' : 'Categories' }}</span>
+              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">storefront</mat-icon>
+              <span class="text-[10.5px] leading-none">{{ isBn() ? 'শপ' : 'Shop' }}</span>
             </button>
 
-            <!-- Deals -->
+            <!-- 3. Home (Center Elevated Large Circle) -->
             <button
               type="button"
-              (click)="openCatalogOnSale()"
-              class="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition-colors"
-              [style.background-color]="activePage() === 'catalog' && filterOnSaleOnly() && !filterWishlistOnly() ? primarySoft() : ''"
-              [style.color]="activePage() === 'catalog' && filterOnSaleOnly() && !filterWishlistOnly() ? primaryColor() : ''"
-              [class]="activePage() === 'catalog' && filterOnSaleOnly() && !filterWishlistOnly() ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-400' : 'text-slate-600')"
+              (click)="cartDrawerOpen.set(false); openHome()"
+              class="relative flex flex-col items-center justify-end py-0.5 transition-colors focus:outline-none"
+              [style.color]="!cartDrawerOpen() && activePage() === 'home' ? primaryColor() : ''"
+              [class]="!cartDrawerOpen() && activePage() === 'home' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-semibold' : 'text-[#3B4A5A] font-semibold')"
             >
-              <span class="relative">
-                <mat-icon class="!text-[21px] !w-5 !h-5">bolt</mat-icon>
-                <span
-                  class="absolute -top-0.5 -right-1 h-1.5 w-1.5 rounded-full"
-                  [style.background-color]="primaryColor()"
-                ></span>
+              <span
+                class="-mt-7 mb-1 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[3.5px] text-white shadow-[0_4px_14px_rgba(15,23,42,0.2)] transition-transform active:scale-95"
+                [class]="effectiveDarkMode() ? 'border-[#0d1017]' : 'border-white'"
+                [style.background-color]="primaryColor()"
+              >
+                <mat-icon class="!text-[25px] !w-6 !h-6">home</mat-icon>
               </span>
-              <span class="text-[10px] leading-none">{{ isBn() ? 'ডিলস' : 'Deals' }}</span>
+              <span class="text-[10.5px] leading-none">{{ isBn() ? 'হোম' : 'Home' }}</span>
             </button>
 
-            <!-- Favorite -->
+            <!-- 4. Cart -->
             <button
               type="button"
-              (click)="toggleWishlistFilter()"
-              class="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition-colors"
-              [style.background-color]="(activePage() === 'catalog' && filterWishlistOnly()) || (activePage() === 'account' && activePortalTab() === 'wishlist') ? primarySoft() : ''"
-              [style.color]="(activePage() === 'catalog' && filterWishlistOnly()) || (activePage() === 'account' && activePortalTab() === 'wishlist') ? primaryColor() : ''"
-              [class]="(activePage() === 'catalog' && filterWishlistOnly()) || (activePage() === 'account' && activePortalTab() === 'wishlist') ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-400' : 'text-slate-600')"
+              (click)="cartDrawerOpen.set(!cartDrawerOpen())"
+              class="relative flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+              [style.color]="cartDrawerOpen() || activePage() === 'checkout' ? primaryColor() : ''"
+              [class]="cartDrawerOpen() || activePage() === 'checkout' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
             >
-              <span class="relative">
-                <mat-icon class="!text-[21px] !w-5 !h-5">{{ (activePage() === 'catalog' && filterWishlistOnly()) || (activePage() === 'account' && activePortalTab() === 'wishlist') ? 'favorite' : 'favorite_border' }}</mat-icon>
-                @if (wishlistIds().size > 0) {
+              <span class="relative inline-flex items-center justify-center">
+                <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_cart</mat-icon>
+                @if (cartCount() > 0) {
                   <span
-                    class="absolute -top-1 -right-2 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[8.5px] font-bold text-white tabular-nums"
+                    class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white tabular-nums shadow-xs"
                     [style.background-color]="primaryColor()"
                   >
-                    {{ wishlistIds().size }}
+                    {{ cartCount() }}
                   </span>
                 }
               </span>
-              <span class="text-[10px] leading-none">{{ isBn() ? 'ফেভারিট' : 'Favorite' }}</span>
+              <span class="text-[10.5px] leading-none">{{ isBn() ? 'কার্ট' : 'Cart' }}</span>
             </button>
 
-            <!-- Account -->
+            <!-- 5. Account -->
             <button
               type="button"
-              (click)="customerAuth.isLoggedIn() ? openCustomerPortal('dashboard') : openAuthModal('login')"
-              class="flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition-colors"
-              [style.background-color]="activePage() === 'account' && activePortalTab() !== 'wishlist' ? primarySoft() : ''"
-              [style.color]="activePage() === 'account' && activePortalTab() !== 'wishlist' ? primaryColor() : ''"
-              [class]="activePage() === 'account' && activePortalTab() !== 'wishlist' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-400' : 'text-slate-600')"
+              (click)="cartDrawerOpen.set(false); customerAuth.isLoggedIn() ? openCustomerPortal('dashboard') : openAuthModal('login')"
+              class="flex flex-col items-center justify-end gap-1 py-0.5 transition-colors"
+              [style.color]="!cartDrawerOpen() && activePage() === 'account' ? primaryColor() : ''"
+              [class]="!cartDrawerOpen() && activePage() === 'account' ? 'font-bold' : (effectiveDarkMode() ? 'text-slate-300 font-medium' : 'text-[#3B4A5A] font-medium')"
             >
-              <mat-icon class="!text-[21px] !w-5 !h-5">{{ customerAuth.isLoggedIn() ? 'account_circle' : 'person_outline' }}</mat-icon>
-              <span class="text-[10px] leading-none">{{ isBn() ? 'অ্যাকাউন্ট' : 'Account' }}</span>
+              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">account_circle</mat-icon>
+              <span class="text-[10.5px] leading-none">{{ isBn() ? 'অ্যাকাউন্ট' : 'Account' }}</span>
             </button>
           </div>
         </nav>
@@ -4347,20 +5448,31 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
       <!-- ==================== RIGHT-EDGE FLOATING MINI-CART PILL (DESKTOP ONLY) ==================== -->
       @if (cfg().themeSettings.storeSettings.showFloatingCart && !previewMode() && !miniaturePreview() && !isMobileView()) {
-        @if (isNexora()) {
+        @if (isNexora() || isAmarBazar()) {
           <button
             type="button"
             (click)="cartDrawerOpen.set(true)"
-            class="fixed right-0 top-1/2 -translate-y-1/2 z-40 w-[66px] flex flex-col items-center overflow-hidden rounded-l-[8px] border-[1.5px] border-r-0 border-[#FF6900] bg-white shadow-lg transition-transform hover:-translate-x-0.5"
+            class="fixed right-0 top-1/2 -translate-y-1/2 z-40 w-[68px] flex flex-col items-center overflow-hidden rounded-l-[8px] border-[1.5px] border-r-0 bg-white shadow-lg transition-transform hover:-translate-x-0.5"
+            [style.border-color]="isAmarBazar() ? '#F48721' : '#FF6900'"
           >
-            <span class="w-full bg-[#FF6900] flex flex-col items-center px-2 py-2.5 text-white">
-              <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">shopping_bag</mat-icon>
+            <span
+              class="w-full flex flex-col items-center px-2 py-2.5 text-white"
+              [style.background-color]="isAmarBazar() ? '#F48721' : '#FF6900'"
+            >
+              <mat-icon class="!text-[22px] !w-[22px] !h-[22px]">shopping_bag</mat-icon>
               <span class="mt-1 text-[11px] font-bold leading-none tabular-nums">
-                {{ cartCount() }} {{ isBn() ? 'টি' : 'items' }}
+                {{ cartCount() }} {{ isBn() ? 'টি' : 'Items' }}
               </span>
             </span>
-            <span class="w-full bg-white px-2 py-1.5 text-[11px] font-extrabold text-[#FF6900] tabular-nums leading-none">
-              {{ cartSubtotal() | number }}{{ currency() }}
+            <span
+              class="w-full bg-white px-1.5 py-2 text-[11.5px] font-extrabold tabular-nums leading-none"
+              [style.color]="isAmarBazar() ? '#F48721' : '#FF6900'"
+            >
+              @if (isAmarBazar()) {
+                {{ currency() }}{{ cartSubtotal() | number:'1.2-2' }}
+              } @else {
+                {{ cartSubtotal() | number }}{{ currency() }}
+              }
             </span>
           </button>
         } @else {
@@ -4398,9 +5510,11 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp Support"
-              class="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition-transform hover:scale-105"
+              class="flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_4px_14px_rgba(37,211,102,0.45)] ring-2 ring-white/85 transition-transform hover:scale-105 active:scale-95"
             >
-              <mat-icon class="!text-[22px] !w-5 !h-5">chat</mat-icon>
+              <svg viewBox="0 0 24 24" class="h-6 w-6 fill-current" aria-hidden="true">
+                <path d="M12.03 2C6.5 2 2 6.5 2 12.03c0 1.77.46 3.5 1.34 5.02L2 22l5.1-1.34a9.98 9.98 0 0 0 4.93 1.3h.01c5.52 0 10.02-4.5 10.02-10.03C22.06 6.5 17.56 2 12.03 2Zm5.84 14.23c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1.01-.33-1.74-.64-3.06-1.32-5.06-4.41-5.21-4.61-.15-.2-1.24-1.65-1.24-3.15 0-1.5.78-2.24 1.06-2.55.28-.3.61-.38.81-.38.2 0 .41.01.59.01.19 0 .44-.07.69.53.25.61.86 2.11.94 2.26.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.46.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.31.15.49.13.67-.08.18-.2.76-.89.96-1.19.2-.3.41-.25.69-.15.28.1 1.78.84 2.09.99.3.15.51.23.58.36.08.13.08.74-.17 1.44Z"/>
+              </svg>
             </a>
           }
           @if (tenant()?.chatWidgetConfig?.messengerPageId) {
@@ -4419,7 +5533,7 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
 
       <!-- ==================== QUICK CART SLIDE-OVER DRAWER ==================== -->
       @if (cartDrawerOpen()) {
-        <div class="fixed inset-0 z-50 flex justify-end">
+        <div [class]="isMobileView() ? 'fixed inset-0 z-[42] flex justify-end' : 'fixed inset-0 z-50 flex justify-end'">
           <button
             type="button"
             aria-label="Close cart drawer"
@@ -4428,7 +5542,13 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
           ></button>
           <aside
             class="relative z-10 flex h-full w-full max-w-md flex-col border-l shadow-2xl"
-            [class]="effectiveDarkMode() ? 'border-white/10 bg-[#12151e] text-white' : 'border-slate-200 bg-white text-slate-900'"
+            [class.pb-[64px]]="isMobileView()"
+            [class.border-white/10]="effectiveDarkMode()"
+            [class.bg-[#12151e]]="effectiveDarkMode()"
+            [class.text-white]="effectiveDarkMode()"
+            [class.border-slate-200]="!effectiveDarkMode()"
+            [class.bg-white]="!effectiveDarkMode()"
+            [class.text-slate-900]="!effectiveDarkMode()"
           >
             <div class="flex items-center justify-between border-b px-5 py-4" [class]="effectiveDarkMode() ? 'border-white/10' : 'border-slate-100'">
               <div class="flex items-center gap-2">
@@ -4497,7 +5617,10 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
             </div>
 
             @if (cart().length > 0) {
-              <div class="border-t p-5 space-y-3" [class]="effectiveDarkMode() ? 'border-white/10' : 'border-slate-100'">
+              <div
+                class="border-t space-y-3"
+                [class]="(isMobileView() ? 'px-5 pt-4 pb-5' : 'p-5') + ' ' + (effectiveDarkMode() ? 'border-white/10' : 'border-slate-100')"
+              >
                 <div class="flex items-center justify-between text-sm font-extrabold tabular-nums">
                   <span>{{ isBn() ? 'সাবটোটাল' : 'Subtotal' }}</span>
                   <span [style.color]="primaryColor()">{{ currency() }}{{ cartSubtotal() | number }}</span>
@@ -4619,6 +5742,68 @@ import { StorefrontCampaignOverlay } from '../storefront-campaign-overlay';
               }
             </div>
           </aside>
+        </div>
+      }
+
+      <!-- ==================== PRODUCT IMAGE LIGHTBOX ZOOM MODAL ==================== -->
+      @if (pdpLightboxOpen() && activeProduct(); as lbProd) {
+        <div
+          class="fixed inset-0 z-[110] flex flex-col items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
+          (click)="pdpLightboxOpen.set(false)"
+        >
+          <button
+            type="button"
+            (click)="pdpLightboxOpen.set(false)"
+            aria-label="Close zoom preview"
+            class="absolute top-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+          >
+            <mat-icon class="!text-[22px] !w-[22px] !h-[22px]">close</mat-icon>
+          </button>
+
+          <div
+            class="relative flex max-h-[82vh] w-full max-w-2xl items-center justify-center rounded-xl bg-white p-4 sm:p-6 shadow-2xl"
+            (click)="$event.stopPropagation()"
+          >
+            @if (pdpGalleryImages(lbProd).length > 1) {
+              <button
+                type="button"
+                (click)="stepPdpLightbox(-1)"
+                aria-label="Previous image"
+                class="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow ring-1 ring-slate-200 hover:bg-[#FF6900] hover:text-white transition-colors"
+              >
+                <mat-icon class="!text-[20px]">chevron_left</mat-icon>
+              </button>
+              <button
+                type="button"
+                (click)="stepPdpLightbox(1)"
+                aria-label="Next image"
+                class="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow ring-1 ring-slate-200 hover:bg-[#FF6900] hover:text-white transition-colors"
+              >
+                <mat-icon class="!text-[20px]">chevron_right</mat-icon>
+              </button>
+            }
+            <img
+              [src]="pdpMainImage(lbProd)"
+              [alt]="lbProd.name"
+              class="max-h-[70vh] w-auto max-w-full object-contain select-none"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+
+          @if (pdpGalleryImages(lbProd).length > 1) {
+            <div class="mt-3 flex items-center gap-2" (click)="$event.stopPropagation()">
+              @for (thumb of pdpGalleryImages(lbProd); track $index) {
+                <button
+                  type="button"
+                  (click)="pdpSelectedThumbIdx.set($index)"
+                  class="h-14 w-14 overflow-hidden rounded-lg border-2 bg-white p-1 transition-all"
+                  [class]="pdpSelectedThumbIdx() === $index ? 'border-[#FF6900] scale-105' : 'border-white/40 opacity-75 hover:opacity-100'"
+                >
+                  <img [src]="thumb" [alt]="lbProd.name" class="h-full w-full object-contain" referrerpolicy="no-referrer" />
+                </button>
+              }
+            </div>
+          }
         </div>
       }
 
@@ -4786,6 +5971,9 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
 
   // PDP State
   readonly pdpSelectedThumbIdx = signal(0);
+  readonly pdpZoomActive = signal(false);
+  readonly pdpZoomOrigin = signal('50% 50%');
+  readonly pdpLightboxOpen = signal(false);
   readonly pdpSelectedVariant = signal<ProductVariant | null>(null);
   readonly pdpQty = signal(1);
   readonly pdpTab = signal<'desc' | 'reviews' | 'delivery'>('desc');
@@ -4802,8 +5990,11 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   readonly selectedPaymentLabel = signal('Cash on Delivery (COD)');
   readonly trxReference = signal('');
 
+  readonly headerScrolled = signal<boolean>(false);
+
   private boundMessageHandler: ((ev: MessageEvent) => void) | null = null;
   private boundResizeHandler: (() => void) | null = null;
+  private boundScrollHandler: (() => void) | null = null;
 
   readonly cfg = computed<ThemeBuilderConfig>(() => this.liveConfigOverride() ?? this.builderConfig());
 
@@ -4821,6 +6012,12 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   });
 
   readonly isNexora = computed(() => this.cfg().templateId === 'nexora-mart');
+  readonly isAmarBazar = computed(() => this.cfg().templateId === 'amar-bazar');
+  readonly amarBazarHeroSlides = AMARBAZAR_HERO_SLIDES;
+  readonly amarBazarPromoBanners = AMARBAZAR_PROMO_BANNERS;
+  readonly amarBazarHeroIndex = signal<number>(0);
+  readonly amarBazarMoreOpen = signal<boolean>(false);
+  readonly amarBazarRecentLimit = signal<number>(10);
   readonly nexoraHeroSlides = [
     {
       url: 'https://kafelashop.borbila.net/wp-content/uploads/2026/11/ChatGPT-Image-Nov-13-2026-08_56_31-PM-1.png',
@@ -4838,6 +6035,8 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   readonly nexoraHeroIndex = signal<number>(0);
   readonly nexoraCatOffset = signal<number>(0);
   readonly nexoraCatPaused = signal<boolean>(false);
+  readonly nexoraCatMobileIndex = signal<number>(0);
+  readonly nexoraCatTransition = signal<boolean>(true);
   readonly nexoraVisibleCategories = computed(() => {
     const cats = this.displayCategories();
     if (cats.length <= 7) return cats;
@@ -4848,7 +6047,15 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     }
     return result;
   });
+  readonly nexoraMobileCategoryTrack = computed(() => {
+    const cats = this.displayCategories();
+    if (cats.length <= 3) return cats;
+    return [...cats, ...cats.slice(0, 3)];
+  });
   private nexoraAutoTimer: ReturnType<typeof setInterval> | null = null;
+  private nexoraCatAutoTimer: ReturnType<typeof setInterval> | null = null;
+  private nexoraCatWrapTimer: ReturnType<typeof setTimeout> | null = null;
+  private nexoraCatTouchResumeTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly nexoraActiveCategory = signal<string>('all');
   readonly nexoraFilteredProducts = computed(() => {
@@ -4900,11 +6107,13 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   );
 
   readonly containerClass = computed(() =>
-    this.isNexora()
-      ? 'mx-auto w-full max-w-[1500px] px-4 sm:px-6'
-      : this.cfg().themeSettings.layout.mode === 'full_width'
-        ? 'w-full px-4 sm:px-8'
-        : 'mx-auto w-full max-w-[1360px] px-4 sm:px-6',
+    this.isAmarBazar()
+      ? 'mx-auto w-full max-w-[1440px] px-4 sm:px-6'
+      : this.isNexora()
+        ? 'mx-auto w-full max-w-[1500px] px-4 sm:px-6'
+        : this.cfg().themeSettings.layout.mode === 'full_width'
+          ? 'w-full px-4 sm:px-8'
+          : 'mx-auto w-full max-w-[1360px] px-4 sm:px-6',
   );
 
   readonly currency = computed(() => this.tenant()?.currencySymbol || '৳');
@@ -5300,13 +6509,32 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
       this.boundResizeHandler = () => this.windowWidth.set(window.innerWidth);
       window.addEventListener('resize', this.boundResizeHandler);
 
+      this.headerScrolled.set(window.scrollY > 44);
+      this.boundScrollHandler = () => {
+        const scrolled = window.scrollY > 44;
+        if (this.headerScrolled() !== scrolled) {
+          this.headerScrolled.set(scrolled);
+        }
+      };
+      window.addEventListener('scroll', this.boundScrollHandler, { passive: true });
+
       this.nexoraAutoTimer = setInterval(() => {
+        if (this.isAmarBazar()) {
+          this.amarBazarHeroIndex.update((i) => (i + 1) % this.amarBazarHeroSlides.length);
+        }
         if (!this.isNexora()) return;
         this.nexoraHeroIndex.update((i) => (i + 1) % this.nexoraHeroSlides.length);
-        if (!this.nexoraCatPaused() && this.displayCategories().length > 7) {
-          this.nexoraCatOffset.update((o) => (o + 1) % this.displayCategories().length);
-        }
       }, 4200);
+
+      this.nexoraCatAutoTimer = setInterval(() => {
+        if (!this.isNexora() || this.nexoraCatPaused()) return;
+        const len = this.displayCategories().length;
+        if (this.isMobileView()) {
+          if (len > 3) this.nexoraNextCat();
+        } else if (len > 7) {
+          this.nexoraCatOffset.update((o) => (o + 1) % len);
+        }
+      }, 3000);
     }
 
     if (this.previewMode()) {
@@ -5344,11 +6572,26 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
       clearInterval(this.nexoraAutoTimer);
       this.nexoraAutoTimer = null;
     }
+    if (this.nexoraCatAutoTimer) {
+      clearInterval(this.nexoraCatAutoTimer);
+      this.nexoraCatAutoTimer = null;
+    }
+    if (this.nexoraCatWrapTimer) {
+      clearTimeout(this.nexoraCatWrapTimer);
+      this.nexoraCatWrapTimer = null;
+    }
+    if (this.nexoraCatTouchResumeTimer) {
+      clearTimeout(this.nexoraCatTouchResumeTimer);
+      this.nexoraCatTouchResumeTimer = null;
+    }
     if (this.boundMessageHandler && isPlatformBrowser(this.platformId)) {
       window.removeEventListener('message', this.boundMessageHandler);
     }
     if (this.boundResizeHandler && isPlatformBrowser(this.platformId)) {
       window.removeEventListener('resize', this.boundResizeHandler);
+    }
+    if (this.boundScrollHandler && isPlatformBrowser(this.platformId)) {
+      window.removeEventListener('scroll', this.boundScrollHandler);
     }
   }
 
@@ -5560,6 +6803,7 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   openHome(): void {
     this.catDropdownOpen.set(false);
     this.accountDropdownOpen.set(false);
+    this.amarBazarMoreOpen.set(false);
     this.activePage.set('home');
     this.scrollTop();
   }
@@ -5607,6 +6851,9 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     this.customerAuth.trackRecentlyViewed(product.id);
     this.activeProduct.set(product);
     this.pdpSelectedThumbIdx.set(0);
+    this.pdpZoomActive.set(false);
+    this.pdpZoomOrigin.set('50% 50%');
+    this.pdpLightboxOpen.set(false);
     this.pdpSelectedVariant.set(product.variants?.[0] ?? null);
     this.pdpQty.set(1);
     this.pdpTab.set('desc');
@@ -5769,15 +7016,87 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
     }
   }
 
+  onNexoraCatTouchStart(): void {
+    if (this.nexoraCatTouchResumeTimer) {
+      clearTimeout(this.nexoraCatTouchResumeTimer);
+      this.nexoraCatTouchResumeTimer = null;
+    }
+    this.nexoraCatPaused.set(true);
+  }
+
+  onNexoraCatTouchEnd(): void {
+    if (this.nexoraCatTouchResumeTimer) {
+      clearTimeout(this.nexoraCatTouchResumeTimer);
+    }
+    this.nexoraCatTouchResumeTimer = setTimeout(() => {
+      this.nexoraCatPaused.set(false);
+    }, 1800);
+  }
+
   nexoraPrevCat(): void {
     const len = this.displayCategories().length;
     if (len <= 1) return;
+    if (this.isMobileView()) {
+      if (len <= 3) return;
+      if (this.nexoraCatWrapTimer) {
+        clearTimeout(this.nexoraCatWrapTimer);
+        this.nexoraCatWrapTimer = null;
+      }
+      const cur = this.nexoraCatMobileIndex();
+      if (cur <= 0) {
+        this.nexoraCatTransition.set(false);
+        this.nexoraCatMobileIndex.set(len);
+        if (isPlatformBrowser(this.platformId)) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              this.nexoraCatTransition.set(true);
+              this.nexoraCatMobileIndex.set(len - 1);
+            });
+          });
+        }
+      } else {
+        this.nexoraCatTransition.set(true);
+        this.nexoraCatMobileIndex.set(cur - 1);
+      }
+      return;
+    }
     this.nexoraCatOffset.update((o) => (o - 1 + len) % len);
   }
 
   nexoraNextCat(): void {
     const len = this.displayCategories().length;
     if (len <= 1) return;
+    if (this.isMobileView()) {
+      if (len <= 3) return;
+      if (this.nexoraCatWrapTimer) {
+        clearTimeout(this.nexoraCatWrapTimer);
+        this.nexoraCatWrapTimer = null;
+      }
+      const cur = this.nexoraCatMobileIndex();
+      if (cur >= len) {
+        this.nexoraCatTransition.set(false);
+        this.nexoraCatMobileIndex.set(0);
+        if (isPlatformBrowser(this.platformId)) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              this.nexoraCatTransition.set(true);
+              this.nexoraCatMobileIndex.set(1);
+            });
+          });
+        }
+        return;
+      }
+      this.nexoraCatTransition.set(true);
+      const next = cur + 1;
+      this.nexoraCatMobileIndex.set(next);
+      if (next >= len && isPlatformBrowser(this.platformId)) {
+        this.nexoraCatWrapTimer = setTimeout(() => {
+          this.nexoraCatTransition.set(false);
+          this.nexoraCatMobileIndex.set(0);
+        }, 520);
+      }
+      return;
+    }
     this.nexoraCatOffset.update((o) => (o + 1) % len);
   }
 
@@ -5864,13 +7183,50 @@ export class SentrixCommerceStorefront implements OnInit, OnDestroy {
   }
 
   pdpGalleryImages(product: StoreProduct): string[] {
-    const base = product.desktopImage || '/src/assets/images/product_watch_chronograph_1795042506793.jpg';
-    return [base];
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const add = (url?: string) => {
+      const clean = (url || '').trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+      }
+    };
+    add(product.desktopImage);
+    for (const img of product.galleryImages ?? []) {
+      add(img);
+    }
+    if (out.length === 0) {
+      out.push('/src/assets/images/product_watch_chronograph_1795042506793.jpg');
+    }
+    return out;
   }
 
   pdpMainImage(product: StoreProduct): string {
     const imgs = this.pdpGalleryImages(product);
     return imgs[this.pdpSelectedThumbIdx()] ?? imgs[0] ?? '';
+  }
+
+  onPdpImageMouseMove(ev: MouseEvent): void {
+    if (this.isMobileView()) return;
+    const target = ev.currentTarget as HTMLElement | null;
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((ev.clientY - rect.top) / rect.height) * 100));
+    this.pdpZoomOrigin.set(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+    if (!this.pdpZoomActive()) {
+      this.pdpZoomActive.set(true);
+    }
+  }
+
+  stepPdpLightbox(delta: number): void {
+    const prod = this.activeProduct();
+    if (!prod) return;
+    const len = this.pdpGalleryImages(prod).length;
+    if (len <= 1) return;
+    this.pdpSelectedThumbIdx.update((idx) => (idx + delta + len) % len);
   }
 
   openNotifDrawer(): void {

@@ -39,11 +39,16 @@ import {
 import { applyClientSeo } from '../../core/utils/seo.util';
 import { buildPublicTrackingPayload, trackingDocIdForOrderNumber } from '../../core/utils/tracking.util';
 import {
+  AMARBAZAR_DEMO_CATEGORIES,
+  AMARBAZAR_DEMO_PRODUCTS,
+} from '../../core/models/amarbazar-demo-data';
+import {
   NEXORA_DEMO_CATEGORIES,
   NEXORA_DEMO_PRODUCTS,
 } from '../../core/models/nexora-demo-data';
 import {
   ThemeBuilderConfig,
+  createAmarBazarPresetConfig,
   createNexoraMartPresetConfig,
   mergeBuilderConfig,
 } from '../../core/models/theme-builder.models';
@@ -1904,16 +1909,24 @@ export class StorefrontPage {
   readonly initialProductId = computed(() => this.queryParams()?.get('product')?.trim() || '');
 
   readonly resolvedStorefrontCategories = computed(() => {
-    const isNx = this.queryParams()?.get('template') === 'nexora-mart' || this.resolvedBuilderConfig().templateId === 'nexora-mart';
-    if (isNx && (this.queryParams()?.get('template') === 'nexora-mart' || this.categories().length < 4)) {
+    const qpTpl = this.queryParams()?.get('template');
+    const tplId = qpTpl || this.resolvedBuilderConfig().templateId;
+    if (tplId === 'amar-bazar' && (qpTpl === 'amar-bazar' || this.categories().length < 4)) {
+      return AMARBAZAR_DEMO_CATEGORIES;
+    }
+    if (tplId === 'nexora-mart' && (qpTpl === 'nexora-mart' || this.categories().length < 4)) {
       return NEXORA_DEMO_CATEGORIES;
     }
     return this.categories();
   });
 
   readonly resolvedStorefrontProducts = computed(() => {
-    const isNx = this.queryParams()?.get('template') === 'nexora-mart' || this.resolvedBuilderConfig().templateId === 'nexora-mart';
-    if (isNx && (this.queryParams()?.get('template') === 'nexora-mart' || this.products().length < 5)) {
+    const qpTpl = this.queryParams()?.get('template');
+    const tplId = qpTpl || this.resolvedBuilderConfig().templateId;
+    if (tplId === 'amar-bazar' && (qpTpl === 'amar-bazar' || this.products().length < 5)) {
+      return AMARBAZAR_DEMO_PRODUCTS;
+    }
+    if (tplId === 'nexora-mart' && (qpTpl === 'nexora-mart' || this.products().length < 5)) {
       return NEXORA_DEMO_PRODUCTS;
     }
     return this.products();
@@ -1923,6 +1936,13 @@ export class StorefrontPage {
     const t = this.tenant();
     const cfg = this.themeCfg();
     const qpTemplate = this.queryParams()?.get('template');
+    if (qpTemplate === 'amar-bazar') {
+      return createAmarBazarPresetConfig({
+        storeName: 'Amar Bazar',
+        hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
+        checkoutLanguage: cfg.checkoutLanguage,
+      });
+    }
     if (qpTemplate === 'nexora-mart') {
       return createNexoraMartPresetConfig({
         storeName: 'Nexora Mart',
@@ -2166,7 +2186,7 @@ export class StorefrontPage {
 
     effect(() => {
       const slug = this.storeSlug();
-      if (this.fb.authReady() && slug) {
+      if (this.isBrowser && this.fb.authReady() && slug) {
         void this.loadStore(slug);
       }
     });

@@ -4,18 +4,55 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   selector: 'app-sentrix-brand-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isNexoraWordmark()) {
+    @if (isAmarBazarWordmark() && !logoUrl()) {
       <span
         class="inline-flex items-center font-extrabold uppercase tracking-[-0.04em] leading-none select-none"
         [style.font-size.px]="Math.max(18, Math.round(logoHeight() * 0.56))"
       >
-        <span class="text-[#F26513]">{{ primaryWord() }}</span>
+        <span class="text-[#F48721]">{{ primaryWord() }}</span>
         @if (secondaryWord()) {
-          <span class="ml-1" [class]="forceWhite() || darkSurface() ? 'text-white' : 'text-[#141414]'">
+          <span class="ml-1" [class]="forceWhite() || darkSurface() ? 'text-white' : 'text-[#041F1E]'">
             {{ secondaryWord() }}
           </span>
         }
       </span>
+    } @else if (isNexoraWordmark() && !logoUrl()) {
+      @if (!darkSurface() && !forceWhite()) {
+        <img
+          src="/assets/aistudio/Nexora_Mart_Logo_with_Shopping_Cart_d5e1a373.png"
+          [alt]="brandName()"
+          [style.height.px]="nexoraLogoHeight()"
+          class="w-auto max-w-[170px] sm:max-w-[225px] object-contain mix-blend-multiply select-none"
+        />
+      } @else {
+        <span class="inline-flex flex-col items-start select-none leading-none">
+          <svg
+            viewBox="0 0 180 28"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            [style.height.px]="Math.max(11, Math.round(logoHeight() * 0.34))"
+            class="w-auto mb-0.5"
+            aria-hidden="true"
+          >
+            <path d="M6 25C36 18 58 17 78 17" [attr.stroke]="forceWhite() ? '#ffffff' : '#FF6900'" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M112 17C134 17 154 19 174 25" [attr.stroke]="forceWhite() ? '#ffffff' : '#FF6900'" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M84 4H90L93.5 18H109L112 8.5H91.5" [attr.stroke]="forceWhite() ? '#ffffff' : '#FF6900'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="77" y1="10" x2="87" y2="10" [attr.stroke]="forceWhite() ? '#ffffff' : '#FF6900'" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="79" y1="14.5" x2="88" y2="14.5" [attr.stroke]="forceWhite() ? '#ffffff' : '#FF6900'" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="95" cy="22" r="2.2" [attr.fill]="forceWhite() ? '#ffffff' : '#FF6900'" />
+            <circle cx="107" cy="22" r="2.2" [attr.fill]="forceWhite() ? '#ffffff' : '#FF6900'" />
+          </svg>
+          <span
+            class="inline-flex items-center font-extrabold uppercase tracking-[-0.03em] leading-none"
+            [style.font-size.px]="Math.max(17, Math.round(logoHeight() * 0.56))"
+          >
+            <span [class]="forceWhite() ? 'text-white' : 'text-[#FF6900]'">{{ primaryWord() }}</span>
+            @if (secondaryWord()) {
+              <span class="ml-1 text-white">{{ secondaryWord() }}</span>
+            }
+          </span>
+        </span>
+      }
     } @else {
     <span class="inline-flex items-center gap-2.5 select-none">
       @if (brandDisplay() !== 'name') {
@@ -133,6 +170,11 @@ export class SentrixBrandLogo {
   readonly isNexoraWordmark = computed(() =>
     (this.brandName() || '').toUpperCase().includes('NEXORA'),
   );
+  readonly isAmarBazarWordmark = computed(() =>
+    (this.brandName() || '').toUpperCase().includes('AMAR'),
+  );
+
+  readonly nexoraLogoHeight = computed(() => Math.max(38, Math.round(this.logoHeight() * 1.24)));
 
   readonly iconBoxSize = computed(() => Math.max(28, Math.min(54, this.logoHeight())));
 

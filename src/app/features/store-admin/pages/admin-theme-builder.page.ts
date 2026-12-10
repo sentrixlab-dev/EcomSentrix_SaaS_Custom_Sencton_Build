@@ -21,6 +21,7 @@ import {
   TEMPLATE_CATALOG_CARDS,
   TemplateCatalogCard,
   ThemeBuilderConfig,
+  createAmarBazarPresetConfig,
   createNexoraMartPresetConfig,
   mergeBuilderConfig,
 } from '../../../core/models/theme-builder.models';
@@ -192,8 +193,12 @@ type CardPreviewView = 'home' | 'category' | 'product';
             >
               <!-- Clean Framed Storefront Website Mockup Area (Borbila Style) -->
               <div
+                role="button"
+                tabindex="0"
                 (click)="onTemplateCardClick(tpl)"
-                class="relative aspect-[16/11] w-full overflow-hidden p-3 sm:p-3.5 flex items-center justify-center cursor-pointer select-none"
+                (keydown.enter)="onTemplateCardClick(tpl)"
+                (keydown.space)="$event.preventDefault(); onTemplateCardClick(tpl)"
+                class="relative aspect-[16/11] w-full overflow-hidden p-3 sm:p-3.5 flex items-center justify-center cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F37700]"
                 [style.background]="'linear-gradient(135deg, ' + tpl.primaryPreviewColor + '22 0%, ' + tpl.surfacePreviewColor + ' 50%, ' + tpl.primaryPreviewColor + '30 100%)'"
               >
                 <!-- Framed Mini Storefront Page -->
@@ -392,12 +397,20 @@ type CardPreviewView = 'home' | 'category' | 'product';
       <!-- ==================== COMING SOON POPUP MODAL ==================== -->
       @if (comingSoonModalTpl(); as soonTpl) {
         <div
-          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
-          (click)="comingSoonModalTpl.set(null)"
+          role="dialog"
+          aria-modal="true"
+          tabindex="-1"
+          (keydown.escape)="comingSoonModalTpl.set(null)"
+          class="fixed inset-0 z-50 flex items-center justify-center p-4"
         >
+          <button
+            type="button"
+            aria-label="Close modal"
+            (click)="comingSoonModalTpl.set(null)"
+            class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+          ></button>
           <div
-            class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 shadow-2xl space-y-4"
-            (click)="$event.stopPropagation()"
+            class="relative z-10 w-full max-w-md overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11141C] p-5 shadow-2xl space-y-4"
           >
             <div class="relative overflow-hidden rounded-lg border border-slate-100 dark:border-white/10">
               <img
@@ -601,7 +614,15 @@ export class AdminThemeBuilderPage implements AfterViewInit, OnDestroy {
   }
 
   customizeTemplate(tpl: TemplateCatalogCard): void {
-    if (tpl.id === 'nexora-mart' && this.builderDraft().templateId !== 'nexora-mart') {
+    if (tpl.id === 'amar-bazar' && this.builderDraft().templateId !== 'amar-bazar') {
+      const t = this.saas.activeTenant();
+      const preset = createAmarBazarPresetConfig({
+        storeName: t?.name || 'Amar Bazar',
+        hotline: t?.chatWidgetConfig?.whatsappNumber || '01700-000000',
+        checkoutLanguage: this.builderDraft().themeSettings.storeSettings.defaultLanguage,
+      });
+      this.onDraftConfigChange(preset);
+    } else if (tpl.id === 'nexora-mart' && this.builderDraft().templateId !== 'nexora-mart') {
       const t = this.saas.activeTenant();
       const preset = createNexoraMartPresetConfig({
         storeName: t?.name || 'Nexora Mart',

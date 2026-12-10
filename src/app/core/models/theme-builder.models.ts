@@ -487,6 +487,17 @@ export const THEME_COLOR_PRESETS: ThemeColorPreset[] = [
     footerTintLight: '#000000',
     footerTintDark: '#000000',
   },
+  {
+    id: 'amar_bazar_amber',
+    label: 'Amar Bazar Organic Amber',
+    primary: '#F48721',
+    secondary: '#041F1E',
+    accent: '#F48721',
+    background: '#FBF9F5',
+    foreground: '#111827',
+    footerTintLight: '#FFFFFF',
+    footerTintDark: '#041F1E',
+  },
 ];
 
 export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
@@ -548,6 +559,37 @@ export const TEMPLATE_CATALOG_CARDS: TemplateCatalogCard[] = [
       'সার্কুলার ক্যাটাগরি ক্যারোসেল',
       'অরেঞ্জ হেডার বার + ক্যাটাগরি ফিল্টার পিল + ৫-কলাম প্রোডাক্ট গ্রিড',
       'ডুয়াল অ্যাকশন বাটন (Add to Cart + Buy) ও ফ্লোটিং কার্ট',
+    ],
+  },
+  {
+    id: 'amar-bazar',
+    name: 'Amar Bazar',
+    nameBn: 'আমার বাজার',
+    categoryLabel: 'Organic Grocery & Food',
+    categoryLabelBn: 'অর্গানিক গ্রোসারি ও ফুড',
+    categoryIcon: 'eco',
+    heroHeadline: 'Pure Organic Grocery & Honey',
+    tags: ['Grocery', 'Warm Cream', '5-Col Grid'],
+    description: 'Warm organic grocery storefront with category nav strip, 3-slide banner, featured category cards & clean footer.',
+    descriptionBn: 'ক্যাটাগরি নেভ বার, ৩-স্লাইড হিরো, ফিচার্ড ক্যাটাগরি কার্ড ও ক্লিন ফুটারসহ অর্গানিক গ্রোসারি স্টোরফ্রন্ট।',
+    status: 'NEW',
+    primaryPreviewColor: '#F48721',
+    secondaryPreviewColor: '#041F1E',
+    surfacePreviewColor: '#FBF9F5',
+    thumbnailImage: 'https://amarbazar.borbila.net/wp-content/uploads/2026/09/7000.jpg',
+    available: true,
+    includedInPackages: ['starter', 'growth', 'enterprise', 'pkg_starter', 'pkg_growth', 'pkg_enterprise'],
+    highlights: [
+      'Clean White Header + Horizontal Category Nav Strip',
+      'Full-Width 3-Slide Organic Grocery Hero Carousel',
+      'Featured Categories Grid & 5-Column Product Cards',
+      'Clean White Footer with Amber Accent Bar & SSLCommerz Badges',
+    ],
+    highlightsBn: [
+      'ক্লিন হোয়াইট হেডার ও অনুভূমিক ক্যাটাগরি নেভ স্ট্রিপ',
+      'ফুল-উইডথ ৩-স্লাইড অর্গানিক গ্রোসারি হিরো ক্যারোসেল',
+      'ফিচার্ড ক্যাটাগরি গ্রিড ও ৫-কলাম প্রোডাক্ট কার্ড',
+      'অ্যাম্বার অ্যাকসেন্ট বার ও SSLCommerz ব্যাজসহ ক্লিন হোয়াইট ফুটার',
     ],
   },
   {
@@ -1636,6 +1678,122 @@ export function createNexoraMartPresetConfig(
         secondary: '#191A1A',
         accent: '#F26513',
         background: '#FAFAFA',
+        foreground: '#111827',
+      },
+      storeSettings: {
+        ...base.themeSettings.storeSettings,
+        defaultThemeMode: 'light',
+        showBuyNowButton: true,
+        showFloatingCart: true,
+        defaultLanguage: fallbackOpts?.checkoutLanguage || 'EN',
+      },
+    },
+  };
+}
+
+export function createAmarBazarPresetConfig(
+  fallbackOpts?: { storeName?: string; hotline?: string; accentColor?: string; checkoutLanguage?: 'EN' | 'BN' },
+): ThemeBuilderConfig {
+  const base = createDefaultSentrixBuilderConfig({
+    storeName: fallbackOpts?.storeName || 'Amar Bazar',
+    hotline: fallbackOpts?.hotline || '01700-000000',
+    accentColor: '#F48721',
+    checkoutLanguage: fallbackOpts?.checkoutLanguage || 'EN',
+  });
+
+  return {
+    ...base,
+    templateId: 'amar-bazar',
+    templateName: 'Amar Bazar',
+    sectionOrder: ['hero', 'shopByCategory', 'featuredProducts', 'newArrivals', 'trustBadges'],
+    sections: {
+      ...base.sections,
+      announcementBar: {
+        ...base.sections.announcementBar,
+        visible: false,
+      },
+      header: {
+        ...base.sections.header,
+        visible: true,
+        navBarColor: '#FFFFFF',
+        brandDisplay: 'name',
+        brandNameOverride: 'AMAR BAZAR',
+        showCategoriesDropdown: false,
+        showHotline: false,
+        hotlineNumber: '01700-000000',
+        navLinks: [
+          { label: 'Home', target: { type: 'page', value: 'home' } },
+          { label: 'Shop', target: { type: 'page', value: 'catalog' } },
+          { label: 'Categories', target: { type: 'page', value: 'categories' } },
+          { label: 'Support', target: { type: 'page', value: 'support' } },
+          { label: 'Track Order', target: { type: 'page', value: 'track-order' } },
+        ],
+      },
+      hero: {
+        ...base.sections.hero,
+        visible: true,
+        content: {
+          ...base.sections.hero.content,
+          bgImage: 'https://amarbazar.borbila.net/wp-content/uploads/2026/09/7000.jpg',
+          title: 'Pure Organic Grocery',
+          subtitle: 'Safe, natural and reliable food delivered straight to your home.',
+          buttonText: 'Shop Now',
+          showBadge: false,
+          showSideBanners: false,
+        },
+      },
+      categories: { ...base.sections.categories, visible: false },
+      shopByCategory: { ...base.sections.shopByCategory, visible: true },
+      sale: { ...base.sections.sale, visible: false },
+      flashSale: { ...base.sections.flashSale, visible: false },
+      dealOfTheDay: { ...base.sections.dealOfTheDay, visible: false },
+      newArrivals: { ...base.sections.newArrivals, visible: true, showBanners: true },
+      promoBanner: { ...base.sections.promoBanner, visible: false },
+      sectionHeadings: {
+        ...base.sections.sectionHeadings,
+        categories: {
+          heading: 'Featured Categories',
+          subtitle: 'Explore pure organic essentials by category',
+          linkLabel: '',
+        },
+        featured: {
+          heading: 'Organic Essentials',
+          subtitle: 'Handpicked natural & healthy foods for your family',
+          linkLabel: 'View All Products',
+        },
+      },
+      trustBadges: {
+        visible: true,
+        badges: [
+          { id: 'ab-tb-1', icon: 'eco', title: '100% ORGANIC', subtitle: 'Pure & chemical-free food' },
+          { id: 'ab-tb-2', icon: 'local_shipping', title: 'FAST DELIVERY', subtitle: 'Home delivery all over BD' },
+          { id: 'ab-tb-3', icon: 'verified_user', title: 'SECURE PAYMENT', subtitle: 'COD, bKash, Nagad & Cards' },
+          { id: 'ab-tb-4', icon: 'support_agent', title: 'SUPPORT 24/7', subtitle: 'Dedicated customer care' },
+        ],
+      },
+      footer: {
+        ...base.sections.footer,
+        visible: true,
+        tagline: 'Amar Bazar is dedicated to providing safe, pure and reliable organic food to every home.',
+        businessHours: '9:00 AM – 11:00 PM',
+        contactPhone: '01700-000000',
+        contactEmail: 'support@example.com',
+        copyrightText: '© 2026 Amar Bazar. All rights reserved.',
+        designerCredit: 'Powered by Sentrix Commerce',
+        bgColor: '#FFFFFF',
+        darkBgColor: '#041F1E',
+        textColor: '#374151',
+        headingColor: '#111827',
+      },
+    },
+    themeSettings: {
+      ...base.themeSettings,
+      colours: {
+        preset: 'amar_bazar_amber',
+        primary: '#F48721',
+        secondary: '#041F1E',
+        accent: '#F48721',
+        background: '#FBF9F5',
         foreground: '#111827',
       },
       storeSettings: {

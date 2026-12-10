@@ -8,14 +8,16 @@ import { StoreProduct } from '../../../core/models/saas.models';
   imports: [MatIconModule, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (variant() === 'nexora' && layout() === 'grid') {
-      <!-- Nexora Mart Tri-Tone Product Card -->
-      <article
-        class="group relative flex flex-col rounded-[8px] border border-slate-200 bg-white p-3 transition-all duration-200 hover:shadow-md"
-      >
+    @if (variant() === 'amar-bazar' && layout() === 'grid') {
+      <!-- Amar Bazar Clean Card: Green/Orange Badge + Hover-Orange Add to Cart -->
+      <article class="group relative flex flex-col rounded-[7px] border border-slate-200/80 bg-white p-2.5 sm:p-3 transition-all duration-200 hover:shadow-md">
         @if (discountPercent() > 0) {
-          <span class="absolute top-2.5 right-2.5 z-10 rounded bg-[#CC0000] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+          <span class="absolute top-2.5 left-2.5 z-10 rounded bg-[#059669] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
             {{ discountPercent() }}% OFF
+          </span>
+        } @else {
+          <span class="absolute top-2.5 left-2.5 z-10 rounded bg-[#059669] px-2 py-0.5 text-[10px] font-bold text-white">
+            Organic
           </span>
         }
         <button
@@ -34,21 +36,21 @@ import { StoreProduct } from '../../../core/models/saas.models';
               referrerpolicy="no-referrer"
             />
           } @else {
-            <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-300">inventory_2</mat-icon>
+            <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-300">eco</mat-icon>
           }
         </button>
 
-        <div class="mt-2.5 flex flex-1 flex-col">
+        <div class="mt-2 flex flex-1 flex-col">
           <button
             type="button"
             (click)="viewProduct.emit(product())"
-            class="text-left text-[13px] font-semibold leading-snug text-[#111827] hover:text-[#FF6900] line-clamp-2 transition-colors"
+            class="text-left text-[12.5px] sm:text-[13px] font-semibold leading-snug text-[#111827] hover:text-[#F48721] line-clamp-2 min-h-[2.45em] transition-colors"
           >
             {{ product().name }}
           </button>
 
           <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
-            <span class="text-[14px] font-bold text-[#FF6900]">
+            <span class="text-[14px] font-extrabold text-[#F48721]">
               {{ effectivePrice() | number:'1.0-0' }}{{ currency() }}
             </span>
             @if (hasStrikePrice()) {
@@ -58,21 +60,91 @@ import { StoreProduct } from '../../../core/models/saas.models';
             }
           </div>
 
-          <div class="mt-auto pt-3 grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            (click)="addToCart.emit(product())"
+            class="mt-auto pt-2.5 w-full"
+          >
+            <span class="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[5px] border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[#111827] transition-colors hover:border-[#F48721] hover:bg-[#F48721] hover:text-white group-hover:border-[#F48721]/60">
+              <mat-icon class="!text-[14px] !w-3.5 !h-3.5">shopping_cart</mat-icon>
+              <span>{{ isBn() ? 'কার্টে যোগ করুন' : 'Add to Cart' }}</span>
+            </span>
+          </button>
+        </div>
+      </article>
+    } @else if (variant() === 'nexora' && layout() === 'grid') {
+      <!-- Nexora Mart Tri-Tone Product Card -->
+      <article
+        class="group relative flex flex-col rounded-[8px] border border-slate-200/90 bg-white p-2.5 sm:p-3 transition-all duration-200 hover:shadow-md"
+        [style.--card-primary]="primaryColor() || '#FF6900'"
+      >
+        @if (discountPercent() > 0) {
+          <span class="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 rounded bg-[#CC0000] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+            {{ discountPercent() }}% OFF
+          </span>
+        }
+        <button
+          type="button"
+          (click)="viewProduct.emit(product())"
+          class="relative aspect-square w-full overflow-hidden rounded-[6px] bg-white flex items-center justify-center p-1.5 sm:p-2"
+        >
+          @if (product().desktopImage && !imgBroken()) {
+            <img
+              [src]="product().desktopImage"
+              [alt]="product().name"
+              loading="lazy"
+              decoding="async"
+              (error)="imgBroken.set(true)"
+              class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+              referrerpolicy="no-referrer"
+            />
+          } @else {
+            <mat-icon class="!text-[34px] !w-9 !h-9 text-slate-300">inventory_2</mat-icon>
+          }
+        </button>
+
+        <div class="mt-2 sm:mt-2.5 flex flex-1 flex-col">
+          <button
+            type="button"
+            (click)="viewProduct.emit(product())"
+            class="text-left text-[12.5px] sm:text-[13px] font-semibold leading-snug text-[#111827] hover:text-[var(--card-primary)] line-clamp-2 min-h-[2.45em] transition-colors"
+          >
+            {{ product().name }}
+          </button>
+
+          <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+            <span class="text-[14.5px] sm:text-[15px] font-extrabold text-[var(--card-primary)]">
+              {{ effectivePrice() | number:'1.0-0' }}{{ currency() }}
+            </span>
+            @if (hasStrikePrice()) {
+              <span class="text-[11px] text-slate-400 line-through">
+                {{ product().regularPrice | number:'1.0-0' }}{{ currency() }}
+              </span>
+            }
+          </div>
+
+          <div
+            [class]="
+              mobileView()
+                ? 'mt-auto pt-2.5 grid grid-cols-1 gap-1.5'
+                : 'mt-auto pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5'
+            "
+          >
             <button
               type="button"
               (click)="addToCart.emit(product())"
-              class="inline-flex h-8 items-center justify-center gap-1 rounded-[4px] border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[#111827] hover:bg-slate-50 transition-colors"
+              class="inline-flex h-8 items-center justify-center gap-1.5 rounded-[4px] border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[#111827] hover:bg-[var(--card-primary)] hover:border-[var(--card-primary)] hover:text-white active:bg-[var(--card-primary)] active:border-[var(--card-primary)] active:text-white transition-colors"
             >
-              <mat-icon class="!text-[13px] !w-3.5 !h-3.5">shopping_cart</mat-icon>
-              <span class="truncate">{{ isBn() ? 'কার্ট' : 'Add to Cart' }}</span>
+              <mat-icon class="!text-[14px] !w-3.5 !h-3.5 shrink-0">shopping_cart</mat-icon>
+              <span class="truncate">{{ isBn() ? 'কার্টে যোগ' : 'Add to Cart' }}</span>
             </button>
             <button
               type="button"
               (click)="buyNow.emit(product())"
-              class="inline-flex h-8 items-center justify-center rounded-[4px] bg-[#FF6900] hover:bg-[#E65000] px-2 text-[11px] font-bold text-white transition-colors"
+              class="inline-flex h-8 items-center justify-center gap-1 rounded-[4px] bg-[var(--card-primary)] hover:brightness-95 px-2 text-[11.5px] font-bold text-white transition-all"
             >
-              {{ isBn() ? 'কিনুন' : 'Buy' }}
+              <mat-icon [class]="mobileView() ? '!text-[14px] !w-3.5 !h-3.5 shrink-0' : 'sm:hidden !text-[14px] !w-3.5 !h-3.5 shrink-0'">payments</mat-icon>
+              <span class="whitespace-nowrap">{{ isBn() ? 'কিনুন' : 'Buy' }}</span>
             </button>
           </div>
         </div>
@@ -378,7 +450,8 @@ export class SentrixProductCard {
   readonly isBn = input<boolean>(false);
   readonly showBuyNow = input<boolean>(true);
   readonly showArrowOnBuy = input<boolean>(false);
-  readonly variant = input<'standard' | 'flash' | 'nexora'>('standard');
+  readonly mobileView = input<boolean>(false);
+  readonly variant = input<'standard' | 'flash' | 'nexora' | 'amar-bazar'>('standard');
   readonly layout = input<'grid' | 'list'>('grid');
   readonly ratingAvg = input<number>(4.8);
   readonly ratingCount = input<number>(3);

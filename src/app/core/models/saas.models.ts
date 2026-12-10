@@ -527,6 +527,7 @@ export interface StoreProduct {
   openingStock?: number;
   lowStockThreshold?: number;
   desktopImage?: string;
+  galleryImages?: string[];
   description?: string;
   tags?: string[];
   variants?: ProductVariant[];
