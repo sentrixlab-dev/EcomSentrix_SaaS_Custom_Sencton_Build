@@ -1,5 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, PLATFORM_ID, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -234,84 +234,6 @@ const COURIER_DEFAULT_URLS: Record<CourierKey, { PRODUCTION: string; SANDBOX: st
             </div>
           </div>
         </div>
-
-        <!-- LIVE AUTO-STATUS WEBHOOKS & SANDBOX MODE BAR -->
-        @if (courierOverview(); as cov) {
-          <div class="border-t border-slate-100 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] px-5 py-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <mat-icon class="!text-[16px] !w-4 !h-4 text-emerald-600">webhook</mat-icon>
-                  <span>{{ i18n.bi('Auto-Status Webhooks & Courier Mode', 'অটো-স্ট্যাটাস ওয়েবহুক ও কুরিয়ার মোড') }}</span>
-                </p>
-                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400">
-                  {{ i18n.bi('Paste your store webhook URL + secret header (X-Courier-Webhook-Secret) in Steadfast, Pathao, or RedX to auto-mark Delivered/Return orders.', 'Steadfast, Pathao বা RedX ড্যাশবোর্ডে ওয়েবহুক URL ও সিক্রেট হেডার বসালে ডেলিভারি/রিটার্ন স্ট্যাটাস অটো আপডেট হবে।') }}
-                </p>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="toggleCourierSandboxMode()"
-                  class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition-colors"
-                  [class]="
-                    cov.config.sandboxMode
-                      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300'
-                      : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300'
-                  "
-                >
-                  <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ cov.config.sandboxMode ? 'science' : 'bolt' }}</mat-icon>
-                  <span>{{ cov.config.sandboxMode ? i18n.bi('Test / Sandbox Mode: ON', 'টেস্ট / স্যান্ডবক্স মোড: চালু') : i18n.bi('Live Carrier API: ON', 'লাইভ কুরিয়ার এপিআই: চালু') }}</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="grid gap-2 sm:grid-cols-3 text-[11px]">
-              <div class="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] p-2.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="font-bold text-slate-800 dark:text-neutral-200">Steadfast Webhook</p>
-                  <p class="font-mono text-[10px] text-slate-500 truncate">{{ cov.webhookUrls.steadfast }}</p>
-                </div>
-                <button type="button" (click)="copyUrl(cov.webhookUrls.steadfast, 'Steadfast Webhook URL')" class="shrink-0 rounded-lg border border-slate-200 dark:border-white/15 px-2 py-1 text-[10px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100">
-                  Copy
-                </button>
-              </div>
-              <div class="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] p-2.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="font-bold text-slate-800 dark:text-neutral-200">Pathao Webhook</p>
-                  <p class="font-mono text-[10px] text-slate-500 truncate">{{ cov.webhookUrls.pathao }}</p>
-                </div>
-                <button type="button" (click)="copyUrl(cov.webhookUrls.pathao, 'Pathao Webhook URL')" class="shrink-0 rounded-lg border border-slate-200 dark:border-white/15 px-2 py-1 text-[10px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100">
-                  Copy
-                </button>
-              </div>
-              <div class="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] p-2.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="font-bold text-slate-800 dark:text-neutral-200">RedX Webhook</p>
-                  <p class="font-mono text-[10px] text-slate-500 truncate">{{ cov.webhookUrls.redx }}</p>
-                </div>
-                <button type="button" (click)="copyUrl(cov.webhookUrls.redx, 'RedX Webhook URL')" class="shrink-0 rounded-lg border border-slate-200 dark:border-white/15 px-2 py-1 text-[10px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100">
-                  Copy
-                </button>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-3 py-2 text-[11px]">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-semibold text-slate-600 dark:text-neutral-300 whitespace-nowrap">Webhook Secret:</span>
-                <code class="font-mono text-slate-900 dark:text-white truncate">{{ cov.config.webhookSecret }}</code>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" (click)="copyUrl(cov.config.webhookSecret, 'Courier Webhook Secret')" class="rounded-lg border border-slate-200 dark:border-white/15 px-2.5 py-1 text-[10px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100">
-                  {{ i18n.bi('Copy Secret', 'সিক্রেট কপি') }}
-                </button>
-                <button type="button" [disabled]="saving()" (click)="rotateCourierWebhookSecret()" class="rounded-lg border border-slate-200 dark:border-white/15 px-2.5 py-1 text-[10px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 disabled:opacity-50">
-                  {{ i18n.bi('Rotate', 'রোটেশন') }}
-                </button>
-              </div>
-            </div>
-          </div>
-        }
       </section>
 
       <!-- ================================================================ -->
@@ -1261,16 +1183,6 @@ export class ManageShopIntegrationsTab {
   readonly activeModal = signal<IntegrationModalType>(null);
   readonly saving = signal(false);
   readonly showSecrets = signal(false);
-  readonly courierOverview = computed(() => this.tenantAdmin.courierOverview());
-
-  constructor() {
-    effect(() => {
-      const tid = this.saas.activeTenant()?.id;
-      if (tid) {
-        void this.tenantAdmin.refreshCourierOverview(tid);
-      }
-    });
-  }
 
   readonly courierForm = this.fb.nonNullable.group({
     environment: ['PRODUCTION' as 'PRODUCTION' | 'SANDBOX'],
@@ -1509,35 +1421,6 @@ export class ManageShopIntegrationsTab {
           },
         }),
       });
-      if (key === 'steadfast' || key === 'pathao' || key === 'redx') {
-        const courierPatch: Record<string, unknown> = {
-          sandboxMode: v.environment === 'SANDBOX',
-        };
-        if (key === 'steadfast') {
-          courierPatch['steadfast'] = {
-            enabled: true,
-            environment: v.environment,
-            apiKey: secretPatch.steadfastApiKey,
-            secretKey: secretPatch.steadfastSecretKey,
-          };
-        } else if (key === 'pathao') {
-          courierPatch['pathao'] = {
-            enabled: true,
-            environment: v.environment,
-            clientId: secretPatch.pathaoClientId,
-            clientSecret: secretPatch.pathaoClientSecret,
-            username: secretPatch.pathaoUsername,
-            password: secretPatch.pathaoPassword,
-          };
-        } else if (key === 'redx') {
-          courierPatch['redx'] = {
-            enabled: true,
-            environment: v.environment,
-            bearerToken: secretPatch.redxBearerToken,
-          };
-        }
-        await this.tenantAdmin.updateCourierConfig(courierPatch).catch(() => undefined);
-      }
       this.toast.show(
         this.i18n.bi(`${this.courierLabel(key)} connected`, `${this.courierLabel(key)} সংযুক্ত হয়েছে`),
         undefined,
@@ -1586,9 +1469,6 @@ export class ManageShopIntegrationsTab {
           },
         }),
       });
-      if (key === 'steadfast' || key === 'pathao' || key === 'redx') {
-        await this.tenantAdmin.updateCourierConfig({ [key]: { clearSecrets: true } }).catch(() => undefined);
-      }
       this.toast.show(
         this.i18n.bi(`${this.courierLabel(key)} disconnected`, `${this.courierLabel(key)} বিচ্ছিন্ন করা হয়েছে`),
         undefined,
@@ -1772,42 +1652,6 @@ export class ManageShopIntegrationsTab {
       this.closeModal();
     } catch (err) {
       this.toast.show(this.i18n.bi('Save failed', 'সংরক্ষণ ব্যর্থ'), err instanceof Error ? err.message : 'Please try again.', 'danger');
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
-  async toggleCourierSandboxMode(): Promise<void> {
-    const cov = this.courierOverview();
-    if (!cov || this.saving()) return;
-    this.saving.set(true);
-    try {
-      const next = !cov.config.sandboxMode;
-      await this.tenantAdmin.updateCourierConfig({ sandboxMode: next });
-      this.toast.show(
-        next ? this.i18n.bi('Courier Sandbox Mode Enabled', 'কুরিয়ার স্যান্ডবক্স মোড চালু হয়েছে') : this.i18n.bi('Live Courier Mode Enabled', 'লাইভ কুরিয়ার মোড চালু হয়েছে'),
-        undefined,
-        'success',
-      );
-    } catch (err) {
-      this.toast.show('Update failed', err instanceof Error ? err.message : 'Please try again.', 'danger');
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
-  async rotateCourierWebhookSecret(): Promise<void> {
-    if (this.saving()) return;
-    this.saving.set(true);
-    try {
-      await this.tenantAdmin.updateCourierConfig({ rotateWebhookSecret: true });
-      this.toast.show(
-        this.i18n.bi('Webhook secret rotated', 'ওয়েবহুক সিক্রেট পরিবর্তন হয়েছে'),
-        this.i18n.bi('Update the new secret in your courier dashboard.', 'আপনার কুরিয়ার ড্যাশবোর্ডে নতুন সিক্রেট আপডেট করুন।'),
-        'success',
-      );
-    } catch (err) {
-      this.toast.show('Rotation failed', err instanceof Error ? err.message : 'Please try again.', 'danger');
     } finally {
       this.saving.set(false);
     }

@@ -24,7 +24,7 @@ const FRAUD_MASTER_KEY_FILE = join(process.cwd(), '.data', '.fraud-master.key');
 let dotEnvLoaded = false;
 
 export function loadServerDotEnv(): void {
-  if (dotEnvLoaded && process.env['GEMINI_API_KEY']) return;
+  if (dotEnvLoaded) return;
   dotEnvLoaded = true;
   for (const fileName of ['.env.local', '.env']) {
     const filePath = join(process.cwd(), fileName);
@@ -44,7 +44,7 @@ export function loadServerDotEnv(): void {
         ) {
           val = val.slice(1, -1);
         }
-        if (key && !process.env[key]?.trim() && val) {
+        if (key && process.env[key] === undefined && val) {
           process.env[key] = val;
         }
       }

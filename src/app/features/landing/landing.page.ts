@@ -5,21 +5,23 @@ import { Router, RouterLink } from '@angular/router';
 import { FirebaseService } from '../../core/firebase/firebase.service';
 import { SaasStoreService } from '../../core/services/saas-store.service';
 import { ToastService } from '../../core/services/toast.service';
-import { EcomsentrixBrandLogoComponent } from '../../shared/branding/ecomsentrix-brand-logo';
 import { PwaInstallButton } from '../../shared/pwa/pwa-install-button';
 import { BtnBubbles } from '../../shared/ui/btn-bubbles';
 
 @Component({
   selector: 'app-landing-page',
-  imports: [RouterLink, MatIconModule, DecimalPipe, PwaInstallButton, BtnBubbles, EcomsentrixBrandLogoComponent],
+  imports: [RouterLink, MatIconModule, DecimalPipe, PwaInstallButton, BtnBubbles],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-screen bg-zinc-50 text-zinc-950">
       <!-- Strict 3-Zone Top Bar Contract -->
       <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 py-3 sm:px-6 lg:px-8">
-          <a routerLink="/" aria-label="eComSentrix Home" class="inline-flex items-center shrink-0 transition-opacity hover:opacity-90">
-            <app-ecomsentrix-brand-logo variant="lockup" surface="light" size="md" />
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+          <a routerLink="/" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0">
+            <span class="gradient-brand flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold text-white shadow-xs">
+              E
+            </span>
+            <span>{{ settings()?.brandName || 'Ecomsentrix' }}</span>
           </a>
 
           <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600">
@@ -349,11 +351,7 @@ import { BtnBubbles } from '../../shared/ui/btn-bubbles';
       <!-- Clean Footer -->
       <footer class="border-t border-zinc-200 bg-zinc-50 py-8">
         <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <app-ecomsentrix-brand-logo variant="lockup" surface="light" size="xs" />
-            <span aria-hidden="true">·</span>
-            <span>Multi-Tenant SaaS Platform</span>
-          </div>
+          <p>{{ settings()?.brandName || 'Ecomsentrix' }} · Multi-Tenant SaaS Platform</p>
           <div class="flex flex-wrap items-center gap-4">
             <a routerLink="/signup" class="hover:text-zinc-950">Create Store</a>
             <span aria-hidden="true">·</span>

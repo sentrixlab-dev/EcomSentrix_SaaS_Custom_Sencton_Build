@@ -48,8 +48,6 @@ export interface MerchantPaySyncConfig {
   deviceLabel: string | null;
   lastHeartbeatAt: string | null;
   autoSyncToLedger: boolean;
-  /** When enabled by Store Admin, allows 1-click sandbox SMS payment simulation during storefront testing */
-  sandboxMode?: boolean;
   updatedAt: string;
 }
 

@@ -5,14 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute } from '@angular/router';
 import { StoreProduct } from '../../../core/models/saas.models';
 import { AdminI18nService } from '../../../core/services/admin-i18n.service';
-import { SaasStoreService } from '../../../core/services/saas-store.service';
 import { ToastService } from '../../../core/services/toast.service';
-import {
-  ParsedProductImportSummary,
-  downloadSampleProductCsv,
-  parseProductImportCsv,
-} from '../../../core/utils/csv-product-import.util';
-import { uploadCompressedImageForTenant } from '../../../core/utils/image-compress.util';
 import { TenantAdminService } from '../services/tenant-admin.service';
 
 @Component({
@@ -42,7 +35,7 @@ import { TenantAdminService } from '../services/tenant-admin.service';
         </div>
 
         @if (tab() === 'PRODUCTS') {
-          <div class="flex w-full sm:w-auto flex-wrap items-center gap-2">
+          <div class="flex w-full sm:w-auto items-center gap-2">
             <input
               type="search"
               [value]="searchQuery()"
@@ -50,14 +43,6 @@ import { TenantAdminService } from '../services/tenant-admin.service';
               [placeholder]="i18n.bi('Search product or SKU...', 'পণ্য বা SKU খুঁজুন...')"
               class="flex-1 sm:w-48 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs focus:border-zinc-950 focus:outline-none"
             />
-            <button
-              type="button"
-              (click)="openCsvModal()"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 whitespace-nowrap shrink-0"
-            >
-              <mat-icon class="!text-[16px] !w-4 !h-4">upload_file</mat-icon>
-              <span>{{ i18n.bi('Import CSV', 'CSV ইমপোর্ট') }}</span>
-            </button>
             <button
               type="button"
               (click)="openNewProduct()"
@@ -73,7 +58,7 @@ import { TenantAdminService } from '../services/tenant-admin.service';
       @if (tab() === 'PRODUCTS') {
         @if (filteredProducts().length === 0) {
           <div class="rounded-xl border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-500">
-            {{ i18n.bi('No products found. Click Add Product or Import CSV to create your inventory.', 'কোনো পণ্য পাওয়া যায়নি। নতুন পণ্য যোগ করুন বা CSV ইমপোর্ট করুন।') }}
+            {{ i18n.bi('No products found. Click Add Product to create your first inventory item.', 'কোনো পণ্য পাওয়া যায়নি। নতুন পণ্য যোগ করতে বাটনে ক্লিক করুন।') }}
           </div>
         } @else {
           <div class="rounded-xl border border-zinc-200 bg-white overflow-hidden">
@@ -244,66 +229,30 @@ import { TenantAdminService } from '../services/tenant-admin.service';
                   </select>
                 </label>
               </div>
-              <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 space-y-2.5">
-                <div class="flex items-center gap-3">
-                  <img
-                    [src]="prodForm.controls.desktopImage.value || '/src/assets/images/product_panjabi_navy_1795042507249.jpg'"
-                    alt="Product preview"
-                    referrerpolicy="no-referrer"
-                    class="h-14 w-14 rounded-lg border border-zinc-200 bg-white object-cover shrink-0"
-                  />
-                  <div class="min-w-0 flex-1 space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800">
-                        <mat-icon class="!text-[15px] !w-4 !h-4" [class.animate-spin]="uploadingImage()">
-                          {{ uploadingImage() ? 'progress_activity' : 'add_a_photo' }}
-                        </mat-icon>
-                        <span>
-                          {{ uploadingImage() ? i18n.bi('Compressing...', 'কম্প্রেস হচ্ছে...') : i18n.bi('Upload Photo (Auto-Compress)', 'ছবি আপলোড (অটো-কম্প্রেস)') }}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
-                          class="hidden"
-                          [disabled]="uploadingImage()"
-                          (change)="onProductImageSelected($event)"
-                        />
-                      </label>
-                      @if (uploadStatsNote()) {
-                        <span class="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                          {{ uploadStatsNote() }}
-                        </span>
-                      }
-                    </div>
-                    <p class="text-[11px] text-zinc-500">
-                      {{ i18n.bi('Automatically resizes & optimizes JPG/PNG/WebP to WebP/JPEG up to 1200px.', 'JPG/PNG/WebP ছবি স্বয়ংক্রিয়ভাবে অপ্টিমাইজ করে আপলোড হবে।') }}
-                    </p>
-                  </div>
-                </div>
-
+              <div>
                 <label class="block font-medium text-zinc-700">
                   <span>Image Path / URL</span>
-                  <input formControlName="desktopImage" class="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono" />
+                  <input formControlName="desktopImage" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
                 </label>
-                <div class="flex flex-wrap gap-1.5">
+                <div class="mt-1.5 flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     (click)="prodForm.controls.desktopImage.setValue('/src/assets/images/product_panjabi_navy_1795042507249.jpg')"
-                    class="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] hover:bg-zinc-100"
+                    class="rounded border border-zinc-200 px-2 py-0.5 text-[11px] hover:bg-zinc-100"
                   >
                     Panjabi Photo
                   </button>
                   <button
                     type="button"
                     (click)="prodForm.controls.desktopImage.setValue('/src/assets/images/product_watch_chronograph_1795042506793.jpg')"
-                    class="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] hover:bg-zinc-100"
+                    class="rounded border border-zinc-200 px-2 py-0.5 text-[11px] hover:bg-zinc-100"
                   >
                     Watch Photo
                   </button>
                   <button
                     type="button"
                     (click)="prodForm.controls.desktopImage.setValue('/src/assets/images/product_leather_bag_1795042507765.jpg')"
-                    class="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] hover:bg-zinc-100"
+                    class="rounded border border-zinc-200 px-2 py-0.5 text-[11px] hover:bg-zinc-100"
                   >
                     Leather Bag Photo
                   </button>
@@ -315,7 +264,7 @@ import { TenantAdminService } from '../services/tenant-admin.service';
               </label>
               <button
                 type="submit"
-                [disabled]="prodForm.invalid || uploadingImage()"
+                [disabled]="prodForm.invalid"
                 class="w-full rounded-lg bg-zinc-950 py-2.5 font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
               >
                 Save Product
@@ -324,159 +273,11 @@ import { TenantAdminService } from '../services/tenant-admin.service';
           </div>
         </div>
       }
-
-      <!-- BULK CSV PRODUCT IMPORT MODAL -->
-      @if (showCsvModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button type="button" aria-label="Close CSV import modal" (click)="showCsvModal.set(false)" class="fixed inset-0 bg-black/50"></button>
-          <div role="dialog" aria-modal="true" class="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-xl space-y-4 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
-              <div>
-                <h3 class="text-sm font-bold text-zinc-950">
-                  {{ i18n.bi('Bulk CSV Product Import', 'বাল্ক CSV পণ্য ইমপোর্ট') }}
-                </h3>
-                <p class="text-[11px] text-zinc-500">
-                  {{ i18n.bi('Upload or paste a spreadsheet CSV (up to 300 rows) to create categories & products in seconds.', 'একসাথে সর্বোচ্চ ৩০০টি পণ্য ও ক্যাটাগরি আপলোড করুন।') }}
-                </p>
-              </div>
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  (click)="downloadSampleCsv()"
-                  class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 font-semibold text-zinc-800 hover:bg-zinc-100"
-                >
-                  <mat-icon class="!text-[15px] !w-4 !h-4">download</mat-icon>
-                  <span>{{ i18n.bi('Download Sample CSV', 'স্যাম্পল CSV ডাউনলোড') }}</span>
-                </button>
-                <button type="button" (click)="showCsvModal.set(false)" class="text-zinc-400 hover:text-zinc-900">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50/70 p-4 text-center hover:border-zinc-500">
-                <mat-icon class="!text-[24px] text-zinc-700">upload_file</mat-icon>
-                <span class="font-semibold text-zinc-900">{{ i18n.bi('Choose .CSV File', '.CSV ফাইল বাছুন') }}</span>
-                <span class="text-[11px] text-zinc-500">
-                  {{ csvFileName() || 'Columns: name, sku, category, regularPrice, salePrice, stockQty, desktopImage' }}
-                </span>
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  class="hidden"
-                  (change)="onCsvFileSelected($event)"
-                />
-              </label>
-
-              <label class="block font-medium text-zinc-700">
-                <span>{{ i18n.bi('Or Paste CSV Content', 'অথবা CSV টেক্সট পেস্ট করুন') }}</span>
-                <textarea
-                  rows="4"
-                  [value]="csvRawText()"
-                  (input)="onCsvTextInput($any($event.target).value)"
-                  placeholder="name,sku,category,regularPrice,salePrice,stockQty&#10;Cotton Panjabi,PNJ-01,Fashion,2200,1850,40"
-                  class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono text-[11px]"
-                ></textarea>
-              </label>
-            </div>
-
-            @if (csvSummary(); as summary) {
-              @if (summary.rows.length > 0) {
-                <div class="space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800">
-                        {{ summary.validCount }} {{ i18n.bi('Ready', 'সঠিক') }}
-                      </span>
-                      @if (summary.errorCount > 0) {
-                        <span class="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 font-semibold text-red-700">
-                          {{ summary.errorCount }} {{ i18n.bi('Skipped / Needs Fix', 'ত্রুটিযুক্ত') }}
-                        </span>
-                      }
-                    </div>
-                    <span class="text-[11px] text-zinc-500">
-                      {{ i18n.bi('Previewing parsed rows', 'পার্স করা সারিগুলোর প্রিভিউ') }} ({{ summary.rows.length }})
-                    </span>
-                  </div>
-
-                  <div class="max-h-64 overflow-auto rounded-lg border border-zinc-200">
-                    <table class="w-full text-left text-[11px]">
-                      <thead class="sticky top-0 border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                        <tr>
-                          <th class="px-3 py-2 font-medium">#</th>
-                          <th class="px-3 py-2 font-medium">Name</th>
-                          <th class="px-3 py-2 font-medium">SKU</th>
-                          <th class="px-3 py-2 font-medium">Category</th>
-                          <th class="px-3 py-2 font-medium text-right">Reg / Sale</th>
-                          <th class="px-3 py-2 font-medium text-right">Stock</th>
-                          <th class="px-3 py-2 font-medium">Validation</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-zinc-100">
-                        @for (r of summary.rows; track r.rowNumber) {
-                          <tr [class]="r.valid ? '' : 'bg-red-50/40'">
-                            <td class="px-3 py-2 font-mono text-zinc-500">{{ r.rowNumber }}</td>
-                            <td class="px-3 py-2 font-medium text-zinc-950">{{ r.name || '—' }}</td>
-                            <td class="px-3 py-2 font-mono text-zinc-600">{{ r.sku || 'AUTO' }}</td>
-                            <td class="px-3 py-2 text-zinc-700">{{ r.categoryName }}</td>
-                            <td class="px-3 py-2 text-right font-mono tabular-nums">৳{{ r.regularPrice }} / ৳{{ r.salePrice }}</td>
-                            <td class="px-3 py-2 text-right font-mono tabular-nums">{{ r.stockQty }}</td>
-                            <td class="px-3 py-2">
-                              @if (r.valid) {
-                                <span class="font-semibold text-emerald-700">Ready</span>
-                              } @else {
-                                <span class="font-medium text-red-600">{{ r.errors.join(', ') }}</span>
-                              }
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              } @else {
-                <div class="rounded-lg border border-dashed border-zinc-200 p-6 text-center text-zinc-500">
-                  {{ i18n.bi('Select a CSV file or paste rows to preview validation results.', 'ভ্যালিডেশন প্রিভিউ দেখতে CSV ফাইল বাছুন বা পেস্ট করুন।') }}
-                </div>
-              }
-            }
-
-            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-3">
-              <button
-                type="button"
-                (click)="showCsvModal.set(false)"
-                class="rounded-lg border border-zinc-200 px-4 py-2 font-medium text-zinc-700 hover:bg-zinc-50"
-              >
-                {{ i18n.bi('Cancel', 'বাতিল') }}
-              </button>
-              <button
-                type="button"
-                (click)="submitBulkCsvImport()"
-                [disabled]="csvImporting() || csvSummary().validCount === 0"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
-              >
-                <mat-icon class="!text-[16px] !w-4 !h-4" [class.animate-spin]="csvImporting()">
-                  {{ csvImporting() ? 'progress_activity' : 'publish' }}
-                </mat-icon>
-                <span>
-                  {{
-                    csvImporting()
-                      ? i18n.bi('Importing...', 'ইমপোর্ট হচ্ছে...')
-                      : i18n.bi('Import ' + csvSummary().validCount + ' Valid Products', csvSummary().validCount + 'টি পণ্য ইমপোর্ট করুন')
-                  }}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      }
     </div>
   `,
 })
 export class AdminProductsPage {
   readonly tenantAdmin = inject(TenantAdminService);
-  readonly saas = inject(SaasStoreService);
   readonly i18n = inject(AdminI18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -488,14 +289,6 @@ export class AdminProductsPage {
   readonly searchQuery = signal('');
   readonly showProductModal = signal(false);
   readonly editingId = signal<string | undefined>(undefined);
-  readonly uploadingImage = signal(false);
-  readonly uploadStatsNote = signal<string | null>(null);
-
-  readonly showCsvModal = signal(false);
-  readonly csvFileName = signal<string | null>(null);
-  readonly csvRawText = signal('');
-  readonly csvImporting = signal(false);
-  readonly csvSummary = computed<ParsedProductImportSummary>(() => parseProductImportCsv(this.csvRawText()));
 
   readonly prodForm = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required]],
@@ -524,7 +317,6 @@ export class AdminProductsPage {
 
   openNewProduct(): void {
     this.editingId.set(undefined);
-    this.uploadStatsNote.set(null);
     this.prodForm.reset({
       name: '',
       categoryId: this.tenantAdmin.categories()[0]?.id ?? '',
@@ -543,7 +335,6 @@ export class AdminProductsPage {
 
   editProduct(p: StoreProduct): void {
     this.editingId.set(p.id);
-    this.uploadStatsNote.set(null);
     this.prodForm.patchValue({
       name: p.name,
       categoryId: p.categoryId ?? '',
@@ -558,93 +349,6 @@ export class AdminProductsPage {
       status: p.status,
     });
     this.showProductModal.set(true);
-  }
-
-  async onProductImageSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement | null;
-    const file = input?.files?.[0];
-    if (input) input.value = '';
-    if (!file) return;
-    const tenantId = this.saas.activeTenant()?.id;
-    if (!tenantId) {
-      this.toast.show('Store missing', 'Select an active store before uploading photos.', 'warning');
-      return;
-    }
-
-    this.uploadingImage.set(true);
-    try {
-      const token = await this.tenantAdmin.getAuthBearer();
-      const uploaded = await uploadCompressedImageForTenant({
-        tenantId,
-        file,
-        bearerToken: token,
-      });
-      this.prodForm.controls.desktopImage.setValue(uploaded.url);
-      const origKb = Math.max(1, Math.round(uploaded.originalBytes / 1024));
-      const compKb = Math.max(1, Math.round(uploaded.compressedBytes / 1024));
-      this.uploadStatsNote.set(`${origKb} KB → ${compKb} KB (${uploaded.width}×${uploaded.height})`);
-      this.toast.show('Photo uploaded & optimized', `${origKb} KB → ${compKb} KB`, 'success');
-    } catch (err) {
-      this.toast.show(
-        'Upload failed',
-        err instanceof Error ? err.message : 'Unable to upload product photo.',
-        'danger',
-      );
-    } finally {
-      this.uploadingImage.set(false);
-    }
-  }
-
-  openCsvModal(): void {
-    this.csvFileName.set(null);
-    this.csvRawText.set('');
-    this.showCsvModal.set(true);
-  }
-
-  downloadSampleCsv(): void {
-    downloadSampleProductCsv();
-    this.toast.show('Sample CSV downloaded', 'ecomsentrix-sample-products.csv', 'success');
-  }
-
-  async onCsvFileSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement | null;
-    const file = input?.files?.[0];
-    if (input) input.value = '';
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      this.toast.show('CSV too large', 'Please keep CSV files under 2 MB (max 300 rows).', 'warning');
-      return;
-    }
-    this.csvFileName.set(file.name);
-    const text = await file.text();
-    this.csvRawText.set(text);
-  }
-
-  onCsvTextInput(text: string): void {
-    this.csvRawText.set(text);
-  }
-
-  async submitBulkCsvImport(): Promise<void> {
-    const summary = this.csvSummary();
-    if (summary.validCount === 0 || this.csvImporting()) return;
-    this.csvImporting.set(true);
-    try {
-      const result = await this.tenantAdmin.bulkImportProducts(summary.rows);
-      this.showCsvModal.set(false);
-      this.toast.show(
-        this.i18n.bi('CSV import completed', 'CSV ইমপোর্ট সম্পন্ন হয়েছে'),
-        `${result.imported} products added${result.createdCategories > 0 ? ` · ${result.createdCategories} new categories` : ''}`,
-        'success',
-      );
-    } catch (err) {
-      this.toast.show(
-        'CSV import failed',
-        err instanceof Error ? err.message : 'Unable to import products.',
-        'danger',
-      );
-    } finally {
-      this.csvImporting.set(false);
-    }
   }
 
   async submitProduct(): Promise<void> {

@@ -9,8 +9,6 @@ import {
   DelayCapiMilestone,
   FraudCheckResult,
   PixelIsolateEvent,
-  StaffActivityEntityType,
-  StaffActivityLog,
   TenantRole,
 } from '../../../core/models/saas.models';
 import { SaasStoreService } from '../../../core/services/saas-store.service';
@@ -403,224 +401,22 @@ const SETTING_TO_FEATURE_KEY: Record<string, string> = {
           </div>
         }
 
-        <!-- 6. AUTOMATED SMS & WHATSAPP ORDER ALERTS -->
+        <!-- 6. SMS GATEWAY -->
         @case ('sms') {
-          <div class="space-y-6 text-xs">
-            <form [formGroup]="smsForm" (ngSubmit)="saveSmsSecrets()" class="max-w-3xl rounded-xl border border-zinc-200 bg-white p-6 space-y-5">
-              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4">
-                <div>
-                  <h1 class="text-base font-bold text-zinc-950">Automated SMS &amp; WhatsApp Order Updates</h1>
-                  <p class="mt-0.5 text-[11px] text-zinc-500">
-                    Automatically notify customers via BulkSMSBD, SSL Wireless, Alpha SMS, or WhatsApp Cloud API when orders are placed, confirmed, booked with courier, or delivered.
-                  </p>
-                </div>
-                <label class="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 font-semibold text-amber-900">
-                  <input type="checkbox" formControlName="sandboxMode" class="h-4 w-4 accent-amber-600" />
-                  <span>Test / Sandbox Mode</span>
-                </label>
-              </div>
-
-              <!-- SMS Carrier Config -->
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">SMS Gateway</h2>
-                  <label class="inline-flex items-center gap-2 font-semibold text-zinc-800">
-                    <input type="checkbox" formControlName="smsEnabled" class="h-4 w-4 accent-zinc-950" />
-                    <span>Enable Automated SMS</span>
-                  </label>
-                </div>
-
-                <div class="grid gap-3 sm:grid-cols-3">
-                  <label class="block font-medium text-zinc-700">
-                    <span>Bangladesh Carrier</span>
-                    <select formControlName="smsProvider" class="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2">
-                      <option value="BULKSMSBD">BulkSMSBD</option>
-                      <option value="SSL_WIRELESS">SSL Wireless</option>
-                      <option value="ALPHA_SMS">Alpha SMS / GreenWeb</option>
-                      <option value="SANDBOX">Sandbox Only (No Carrier Charge)</option>
-                    </select>
-                  </label>
-                  <label class="block font-medium text-zinc-700">
-                    <span>Masking / Sender ID</span>
-                    <input formControlName="smsSenderId" placeholder="8809617612999" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
-                  </label>
-                  <label class="block font-medium text-zinc-700">
-                    <span>SSL SID (Optional)</span>
-                    <input formControlName="smsSid" placeholder="BRANDNONAPI" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
-                  </label>
-                </div>
-
-                <label class="block font-medium text-zinc-700">
-                  <div class="flex items-center justify-between gap-2">
-                    <span>SMS API Key (Write-Only Vault)</span>
-                    @if (tenantAdmin.courierOverview()?.notifications?.hasSmsApiKey) {
-                      <span class="font-mono text-[10px] font-semibold text-emerald-700">
-                        Vaulted: {{ tenantAdmin.courierOverview()?.notifications?.smsApiKeyMasked }}
-                      </span>
-                    }
-                  </div>
-                  <input
-                    formControlName="smsApiKey"
-                    type="password"
-                    autocomplete="new-password"
-                    [placeholder]="tenantAdmin.courierOverview()?.notifications?.hasSmsApiKey ? '•••••••• (Leave blank to keep vaulted key)' : 'Paste your SMS API Key'"
-                    class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono"
-                  />
-                </label>
-              </div>
-
-              <!-- WhatsApp Cloud API Config -->
-              <div class="space-y-3 border-t border-zinc-100 pt-4">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">WhatsApp Cloud API</h2>
-                  <label class="inline-flex items-center gap-2 font-semibold text-zinc-800">
-                    <input type="checkbox" formControlName="whatsappEnabled" class="h-4 w-4 accent-emerald-600" />
-                    <span>Enable WhatsApp Order Updates</span>
-                  </label>
-                </div>
-
-                <div class="grid gap-3 sm:grid-cols-2">
-                  <label class="block font-medium text-zinc-700">
-                    <span>Meta WhatsApp Phone Number ID</span>
-                    <input formControlName="whatsappPhoneNumberId" placeholder="109283746512345" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
-                  </label>
-                  <label class="block font-medium text-zinc-700">
-                    <span>Store WhatsApp Number (Fallback)</span>
-                    <input formControlName="whatsappFallbackNumber" placeholder="017XXXXXXXX" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
-                  </label>
-                </div>
-
-                <label class="block font-medium text-zinc-700">
-                  <div class="flex items-center justify-between gap-2">
-                    <span>WhatsApp Cloud Access Token (Write-Only Vault)</span>
-                    @if (tenantAdmin.courierOverview()?.notifications?.hasWhatsappAccessToken) {
-                      <span class="font-mono text-[10px] font-semibold text-emerald-700">
-                        Vaulted: {{ tenantAdmin.courierOverview()?.notifications?.whatsappAccessTokenMasked }}
-                      </span>
-                    }
-                  </div>
-                  <input
-                    formControlName="whatsappAccessToken"
-                    type="password"
-                    autocomplete="new-password"
-                    [placeholder]="tenantAdmin.courierOverview()?.notifications?.hasWhatsappAccessToken ? '•••••••• (Leave blank to keep vaulted token)' : 'EAAG... Permanent System Token'"
-                    class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono"
-                  />
-                </label>
-              </div>
-
-              <!-- Event Triggers -->
-              <div class="space-y-2.5 border-t border-zinc-100 pt-4">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Automated Order Triggers</h2>
-                <div class="grid gap-2 sm:grid-cols-3">
-                  <label class="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2">
-                    <input type="checkbox" formControlName="triggerOrderPlaced" class="h-4 w-4 accent-zinc-950" />
-                    <span class="font-medium text-zinc-800">Order Placed</span>
-                  </label>
-                  <label class="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2">
-                    <input type="checkbox" formControlName="triggerOrderConfirmed" class="h-4 w-4 accent-zinc-950" />
-                    <span class="font-medium text-zinc-800">Order Confirmed</span>
-                  </label>
-                  <label class="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2">
-                    <input type="checkbox" formControlName="triggerCourierBooked" class="h-4 w-4 accent-zinc-950" />
-                    <span class="font-medium text-zinc-800">Courier Booked</span>
-                  </label>
-                  <label class="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2">
-                    <input type="checkbox" formControlName="triggerOrderDelivered" class="h-4 w-4 accent-zinc-950" />
-                    <span class="font-medium text-zinc-800">Delivered (Webhook)</span>
-                  </label>
-                  <label class="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2">
-                    <input type="checkbox" formControlName="triggerOrderReturned" class="h-4 w-4 accent-zinc-950" />
-                    <span class="font-medium text-zinc-800">Returned (Webhook)</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Templates -->
-              <div class="space-y-3 border-t border-zinc-100 pt-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Message Templates</h2>
-                  <span class="font-mono text-[10px] text-zinc-500">
-                    Variables: {{ '{{customerName}}, {{orderNumber}}, {{amount}}, {{courierName}}, {{trackingCode}}, {{trackingUrl}}' }}
-                  </span>
-                </div>
-                <label class="block font-medium text-zinc-700">
-                  <span>Order Placed Message</span>
-                  <textarea formControlName="tplOrderPlaced" rows="2" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2"></textarea>
-                </label>
-                <label class="block font-medium text-zinc-700">
-                  <span>Courier Booked Message</span>
-                  <textarea formControlName="tplCourierBooked" rows="2" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2"></textarea>
-                </label>
-                <label class="block font-medium text-zinc-700">
-                  <span>Delivered Message</span>
-                  <textarea formControlName="tplOrderDelivered" rows="2" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2"></textarea>
-                </label>
-              </div>
-
-              <button type="submit" [disabled]="saving()" class="rounded-lg bg-zinc-950 px-5 py-2.5 font-semibold text-white hover:bg-zinc-800 disabled:opacity-50">
-                {{ saving() ? 'Saving...' : 'Save Automated Alert Settings' }}
-              </button>
-            </form>
-
-            <!-- Send Test Alert Box -->
-            <div class="max-w-3xl rounded-xl border border-zinc-200 bg-white p-5 space-y-3">
-              <h2 class="text-sm font-semibold text-zinc-950">Send Test Order Update (SMS / WhatsApp)</h2>
-              <form [formGroup]="testAlertForm" (ngSubmit)="sendTestOrderAlert()" class="flex flex-wrap gap-2">
-                <input formControlName="phone" placeholder="017XXXXXXXX" class="flex-1 min-w-[200px] rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
-                <button type="submit" [disabled]="sendingTestAlert()" class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
-                  {{ sendingTestAlert() ? 'Sending...' : 'Send Test Alert' }}
-                </button>
-              </form>
-            </div>
-
-            <!-- Delivery Audit Log -->
-            <div class="max-w-3xl rounded-xl border border-zinc-200 bg-white overflow-hidden">
-              <div class="border-b border-zinc-200 px-5 py-3 flex items-center justify-between">
-                <h2 class="text-sm font-semibold text-zinc-950">
-                  Recent Automated Alerts ({{ tenantAdmin.courierOverview()?.notificationLogs?.length || 0 }})
-                </h2>
-              </div>
-              @if ((tenantAdmin.courierOverview()?.notificationLogs?.length || 0) === 0) {
-                <p class="p-6 text-center text-zinc-500">No SMS or WhatsApp alerts dispatched yet.</p>
-              } @else {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left">
-                    <thead class="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
-                      <tr>
-                        <th class="px-4 py-2">Order</th>
-                        <th class="px-4 py-2">Trigger</th>
-                        <th class="px-4 py-2">Channel</th>
-                        <th class="px-4 py-2">Phone</th>
-                        <th class="px-4 py-2">Status</th>
-                        <th class="px-4 py-2 text-right">WhatsApp</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-zinc-100">
-                      @for (log of tenantAdmin.courierOverview()?.notificationLogs ?? []; track log.id) {
-                        <tr>
-                          <td class="px-4 py-2.5 font-mono font-semibold">{{ log.orderNumber }}</td>
-                          <td class="px-4 py-2.5">{{ log.trigger }}</td>
-                          <td class="px-4 py-2.5">{{ log.channel }} · {{ log.provider }}</td>
-                          <td class="px-4 py-2.5 font-mono">{{ log.recipientPhone }}</td>
-                          <td class="px-4 py-2.5 font-mono font-semibold" [class]="log.status === 'SENT' ? 'text-emerald-700' : log.status === 'FAILED' ? 'text-red-600' : 'text-amber-700'">
-                            {{ log.status }}
-                          </td>
-                          <td class="px-4 py-2.5 text-right">
-                            @if (log.waMeUrl) {
-                              <a [href]="log.waMeUrl" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">
-                                Open wa.me
-                              </a>
-                            }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              }
-            </div>
-          </div>
+          <form [formGroup]="smsForm" (ngSubmit)="saveSmsSecrets()" class="max-w-xl rounded-xl border border-zinc-200 bg-white p-6 space-y-4 text-xs">
+            <h1 class="text-base font-bold text-zinc-950">SMS Gateway Configuration</h1>
+            <label class="block font-medium text-zinc-700">
+              <span>SMS API Key (Greenweb / ElitBuzz)</span>
+              <input formControlName="smsApiKey" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
+            </label>
+            <label class="block font-medium text-zinc-700">
+              <span>Masking / Sender ID</span>
+              <input formControlName="smsSenderId" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
+            </label>
+            <button type="submit" class="rounded-lg bg-zinc-950 px-4 py-2 font-medium text-white hover:bg-zinc-800">
+              Save SMS Gateway
+            </button>
+          </form>
         }
 
         <!-- 7. CHAT MANAGE + EXTERNAL CHAT DESK -->
@@ -852,103 +648,31 @@ const SETTING_TO_FEATURE_KEY: Record<string, string> = {
 
         <!-- 13. STAFF RBAC -->
         @case ('staff') {
-          <div class="space-y-6 text-xs">
-            <div class="grid gap-6 lg:grid-cols-2">
-              <form [formGroup]="staffForm" (ngSubmit)="addStaff()" class="rounded-xl border border-zinc-200 bg-white p-6 space-y-4">
-                <h1 class="text-base font-bold text-zinc-950">Add Team Member (RBAC)</h1>
-                <input formControlName="uid" placeholder="Staff Firebase UID" class="w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
-                <input formControlName="displayName" placeholder="Full Name" class="w-full rounded-lg border border-zinc-200 px-3 py-2" />
-                <input formControlName="email" placeholder="staff@email.com" class="w-full rounded-lg border border-zinc-200 px-3 py-2" />
-                <select formControlName="role" class="w-full rounded-lg border border-zinc-200 px-3 py-2">
-                  <option value="MANAGER">Store Manager</option>
-                  <option value="ORDER_HANDLER">Order Handler</option>
-                  <option value="ACCOUNTANT">Accountant</option>
-                </select>
-                <button type="submit" [disabled]="staffForm.invalid" class="rounded-lg bg-zinc-950 px-4 py-2 font-medium text-white hover:bg-zinc-800">
-                  Assign Staff Member
-                </button>
-              </form>
+          <div class="grid gap-6 lg:grid-cols-2 text-xs">
+            <form [formGroup]="staffForm" (ngSubmit)="addStaff()" class="rounded-xl border border-zinc-200 bg-white p-6 space-y-4">
+              <h1 class="text-base font-bold text-zinc-950">Add Team Member (RBAC)</h1>
+              <input formControlName="uid" placeholder="Staff Firebase UID" class="w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
+              <input formControlName="displayName" placeholder="Full Name" class="w-full rounded-lg border border-zinc-200 px-3 py-2" />
+              <input formControlName="email" placeholder="staff@email.com" class="w-full rounded-lg border border-zinc-200 px-3 py-2" />
+              <select formControlName="role" class="w-full rounded-lg border border-zinc-200 px-3 py-2">
+                <option value="MANAGER">Store Manager</option>
+                <option value="ORDER_HANDLER">Order Handler</option>
+                <option value="ACCOUNTANT">Accountant</option>
+              </select>
+              <button type="submit" [disabled]="staffForm.invalid" class="rounded-lg bg-zinc-950 px-4 py-2 font-medium text-white hover:bg-zinc-800">
+                Assign Staff Member
+              </button>
+            </form>
 
-              <div class="rounded-xl border border-zinc-200 bg-white p-6 space-y-3">
-                <h2 class="text-sm font-semibold text-zinc-950">Active Staff ({{ tenantAdmin.members().length }})</h2>
-                @for (m of tenantAdmin.members(); track m.uid) {
-                  <div class="flex items-center justify-between rounded-lg border border-zinc-200 p-3">
-                    <div>
-                      <p class="font-semibold text-zinc-950">{{ m.displayName }}</p>
-                      <p class="text-zinc-500">{{ m.email }}</p>
-                    </div>
-                    <span class="font-mono font-semibold text-zinc-800">{{ m.role }}</span>
+            <div class="rounded-xl border border-zinc-200 bg-white p-6 space-y-3">
+              <h2 class="text-sm font-semibold text-zinc-950">Active Staff ({{ tenantAdmin.members().length }})</h2>
+              @for (m of tenantAdmin.members(); track m.uid) {
+                <div class="flex items-center justify-between rounded-lg border border-zinc-200 p-3">
+                  <div>
+                    <p class="font-semibold text-zinc-950">{{ m.displayName }}</p>
+                    <p class="text-zinc-500">{{ m.email }}</p>
                   </div>
-                }
-              </div>
-            </div>
-
-            <!-- STAFF ACTIVITY AUDIT LOG VIEWER -->
-            <div class="rounded-xl border border-zinc-200 bg-white p-6 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-3">
-                <div>
-                  <h2 class="text-sm font-bold text-zinc-950 flex items-center gap-1.5">
-                    <mat-icon class="!text-[18px] !w-[18px] !h-[18px] text-zinc-800">history</mat-icon>
-                    <span>Staff Activity Audit Log ({{ filteredAuditLogs().length }})</span>
-                  </h2>
-                  <p class="mt-0.5 text-[11px] text-zinc-500">
-                    Append-only operational trail across orders, courier bookings, inventory, settings, and Super Admin support sessions.
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-1.5">
-                  @for (f of auditEntityFilters; track f) {
-                    <button
-                      type="button"
-                      (click)="auditEntityFilter.set(f)"
-                      class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                      [class]="auditEntityFilter() === f ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100'"
-                    >
-                      {{ f }}
-                    </button>
-                  }
-                </div>
-              </div>
-
-              @if (filteredAuditLogs().length === 0) {
-                <div class="rounded-lg border border-dashed border-zinc-200 p-6 text-center text-zinc-500">
-                  No activity log entries recorded for this filter yet.
-                </div>
-              } @else {
-                <div class="divide-y divide-zinc-100">
-                  @for (log of filteredAuditLogs(); track log.id) {
-                    <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                      <div class="space-y-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="rounded border border-zinc-200 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-800">
-                            {{ log.action }}
-                          </span>
-                          <span class="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-blue-800">
-                            {{ log.entityType }}
-                          </span>
-                          @if (log.isSupportMode) {
-                            <span class="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
-                              Support Mode
-                            </span>
-                          }
-                        </div>
-                        <p class="font-medium text-zinc-950">{{ log.summary }}</p>
-                        @if (log.metadata) {
-                          <p class="font-mono text-[11px] text-zinc-500 truncate">{{ log.metadata }}</p>
-                        }
-                      </div>
-
-                      <div class="text-left sm:text-right shrink-0 space-y-0.5">
-                        <div class="flex sm:justify-end items-center gap-1.5">
-                          <span class="text-[11px] font-medium text-zinc-800">{{ log.actorEmail || log.actorUid }}</span>
-                          <span class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
-                            {{ log.actorRole }}
-                          </span>
-                        </div>
-                        <p class="font-mono text-[10.5px] text-zinc-500">{{ formatAuditTime(log) }}</p>
-                      </div>
-                    </div>
-                  }
+                  <span class="font-mono font-semibold text-zinc-800">{{ m.role }}</span>
                 </div>
               }
             </div>
@@ -1333,13 +1057,6 @@ export class AdminSettingDetailPage {
   readonly saving = signal(false);
   readonly fraudLoading = signal(false);
   readonly fraudTestResult = signal<FraudCheckResult | null>(null);
-  readonly auditEntityFilter = signal<'ALL' | StaffActivityEntityType>('ALL');
-  readonly auditEntityFilters: ('ALL' | StaffActivityEntityType)[] = ['ALL', 'ORDER', 'COURIER', 'PRODUCT', 'SETTINGS', 'STAFF'];
-  readonly filteredAuditLogs = computed<StaffActivityLog[]>(() => {
-    const f = this.auditEntityFilter();
-    const list = this.tenantAdmin.activityLogs();
-    return f === 'ALL' ? list : list.filter((l) => l.entityType === f);
-  });
 
   readonly deliveryForm = this.fb.nonNullable.group({
     insideDhakaCharge: [60],
@@ -1384,31 +1101,9 @@ export class AdminSettingDetailPage {
     metaTestEventCode: [''],
   });
 
-  readonly sendingTestAlert = signal(false);
-
   readonly smsForm = this.fb.nonNullable.group({
-    sandboxMode: [true],
-    smsEnabled: [true],
-    smsProvider: ['BULKSMSBD' as 'BULKSMSBD' | 'SSL_WIRELESS' | 'ALPHA_SMS' | 'SANDBOX'],
     smsApiKey: [''],
-    smsSenderId: ['8809617612999'],
-    smsSid: [''],
-    whatsappEnabled: [false],
-    whatsappPhoneNumberId: [''],
-    whatsappAccessToken: [''],
-    whatsappFallbackNumber: [''],
-    triggerOrderPlaced: [true],
-    triggerOrderConfirmed: [true],
-    triggerCourierBooked: [true],
-    triggerOrderDelivered: [true],
-    triggerOrderReturned: [false],
-    tplOrderPlaced: [''],
-    tplCourierBooked: [''],
-    tplOrderDelivered: [''],
-  });
-
-  readonly testAlertForm = this.fb.nonNullable.group({
-    phone: ['01711223344', Validators.required],
+    smsSenderId: [''],
   });
 
   readonly chatForm = this.fb.nonNullable.group({
@@ -1544,26 +1239,9 @@ export class AdminSettingDetailPage {
         metaCapiAccessToken: '',
         metaTestEventCode: pxSettings?.testEventCode || s?.metaTestEventCode || '',
       });
-      const nCfg = this.tenantAdmin.courierOverview()?.notifications;
       this.smsForm.patchValue({
-        sandboxMode: nCfg?.sandboxMode ?? true,
-        smsEnabled: nCfg?.smsEnabled ?? true,
-        smsProvider: nCfg?.smsProvider ?? 'BULKSMSBD',
-        smsApiKey: '',
-        smsSenderId: nCfg?.smsSenderId || s?.smsSenderId || '8809617612999',
-        smsSid: nCfg?.smsSid || '',
-        whatsappEnabled: nCfg?.whatsappEnabled ?? false,
-        whatsappPhoneNumberId: nCfg?.whatsappPhoneNumberId || '',
-        whatsappAccessToken: '',
-        whatsappFallbackNumber: nCfg?.whatsappFallbackNumber || t.chatWidgetConfig?.whatsappNumber || '',
-        triggerOrderPlaced: nCfg?.triggers?.ORDER_PLACED ?? true,
-        triggerOrderConfirmed: nCfg?.triggers?.ORDER_CONFIRMED ?? true,
-        triggerCourierBooked: nCfg?.triggers?.COURIER_BOOKED ?? true,
-        triggerOrderDelivered: nCfg?.triggers?.ORDER_DELIVERED ?? true,
-        triggerOrderReturned: nCfg?.triggers?.ORDER_RETURNED ?? false,
-        tplOrderPlaced: nCfg?.templates?.ORDER_PLACED || '',
-        tplCourierBooked: nCfg?.templates?.COURIER_BOOKED || '',
-        tplOrderDelivered: nCfg?.templates?.ORDER_DELIVERED || '',
+        smsApiKey: s?.smsApiKey ?? '',
+        smsSenderId: s?.smsSenderId ?? '',
       });
       this.chatForm.patchValue({
         whatsappNumber: t.chatWidgetConfig?.whatsappNumber ?? '',
@@ -1592,14 +1270,6 @@ export class AdminSettingDetailPage {
         socialLoginGoogleEnabled: t.marketingConfig?.socialLoginGoogleEnabled ?? false,
         socialLoginFacebookAppId: t.marketingConfig?.socialLoginFacebookAppId ?? '',
       });
-    });
-
-    effect(() => {
-      const tid = this.saas.activeTenant()?.id;
-      const sec = this.activeSection();
-      if (tid && (sec === 'sms' || sec === 'courier')) {
-        void this.tenantAdmin.refreshCourierOverview(tid);
-      }
     });
   }
 
@@ -1631,23 +1301,8 @@ export class AdminSettingDetailPage {
     if (!this.guardUnlocked()) return;
     this.saving.set(true);
     try {
-      const v = this.courierForm.getRawValue();
-      await this.tenantAdmin.updateTenantSecrets(v);
-      await this.tenantAdmin
-        .updateCourierConfig({
-          steadfast: {
-            enabled: Boolean(v.steadfastApiKey && v.steadfastSecretKey),
-            apiKey: v.steadfastApiKey,
-            secretKey: v.steadfastSecretKey,
-          },
-          pathao: {
-            enabled: Boolean(v.pathaoClientId && v.pathaoClientSecret),
-            clientId: v.pathaoClientId,
-            clientSecret: v.pathaoClientSecret,
-          },
-        })
-        .catch(() => undefined);
-      this.toast.show('Courier credentials vaulted & synced', undefined, 'success');
+      await this.tenantAdmin.updateTenantSecrets(this.courierForm.getRawValue());
+      this.toast.show('Courier credentials vaulted', undefined, 'success');
     } finally {
       this.saving.set(false);
     }
@@ -1730,75 +1385,8 @@ export class AdminSettingDetailPage {
 
   async saveSmsSecrets(): Promise<void> {
     if (!this.guardUnlocked()) return;
-    const v = this.smsForm.getRawValue();
-    const t = this.saas.activeTenant();
-    this.saving.set(true);
-    try {
-      if (v.smsApiKey.trim() || v.smsSenderId.trim()) {
-        await this.tenantAdmin.updateTenantSecrets({
-          ...(v.smsApiKey.trim() ? { smsApiKey: v.smsApiKey.trim() } : {}),
-          smsSenderId: v.smsSenderId.trim(),
-        });
-      }
-      await this.tenantAdmin.updateNotificationConfig({
-        storeName: t?.name || 'Store',
-        storeSlug: t?.slug || '',
-        sandboxMode: v.sandboxMode,
-        smsEnabled: v.smsEnabled,
-        smsProvider: v.smsProvider,
-        ...(v.smsApiKey.trim() ? { smsApiKey: v.smsApiKey.trim() } : {}),
-        smsSenderId: v.smsSenderId.trim(),
-        smsSid: v.smsSid.trim(),
-        whatsappEnabled: v.whatsappEnabled,
-        whatsappPhoneNumberId: v.whatsappPhoneNumberId.trim(),
-        ...(v.whatsappAccessToken.trim() ? { whatsappAccessToken: v.whatsappAccessToken.trim() } : {}),
-        whatsappFallbackNumber: v.whatsappFallbackNumber.trim(),
-        triggers: {
-          ORDER_PLACED: v.triggerOrderPlaced,
-          ORDER_CONFIRMED: v.triggerOrderConfirmed,
-          COURIER_BOOKED: v.triggerCourierBooked,
-          ORDER_DELIVERED: v.triggerOrderDelivered,
-          ORDER_RETURNED: v.triggerOrderReturned,
-        },
-        templates: {
-          ...(v.tplOrderPlaced.trim() ? { ORDER_PLACED: v.tplOrderPlaced.trim() } : {}),
-          ...(v.tplCourierBooked.trim() ? { COURIER_BOOKED: v.tplCourierBooked.trim() } : {}),
-          ...(v.tplOrderDelivered.trim() ? { ORDER_DELIVERED: v.tplOrderDelivered.trim() } : {}),
-        },
-      });
-      this.smsForm.patchValue({ smsApiKey: '', whatsappAccessToken: '' });
-      this.toast.show('Automated SMS & WhatsApp settings saved', undefined, 'success');
-    } catch (err) {
-      this.toast.show('Save failed', err instanceof Error ? err.message : 'Please try again.', 'danger');
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
-  async sendTestOrderAlert(): Promise<void> {
-    if (this.testAlertForm.invalid || this.sendingTestAlert()) return;
-    const t = this.saas.activeTenant();
-    this.sendingTestAlert.set(true);
-    try {
-      const logs = await this.tenantAdmin.dispatchOrderNotification({
-        trigger: 'TEST',
-        orderNumber: 'ORD-TEST01',
-        customerName: 'Test Buyer',
-        customerPhone: this.testAlertForm.controls.phone.value.trim(),
-        amount: 1450,
-        courierName: 'Steadfast',
-        trackingCode: 'SF-TEST-9910',
-        storeName: t?.name,
-        storeSlug: t?.slug,
-        force: true,
-      });
-      const summary = logs.map((l) => `${l.channel}: ${l.status}`).join(' · ') || 'Logged';
-      this.toast.show('Test Order Alert Dispatched', summary, 'success');
-    } catch (err) {
-      this.toast.show('Test failed', err instanceof Error ? err.message : 'Please try again.', 'danger');
-    } finally {
-      this.sendingTestAlert.set(false);
-    }
+    await this.tenantAdmin.updateTenantSecrets(this.smsForm.getRawValue());
+    this.toast.show('SMS gateway saved', undefined, 'success');
   }
 
   async saveChatSettings(): Promise<void> {
@@ -1826,22 +1414,6 @@ export class AdminSettingDetailPage {
     await this.tenantAdmin.addStaffMember(v.uid, v.displayName, v.email, v.role);
     this.staffForm.reset({ uid: '', displayName: '', email: '', role: 'MANAGER' });
     this.toast.show('Staff added', v.displayName, 'success');
-  }
-
-  formatAuditTime(log: StaffActivityLog): string {
-    const raw = log.createdAt;
-    if (!raw) return 'Just now';
-    if (typeof raw === 'string' || typeof raw === 'number') {
-      const d = new Date(raw);
-      return Number.isNaN(d.getTime()) ? 'Just now' : d.toLocaleString();
-    }
-    if (typeof raw === 'object' && 'toDate' in raw && typeof (raw as { toDate?: unknown }).toDate === 'function') {
-      return ((raw as { toDate: () => Date }).toDate()).toLocaleString();
-    }
-    if (typeof raw === 'object' && 'seconds' in raw && typeof (raw as { seconds?: unknown }).seconds === 'number') {
-      return new Date(((raw as { seconds: number }).seconds) * 1000).toLocaleString();
-    }
-    return 'Just now';
   }
 
   async saveGeneralSettings(): Promise<void> {

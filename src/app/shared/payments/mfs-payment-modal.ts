@@ -3,7 +3,6 @@ import {
   Component,
   computed,
   effect,
-  inject,
   input,
   OnDestroy,
   output,
@@ -12,8 +11,6 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import * as QRCode from 'qrcode';
-import { FirebaseService } from '../../core/firebase/firebase.service';
-import { EcomsentrixBrandLogoComponent } from '../branding/ecomsentrix-brand-logo';
 import { MFS_CHANNEL_THEMES, MfsBrandLogoComponent, type MfsChannel } from './mfs-brand-logos';
 
 export interface PublicMfsChannelOptionClient {
@@ -92,7 +89,7 @@ export interface MfsPaymentVerifiedEvent {
 
 @Component({
   selector: 'app-mfs-payment-modal',
-  imports: [ReactiveFormsModule, MatIconModule, MfsBrandLogoComponent, EcomsentrixBrandLogoComponent],
+  imports: [ReactiveFormsModule, MatIconModule, MfsBrandLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
@@ -102,33 +99,35 @@ export interface MfsPaymentVerifiedEvent {
         aria-modal="true"
         [attr.aria-label]="isBn() ? 'পেমেন্ট গেটওয়ে' : 'Instant MFS Payment Gateway'"
       >
-        <!-- Responsive Container: Uniform balanced width across every MFS channel -->
+        <!-- Responsive Container: Full-sheet on mobile, centered floating mockup modal on desktop -->
         <div
-          class="relative w-full md:max-w-[444px] bg-white md:rounded-[26px] rounded-t-[26px] md:shadow-2xl shadow-xl overflow-hidden flex flex-col max-h-[96vh] md:max-h-[92vh]"
+          class="relative w-full md:max-w-[490px] bg-white md:rounded-[26px] rounded-t-[26px] md:shadow-2xl shadow-xl overflow-hidden flex flex-col max-h-[96vh] md:max-h-[92vh]"
         >
-          <!-- Dynamic Layered Top SVG Wave Header (Matches Reference Dual-Tone Wave Ribbon) -->
-          <div class="relative pt-4 pb-5 px-4 md:px-5 shrink-0">
+          <!-- Dynamic Layered Top SVG Wave Header -->
+          <div class="relative pt-4 pb-5 px-4 md:px-6 shrink-0">
             <svg
-              class="pointer-events-none absolute inset-x-0 top-0 w-full h-[146px]"
-              viewBox="0 0 480 156"
+              class="pointer-events-none absolute inset-x-0 top-0 w-full h-[140px]"
+              viewBox="0 0 480 150"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              <!-- Base white behind brand header -->
-              <rect x="0" y="0" width="480" height="62" fill="#FFFFFF" />
-              <!-- Signature bright secondary ribbon crest (e.g. Upay Golden-Yellow #FFD200 / Nagad Orange / bKash Pink) -->
               <path
-                d="M0,48 C95,94 215,92 330,66 C395,52 442,36 480,26 L480,156 L0,156 Z"
-                [attr.fill]="theme().waveTop2"
+                d="M0,0 L480,0 L480,68 C390,115 290,42 180,82 C95,112 35,88 0,72 Z"
+                [attr.fill]="theme().waveTop3"
+                opacity="0.72"
               />
-              <!-- Primary vibrant brand wave layered cleanly below the bright ribbon -->
               <path
-                d="M0,62 C110,104 245,100 370,66 C420,52 454,44 480,40 L480,156 L0,156 Z"
+                d="M0,44 C115,96 240,12 355,66 C410,92 452,72 480,52 L480,145 L0,145 Z"
+                [attr.fill]="theme().waveTop2"
+                opacity="0.22"
+              />
+              <path
+                d="M0,56 C105,108 245,106 365,62 C415,43 455,34 480,36 L480,150 L0,150 Z"
                 [attr.fill]="theme().waveTop1"
               />
-              <!-- Soft white bottom curve framing the body cleanly -->
+              <rect x="0" y="0" width="480" height="58" fill="#FFFFFF" />
               <path
-                d="M0,142 C145,156 335,156 480,140 L480,156 L0,156 Z"
+                d="M0,56 C135,96 290,94 480,46 L480,58 L0,58 Z"
                 fill="#FFFFFF"
               />
             </svg>
@@ -137,18 +136,18 @@ export interface MfsPaymentVerifiedEvent {
             <button
               type="button"
               (click)="handleCancel()"
-              class="absolute top-3 right-3 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100/95 text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition-colors cursor-pointer focus:outline-none"
+              class="absolute top-3.5 right-3.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100/90 text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition-colors cursor-pointer"
               [attr.aria-label]="isBn() ? 'বন্ধ করুন' : 'Close'"
             >
               <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">close</mat-icon>
             </button>
 
-            <!-- Top Brand Logo + | Payment (Fixed uniform height across all channels) -->
-            <div class="relative z-10 h-10 flex items-center justify-center gap-3 pb-2">
+            <!-- Top Brand Logo + | Payment -->
+            <div class="relative z-10 flex items-center justify-center gap-3 pb-3">
               <app-mfs-brand-logo [channel]="selectedChannel()" variant="header" />
               <span class="h-6 w-[1.5px] bg-slate-300"></span>
               <span
-                class="text-[20px] font-bold tracking-tight leading-none"
+                class="text-[20px] font-semibold tracking-tight leading-none"
                 [style.color]="theme().primary"
               >
                 Payment
@@ -245,19 +244,17 @@ export interface MfsPaymentVerifiedEvent {
                 <span class="h-px flex-1 bg-slate-200"></span>
               </div>
 
-              <!-- Channel Selector Strip (Strict uniform fixed height & clean brand active border across all 5 channels) -->
+              <!-- Channel Selector Strip (4 MFS + optional Bangla QR ONLY when configured) -->
               <div
-                class="grid"
+                class="grid gap-2"
                 [class.grid-cols-4]="availableChannels().length <= 4"
-                [class.gap-2]="availableChannels().length <= 4"
                 [class.grid-cols-5]="availableChannels().length >= 5"
-                [class.gap-1.5]="availableChannels().length >= 5"
               >
                 @for (opt of availableChannels(); track opt.channel) {
                   <button
                     type="button"
                     (click)="selectChannel(opt.channel)"
-                    class="relative h-[56px] rounded-xl bg-white flex items-center justify-center px-1 transition-all cursor-pointer focus:outline-none"
+                    class="relative h-[54px] rounded-xl bg-white flex items-center justify-center px-1 transition-all cursor-pointer"
                     [class.shadow-md]="selectedChannel() === opt.channel"
                     [class.shadow-xs]="selectedChannel() !== opt.channel"
                     [style.border]="
@@ -287,31 +284,36 @@ export interface MfsPaymentVerifiedEvent {
                 }
               </div>
 
-              <!-- Vibrant Channel-Themed Action Card (Uniform fixed rhythm across every channel — zero height jump) -->
+              <!-- Vibrant Channel-Themed Action Card -->
               <div
                 class="rounded-2xl p-4 text-white shadow-md space-y-3"
                 [style.background]="theme().panelGradient"
               >
                 @if (selectedChannel() === 'BANGLA_QR') {
-                  <div class="text-center h-6 flex items-center justify-center">
+                  <div class="text-center">
                     <h3 class="text-[15px] font-extrabold tracking-tight">
                       {{ isBn() ? 'Bangla QR দিয়ে পেমেন্ট করুন' : 'Pay with Bangla QR' }}
                     </h3>
                   </div>
 
-                  <div class="h-12 rounded-xl bg-white/95 text-slate-900 px-3 flex items-center gap-3 shadow-xs">
-                    <app-mfs-brand-logo channel="BANGLA_QR" variant="tab" />
-                    <div class="h-7 w-px bg-emerald-200 shrink-0"></div>
-                    <p class="text-[11.5px] font-semibold text-slate-700 leading-snug truncate">
-                      {{
-                        isBn()
-                          ? 'পরবর্তী ধাপে যেকোনো ব্যাংক/MFS অ্যাপে QR স্ক্যান করুন'
-                          : 'Scan Bangla QR on the next step from any bank/MFS app'
-                      }}
-                    </p>
+                  <div class="rounded-xl bg-white/95 text-slate-900 p-3 flex items-center gap-3 shadow-xs">
+                    <div class="shrink-0 p-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                      <app-mfs-brand-logo channel="BANGLA_QR" variant="header" />
+                    </div>
+                    <div class="h-9 w-px bg-emerald-200 shrink-0"></div>
+                    <div class="min-w-0">
+                      <p class="text-[13px] font-extrabold text-slate-900">Bangla QR</p>
+                      <p class="text-[11px] text-slate-600 leading-snug">
+                        {{
+                          isBn()
+                            ? 'যেকোনো ব্যাংক বা MFS অ্যাপ দিয়ে পরবর্তী ধাপে QR স্ক্যান করে পেমেন্ট করুন।'
+                            : 'Scan the Bangla QR code on the next screen from any MFS or Banking app.'
+                        }}
+                      </p>
+                    </div>
                   </div>
                 } @else {
-                  <div class="text-center h-6 flex items-center justify-center">
+                  <div class="text-center">
                     <h3 class="text-[15px] font-extrabold tracking-tight">
                       {{
                         isBn()
@@ -321,8 +323,8 @@ export interface MfsPaymentVerifiedEvent {
                     </h3>
                   </div>
 
-                  <!-- Prefilled Sender Mobile Input with fixed 48px height & 1-Click Edit -->
-                  <div class="relative h-12 flex items-center bg-white rounded-xl px-3 shadow-inner">
+                  <!-- Prefilled Sender Mobile Input with 1-Click Clear/Edit -->
+                  <div class="relative flex items-center bg-white rounded-xl px-3 py-2.5 shadow-inner">
                     <span
                       class="h-7 w-7 rounded-full flex items-center justify-center shrink-0 mr-2.5"
                       [style.background-color]="theme().softBg"
@@ -339,7 +341,7 @@ export interface MfsPaymentVerifiedEvent {
                       [formControl]="senderPhoneControl"
                       [attr.maxlength]="selectedChannel() === 'ROCKET' ? 12 : 11"
                       [placeholder]="
-                        selectedChannel() === 'ROCKET' ? '01XXXXXXXXXX (11 or 12 digits)' : 'e.g. 01XXXXXXXXX'
+                        selectedChannel() === 'ROCKET' ? 'e.g. 01XXXXXXXXXX (11 or 12 digits)' : 'e.g. 01XXXXXXXXX'
                       "
                       class="w-full bg-transparent text-[14px] font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none tracking-wide tabular-nums"
                     />
@@ -347,7 +349,7 @@ export interface MfsPaymentVerifiedEvent {
                       <button
                         type="button"
                         (click)="clearPhoneInput()"
-                        class="ml-1.5 inline-flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10.5px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer shrink-0"
+                        class="ml-1.5 inline-flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer shrink-0"
                         [title]="isBn() ? 'নম্বর পরিবর্তন করুন' : 'Change number'"
                       >
                         <mat-icon class="!text-[13px] !w-[13px] !h-[13px]">edit</mat-icon>
@@ -355,10 +357,20 @@ export interface MfsPaymentVerifiedEvent {
                       </button>
                     }
                   </div>
+
+                  @if (selectedChannel() === 'ROCKET') {
+                    <p class="text-[11px] text-white/90 text-center font-medium">
+                      {{
+                        isBn()
+                          ? 'রকেটের ১১ বা ১২ ডিজিট — উভয় অ্যাকাউন্ট নম্বরই গ্রহণযোগ্য।'
+                          : 'Both 11-digit and 12-digit Rocket account numbers are supported.'
+                      }}
+                    </p>
+                  }
                 }
 
-                <!-- Uniform 3-Row Payment Details Table (Clean, readable, matches reference mockup on all viewports) -->
-                <div class="rounded-xl bg-white/15 backdrop-blur-[2px] border border-white/25 p-2.5 space-y-2">
+                <!-- Payment Details Card (Horizontal on Desktop, Compact Rows on Mobile) -->
+                <div class="rounded-xl bg-white/15 backdrop-blur-[2px] border border-white/20 p-2.5 space-y-2">
                   <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-white/95 px-0.5">
                     <mat-icon class="!text-[15px] !w-[15px] !h-[15px]">info</mat-icon>
                     <span>
@@ -370,29 +382,67 @@ export interface MfsPaymentVerifiedEvent {
                     </span>
                   </div>
 
-                  <div class="rounded-lg bg-white/95 text-slate-800 divide-y divide-slate-200/80 overflow-hidden shadow-xs">
-                    <div class="flex items-center justify-between px-3 py-2 text-[12.5px]">
+                  <!-- Mobile Stacked Rows -->
+                  <div class="md:hidden rounded-lg bg-white/92 text-slate-800 divide-y divide-slate-200/70 overflow-hidden">
+                    <div class="flex items-center justify-between px-3 py-2 text-[12px]">
                       <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
                         <mat-icon class="!text-[15px] !w-[15px] !h-[15px]" [style.color]="theme().primary">storefront</mat-icon>
                         {{ isBn() ? 'মার্চেন্ট' : 'Merchant' }}
                       </span>
-                      <span class="font-bold text-slate-950 truncate max-w-[200px]">
+                      <span class="font-bold text-slate-900 truncate max-w-[180px]">
                         {{ merchantBranding().storeName }}
                       </span>
                     </div>
-                    <div class="flex items-center justify-between px-3 py-2 text-[12.5px]">
+                    <div class="flex items-center justify-between px-3 py-2 text-[12px]">
                       <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
                         <mat-icon class="!text-[15px] !w-[15px] !h-[15px]" [style.color]="theme().primary">receipt_long</mat-icon>
                         {{ isBn() ? 'ইনভয়েস নং' : 'Invoice No' }}
                       </span>
-                      <span class="font-bold text-slate-950 tabular-nums">{{ effectiveInvoiceNo() }}</span>
+                      <span class="font-bold text-slate-900 tabular-nums">{{ effectiveInvoiceNo() }}</span>
                     </div>
-                    <div class="flex items-center justify-between px-3 py-2 text-[12.5px]">
+                    <div class="flex items-center justify-between px-3 py-2 text-[12px]">
                       <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
                         <mat-icon class="!text-[15px] !w-[15px] !h-[15px]" [style.color]="theme().primary">payments</mat-icon>
-                        {{ isBn() ? 'পেমেন্ট পরিমাণ' : 'Payment Amount' }}
+                        {{ isBn() ? 'পেমেন্ট পরিমাণ' : 'Amount' }}
                       </span>
-                      <span class="font-extrabold text-slate-950 tabular-nums">৳{{ formatAmount(amount()) }}</span>
+                      <span class="font-extrabold text-slate-900 tabular-nums">৳{{ formatAmount(amount()) }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Desktop Horizontal 3-Column Strip (matches bKash-dsk-mok) -->
+                  <div class="hidden md:grid grid-cols-3 rounded-lg bg-white/95 text-slate-800 divide-x divide-slate-200 overflow-hidden">
+                    <div class="px-3 py-2 flex items-center gap-2 min-w-0">
+                      <mat-icon class="!text-[16px] !w-[16px] !h-[16px] shrink-0" [style.color]="theme().primary">storefront</mat-icon>
+                      <div class="min-w-0">
+                        <p class="text-[10px] text-slate-500 font-medium leading-tight">
+                          {{ isBn() ? 'মার্চেন্ট' : 'Merchant' }}
+                        </p>
+                        <p class="text-[12px] font-bold text-slate-900 truncate">
+                          {{ merchantBranding().storeName }}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="px-3 py-2 flex items-center gap-2 min-w-0">
+                      <mat-icon class="!text-[16px] !w-[16px] !h-[16px] shrink-0" [style.color]="theme().primary">receipt_long</mat-icon>
+                      <div class="min-w-0">
+                        <p class="text-[10px] text-slate-500 font-medium leading-tight">
+                          {{ isBn() ? 'ইনভয়েস' : 'Invoice' }}
+                        </p>
+                        <p class="text-[12px] font-bold text-slate-900 truncate tabular-nums">
+                          {{ effectiveInvoiceNo() }}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="px-3 py-2 flex items-center gap-2 min-w-0">
+                      <mat-icon class="!text-[16px] !w-[16px] !h-[16px] shrink-0" [style.color]="theme().primary">payments</mat-icon>
+                      <div class="min-w-0">
+                        <p class="text-[10px] text-slate-500 font-medium leading-tight">
+                          {{ isBn() ? 'পরিমাণ' : 'Amount' }}
+                        </p>
+                        <p class="text-[12px] font-extrabold text-slate-900 tabular-nums">
+                          ৳{{ formatAmount(amount()) }}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -580,15 +630,7 @@ export interface MfsPaymentVerifiedEvent {
                         </h3>
                       </div>
                       <span class="px-2 py-0.5 rounded-md bg-white/20 text-[10px] font-bold uppercase shrink-0">
-                        {{
-                          previewSandbox()
-                            ? sess.routingMode === 'DIRECT_MERCHANT'
-                              ? 'Direct'
-                              : 'Central Pool'
-                            : sess.receiverAccountType === 'PERSONAL'
-                              ? 'Personal'
-                              : sess.receiverAccountType
-                        }}
+                        {{ sess.receiverAccountType === 'PERSONAL' ? 'Personal' : sess.receiverAccountType }}
                       </span>
                     </div>
 
@@ -731,36 +773,13 @@ export interface MfsPaymentVerifiedEvent {
                         </p>
                       </div>
                     </div>
-                  </div>
 
-                  @if (errorMsg()) {
-                    <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-rose-700 text-[12px] font-semibold">
-                      <mat-icon class="!text-[17px] !w-[17px] !h-[17px] shrink-0 mt-0.5">error_outline</mat-icon>
-                      <span>{{ errorMsg() }}</span>
-                    </div>
-                  }
-
-                  <!-- Sandbox / Test Mode Instant Simulation Card (Prominent above Verify button when Test Mode or Preview is active) -->
-                  @if (canSimulateSandbox()) {
-                    <div class="rounded-xl border border-dashed border-amber-400 bg-amber-50/95 p-3 flex items-center justify-between gap-2.5">
-                      <div class="min-w-0">
-                        <p class="text-[11.5px] font-extrabold text-amber-950 flex items-center gap-1">
-                          <mat-icon class="!text-[15px] !w-[15px] !h-[15px] text-amber-600">science</mat-icon>
-                          <span>{{ isBn() ? 'টেস্ট / স্যান্ডবক্স মোড চালু আছে' : 'Test / Sandbox Mode Active' }}</span>
-                        </p>
-                        <p class="text-[10.5px] text-amber-800 leading-snug">
-                          {{
-                            isBn()
-                              ? 'আসল টাকা পাঠাতে হবে না — নিচের বাটনে ক্লিক করলেই অটো-ভেরিফাই টেস্ট হয়ে যাবে।'
-                              : 'No real money needed — click Simulate Paid to test instant auto-verification.'
-                          }}
-                        </p>
-                      </div>
+                    @if (canSimulateSandbox()) {
                       <button
                         type="button"
                         [disabled]="simulating()"
                         (click)="triggerDemoSimulation()"
-                        class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-white text-[11px] font-extrabold transition-colors cursor-pointer disabled:opacity-60"
+                        class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60"
                       >
                         <mat-icon class="!text-[14px] !w-[14px] !h-[14px]">bolt</mat-icon>
                         <span>
@@ -770,13 +789,13 @@ export interface MfsPaymentVerifiedEvent {
                                 ? 'ভেরিফাই হচ্ছে...'
                                 : 'Simulating...'
                               : isBn()
-                                ? 'টেস্ট পেমেন্ট করুন'
-                                : 'Simulate Paid'
+                                ? 'ডেমো পে টেস্ট'
+                                : 'Test Auto-Pay'
                           }}
                         </span>
                       </button>
-                    </div>
-                  }
+                    }
+                  </div>
 
                   <!-- Instant "I've Sent Money" Recheck Button -->
                   <button
@@ -798,7 +817,7 @@ export interface MfsPaymentVerifiedEvent {
                   </button>
 
                   @if (recheckHint()) {
-                    <p class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-center text-[11.5px] font-semibold text-slate-700">
+                    <p class="text-center text-[11.5px] font-medium text-slate-600">
                       {{ recheckHint() }}
                     </p>
                   }
@@ -875,6 +894,13 @@ export interface MfsPaymentVerifiedEvent {
                       }
                     </div>
                   }
+
+                  @if (errorMsg()) {
+                    <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-rose-700 text-[12px] font-semibold">
+                      <mat-icon class="!text-[17px] !w-[17px] !h-[17px] shrink-0 mt-0.5">error_outline</mat-icon>
+                      <span>{{ errorMsg() }}</span>
+                    </div>
+                  }
                 }
               </div>
             }
@@ -899,26 +925,33 @@ export interface MfsPaymentVerifiedEvent {
 
             <div class="h-px bg-slate-100 max-w-[260px] mx-auto mb-2"></div>
 
-            <!-- Subtle, refined Powered by + official eComSentrix transparent brand lockup -->
+            <!-- Subtle, refined Powered by + user's transparent Ecomsentrix logo (~16px height) -->
             <div class="relative z-10 inline-flex items-center justify-center gap-1.5 text-[10.5px] text-slate-400 font-medium">
               <span>Powered by</span>
-              <app-ecomsentrix-brand-logo variant="lockup" surface="light" size="xs" />
+              <img
+                src="/assets/aistudio/s-1-tex_17dfb985.png"
+                alt="eComSentrix"
+                class="h-4 w-auto object-contain opacity-90"
+                referrerpolicy="no-referrer"
+              />
             </div>
 
-            <!-- Signature Dual-Tone Bottom SVG Wave (Matches Reference Mockup) -->
+            <!-- Subtle Layered Bottom SVG Wave -->
             <svg
-              class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[34px]"
-              viewBox="0 0 480 42"
+              class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[26px]"
+              viewBox="0 0 480 34"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
               <path
-                d="M0,12 C110,36 270,38 480,6 L480,42 L0,42 Z"
-                [attr.fill]="theme().waveTop2"
+                d="M0,20 C120,2 260,34 480,10 L480,34 L0,34 Z"
+                [attr.fill]="theme().waveTop3"
+                opacity="0.85"
               />
               <path
-                d="M0,22 C135,44 300,40 480,18 L480,42 L0,42 Z"
+                d="M0,26 C150,12 320,38 480,16 L480,34 L0,34 Z"
                 [attr.fill]="theme().waveTop1"
+                opacity="0.85"
               />
             </svg>
           </div>
@@ -928,8 +961,6 @@ export interface MfsPaymentVerifiedEvent {
   `,
 })
 export class MfsPaymentModalComponent implements OnDestroy {
-  private readonly fb = inject(FirebaseService);
-
   readonly open = input<boolean>(false);
   readonly tenantId = input.required<string>();
   readonly amount = input.required<number>();
@@ -943,7 +974,6 @@ export class MfsPaymentModalComponent implements OnDestroy {
   readonly storeLogoHint = input<string>('');
   readonly storeWebsiteHint = input<string>('');
   readonly storeHotlineHint = input<string>('');
-  readonly previewSandbox = input<boolean>(false);
 
   readonly cancelled = output<void>();
   readonly paymentVerified = output<MfsPaymentVerifiedEvent>();
@@ -1007,14 +1037,6 @@ export class MfsPaymentModalComponent implements OnDestroy {
         routingMode: 'PLATFORM_POOL',
         receiverAccountMasked: '0190****654',
       },
-      {
-        channel: 'BANGLA_QR',
-        labelEn: 'Bangla QR',
-        labelBn: 'বাংলা QR',
-        accountType: 'BANGLA_QR',
-        routingMode: 'PLATFORM_POOL',
-        receiverAccountMasked: '0170****654',
-      },
     ];
   });
 
@@ -1043,7 +1065,7 @@ export class MfsPaymentModalComponent implements OnDestroy {
 
   readonly canSimulateSandbox = computed(() => {
     const cfg = this.publicConfig();
-    return Boolean(cfg?.isDemoSandbox) || this.previewSandbox();
+    return Boolean(cfg?.isDemoSandbox);
   });
 
   readonly formattedCountdown = computed(() => {
@@ -1289,19 +1311,11 @@ export class MfsPaymentModalComponent implements OnDestroy {
     try {
       await this.pollSessionStatus(sess.id);
       if (this.activeSession()?.status !== 'VERIFIED') {
-        if (this.canSimulateSandbox()) {
-          this.recheckHint.set(
-            this.isBn()
-              ? 'টেস্ট মোডে আসল SMS লাগবে না — পেমেন্ট কনফার্ম টেস্ট করতে উপরের "টেস্ট পেমেন্ট করুন (Simulate Paid)" বাটনে ক্লিক করুন।'
-              : 'In Test Mode, no real SMS is sent — click the "Simulate Paid" button above to test instant verification.',
-          );
-        } else {
-          this.recheckHint.set(
-            this.isBn()
-              ? 'SMS কনফার্মেশনের জন্য অপেক্ষা করা হচ্ছে... টাকা পাঠালে ২–৪ সেকেন্ডেই অটো ভেরিফাই হবে।'
-              : 'Waiting for MFS confirmation SMS... Once sent, it verifies automatically in 2–4 seconds.',
-          );
-        }
+        this.recheckHint.set(
+          this.isBn()
+            ? 'SMS কনফার্মেশনের জন্য অপেক্ষা করা হচ্ছে... টাকা পাঠালে ২–৪ সেকেন্ডেই অটো ভেরিফাই হবে।'
+            : 'Waiting for MFS confirmation SMS... Once sent, it verifies automatically in 2–4 seconds.',
+        );
       }
     } finally {
       this.checkingNow.set(false);
@@ -1354,34 +1368,18 @@ export class MfsPaymentModalComponent implements OnDestroy {
     }
   }
 
-  private async getOptionalAuthHeaders(): Promise<Record<string, string>> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    try {
-      const fbToken = await this.fb.auth.currentUser?.getIdToken();
-      const token = fbToken || this.fb.authBearerToken();
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-    } catch {
-      const token = this.fb.authBearerToken();
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
-  }
-
   async triggerDemoSimulation(): Promise<void> {
     const sess = this.activeSession();
     if (!sess) return;
     this.simulating.set(true);
     this.errorMsg.set('');
-    this.recheckHint.set('');
     try {
-      const headers = await this.getOptionalAuthHeaders();
       const resp = await fetch('/api/v1/payments/paysync/simulate', {
         method: 'POST',
-        headers,
-        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId: sess.id }),
       });
-      const data = (await resp.json().catch(() => ({}))) as {
+      const data = (await resp.json()) as {
         ok?: boolean;
         session?: MfsPaymentSessionClient;
         error?: string;

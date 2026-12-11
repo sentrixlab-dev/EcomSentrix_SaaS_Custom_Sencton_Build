@@ -137,13 +137,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'ai-call-agent',
-        loadComponent: () =>
-          import('./features/store-admin/pages/admin-ai-call-agent.page').then(
-            (m) => m.AdminAiCallAgentPage,
-          ),
-      },
-      {
         path: 'products',
         loadComponent: () =>
           import('./features/store-admin/pages/admin-products.page').then(

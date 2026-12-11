@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { DestroyRef, Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { Unsubscribe, where } from 'firebase/firestore';
 import { FirebaseService, OperationType } from '../firebase/firebase.service';
 import {
@@ -173,15 +173,6 @@ export class SaasStoreService {
   readonly myTenants = signal<Tenant[]>([]);
   readonly allTenants = signal<Tenant[]>([]);
   readonly activeTenant = signal<Tenant | null>(null);
-  private readonly SUPPORT_TENANT_SESSION_KEY = 'ecomsentrix_support_tenant_id';
-  readonly impersonatedTenantId = signal<string | null>(null);
-  readonly isSupportMode = computed(() =>
-    Boolean(
-      this.fb.isSuperAdmin() &&
-        this.impersonatedTenantId() &&
-        this.activeTenant()?.id === this.impersonatedTenantId(),
-    ),
-  );
   readonly subscriptionRequests = signal<SubscriptionRequest[]>([]);
   readonly supportTickets = signal<SupportTicket[]>([]);
   readonly superAdminNotifications = signal<SuperAdminNotification[]>([]);
@@ -235,8 +226,7 @@ export class SaasStoreService {
   private serverAdminSyncTimer: ReturnType<typeof setInterval> | null = null;
   private firestoreSuperAdminAlertsCache: SuperAdminNotification[] = [];
   private serverSuperAdminAlertsCache: SuperAdminNotification[] = [];
-
-  private lastAuthSyncKey = '';
+  private autoBootstrappedCatalog = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -247,37 +237,18 @@ export class SaasStoreService {
       this.unsubPackages = null;
     });
 
-    if (isPlatformBrowser(this.platformId)) {
-      try {
-        const storedSupportId = sessionStorage.getItem(this.SUPPORT_TENANT_SESSION_KEY);
-        if (storedSupportId?.trim()) {
-          this.impersonatedTenantId.set(storedSupportId.trim());
-        }
-      } catch {
-        // Ignore private browsing storage restrictions
-      }
-    }
-
     effect(() => {
-      if (!this.fb.authReady()) return;
-      const user = this.fb.currentUser();
-      const isSuperAdmin = this.fb.isSuperAdmin();
-      const syncKey = `${user?.uid ?? 'anon'}|${user?.emailVerified ? '1' : '0'}|${isSuperAdmin ? '1' : '0'}`;
-      if (syncKey === this.lastAuthSyncKey) return;
-      this.lastAuthSyncKey = syncKey;
-
-      untracked(() => {
+      if (this.fb.authReady()) {
         this.startPublicRealtimeSync();
         void this.refreshPublicCatalog();
+        const user = this.fb.currentUser();
         if (user && user.emailVerified) {
           if (!this.activeTenant()) {
             this.userContextReady.set(false);
           }
-          void this.refreshUserContext(user.uid, isSuperAdmin);
+          void this.refreshUserContext(user.uid, this.fb.isSuperAdmin());
         } else {
           this.stopSuperAdminRealtimeSync();
-          this.clearSupportSessionStorage();
-          this.impersonatedTenantId.set(null);
           this.myTenants.set([]);
           this.allTenants.set([]);
           this.activeTenant.set(null);
@@ -288,17 +259,8 @@ export class SaasStoreService {
           this.serverSuperAdminAlertsCache = [];
           this.userContextReady.set(true);
         }
-      });
+      }
     });
-  }
-
-  private clearSupportSessionStorage(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    try {
-      sessionStorage.removeItem(this.SUPPORT_TENANT_SESSION_KEY);
-    } catch {
-      // Ignore storage error
-    }
   }
 
   private applyPlatformSettingsSnapshot(settings: PlatformSettings): void {
@@ -346,58 +308,13 @@ export class SaasStoreService {
       [where('active', '==', true)],
       (pkgs) => {
         if (pkgs.length > 0) {
-          this.packages.set(this.normalizeCatalogPackages(pkgs));
+          this.packages.set([...pkgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
         }
       },
       () => {
         // Ignore transient offline listener errors
       },
     );
-  }
-
-  private normalizeCatalogFeatures(feats: PlatformFeature[]): PlatformFeature[] {
-    const map = new Map<string, PlatformFeature>();
-    for (const f of feats) {
-      map.set(f.key, f);
-    }
-    if (!map.has('ai_call_agent')) {
-      map.set('ai_call_agent', {
-        key: 'ai_call_agent',
-        name: 'AI Human Voice Call Agent',
-        category: 'CORE_OPERATIONS',
-        description:
-          'Bangla AI Voice Agent for COD order confirmation, cart recovery, re-order & support with live simulator and dedicated 096xx lines.',
-        icon: 'record_voice_over',
-        routePath: '/admin/ai-call-agent',
-        addonPriceBdt: 799,
-        billingCycle: 'MONTHLY',
-        previewSummary:
-          'Automate Bangla COD confirmation calls, customer callbacks, and recording proofs with dedicated 096xx numbers.',
-        sortOrder: 27,
-        active: true,
-      });
-    }
-    return Array.from(map.values()).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-  }
-
-  private normalizeCatalogPackages(pkgs: SubscriptionPackage[]): SubscriptionPackage[] {
-    return [...pkgs]
-      .map((pkg) => {
-        const id = (pkg.id || '').toLowerCase();
-        const name = (pkg.name || '').toLowerCase();
-        const keys = Array.isArray(pkg.featureKeys) ? [...pkg.featureKeys] : [];
-        const isGrowthOrEnterprise =
-          id.includes('growth') ||
-          id.includes('enterprise') ||
-          name.includes('growth') ||
-          name.includes('enterprise') ||
-          name.includes('pro');
-        if (isGrowthOrEnterprise && !keys.includes('ai_call_agent')) {
-          keys.push('ai_call_agent');
-        }
-        return { ...pkg, featureKeys: keys };
-      })
-      .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   }
 
   async refreshPublicCatalog(): Promise<void> {
@@ -418,8 +335,8 @@ export class SaasStoreService {
         this.applyPlatformSettingsSnapshot(settings);
       }
 
-      this.packages.set(this.normalizeCatalogPackages(pkgs));
-      this.features.set(this.normalizeCatalogFeatures(feats));
+      this.packages.set([...pkgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
+      this.features.set([...feats].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
       this.themes.set(themeList);
       this.blocks.set(blockList);
       this.customFonts.set(fontList);
@@ -592,17 +509,6 @@ export class SaasStoreService {
       }
       this.allTenants.set(Array.from(combinedTenants.values()));
 
-      const supportId = this.impersonatedTenantId();
-      if (supportId) {
-        const target = combinedTenants.get(supportId);
-        if (target) {
-          this.activeTenant.set(target);
-        } else {
-          this.clearSupportSessionStorage();
-          this.impersonatedTenantId.set(null);
-        }
-      }
-
       const combinedReqs = new Map<string, SubscriptionRequest>();
       for (const req of allReqs) {
         combinedReqs.set(req.id, { ...req, storageSource: 'FIRESTORE' });
@@ -635,18 +541,19 @@ export class SaasStoreService {
       this.recomputeMergedSuperAdminNotifications();
       this.startSuperAdminRealtimeSync();
 
-      if (allPkgs.length) this.packages.set(this.normalizeCatalogPackages(allPkgs));
-      if (allFeats.length) this.features.set(this.normalizeCatalogFeatures(allFeats));
+      if (allPkgs.length) {
+        this.packages.set([...allPkgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
+      } else if (!this.autoBootstrappedCatalog && !this.seeding()) {
+        this.autoBootstrappedCatalog = true;
+        void this.bootstrapPlatformCatalog();
+      }
+      if (allFeats.length) this.features.set([...allFeats].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
       if (allThemes.length) this.themes.set(allThemes);
       if (allBlocks.length) this.blocks.set(allBlocks);
       if (allTuts.length) this.tutorials.set([...allTuts].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
       if (allChgs.length) this.changelogs.set([...allChgs].sort((a, b) => b.version.localeCompare(a.version)));
     } else {
       this.stopSuperAdminRealtimeSync();
-      if (this.impersonatedTenantId()) {
-        this.clearSupportSessionStorage();
-        this.impersonatedTenantId.set(null);
-      }
       const [myReqs, myTickets] = await Promise.all([
         this.fb.listDocs<SubscriptionRequest>('subscriptionRequests', where('requesterUid', '==', uid)),
         this.fb.listDocs<SupportTicket>('supportTickets', where('authorUid', '==', uid)),
@@ -878,33 +785,7 @@ export class SaasStoreService {
   }
 
   selectActiveTenant(tenant: Tenant): void {
-    if (this.impersonatedTenantId() && tenant.id !== this.impersonatedTenantId()) {
-      this.clearSupportSessionStorage();
-      this.impersonatedTenantId.set(null);
-    }
     this.activeTenant.set(tenant);
-  }
-
-  enterSupportMode(tenant: Tenant): void {
-    if (!this.fb.isSuperAdmin()) {
-      throw new Error('Only verified Super Admins can enter Support Mode.');
-    }
-    if (isPlatformBrowser(this.platformId)) {
-      try {
-        sessionStorage.setItem(this.SUPPORT_TENANT_SESSION_KEY, tenant.id);
-      } catch {
-        // Ignore storage error
-      }
-    }
-    this.impersonatedTenantId.set(tenant.id);
-    this.activeTenant.set(tenant);
-  }
-
-  exitSupportMode(): void {
-    this.clearSupportSessionStorage();
-    this.impersonatedTenantId.set(null);
-    const mine = this.myTenants();
-    this.activeTenant.set(mine.length > 0 ? mine[0] : null);
   }
 
   hasFeature(featureKey: string): boolean {
@@ -945,7 +826,8 @@ export class SaasStoreService {
     const resolvedPackageId = pkg?.id ?? effectivePkgId ?? 'starter';
     const eligibleForFreeTrial = wantsTrial && this.isPackageTrialEligible(resolvedPackageId);
     const cycleMonths: BillingCycleMonths = params.billingCycleMonths ?? 1;
-    const cyclePricing = computeCyclePricing(pkg, cycleMonths);
+    const pricingPkg = pkg ?? (resolvedPackageId === 'starter' ? { monthlyPriceBdt: 499, yearlyPriceBdt: 4990 } : undefined);
+    const cyclePricing = computeCyclePricing(pricingPkg, cycleMonths);
 
     if (!eligibleForFreeTrial) {
       const trx = params.payment?.trxId?.trim() ?? '';
@@ -1729,7 +1611,6 @@ export class SaasStoreService {
             'product_reviews',
             'landing_page_builder',
             'custom_fonts',
-            'ai_call_agent',
           ],
           isPopular: true,
           sortOrder: 2,
@@ -1787,7 +1668,6 @@ export class SaasStoreService {
             'google_console',
             'accounts_erp_v2',
             'staff_management_office',
-            'ai_call_agent',
           ],
           isPopular: false,
           sortOrder: 3,
@@ -1818,12 +1698,7 @@ export class SaasStoreService {
             staffLimit: typeof existingPkg.staffLimit === 'number' ? existingPkg.staffLimit : pkg.staffLimit,
             featureKeys:
               Array.isArray(existingPkg.featureKeys) && existingPkg.featureKeys.length > 0
-                ? Array.from(
-                    new Set([
-                      ...existingPkg.featureKeys,
-                      ...(pkg.featureKeys.includes('ai_call_agent') ? ['ai_call_agent'] : []),
-                    ]),
-                  )
+                ? existingPkg.featureKeys
                 : pkg.featureKeys,
             isPopular: typeof existingPkg.isPopular === 'boolean' ? existingPkg.isPopular : pkg.isPopular,
             sortOrder: typeof existingPkg.sortOrder === 'number' ? existingPkg.sortOrder : pkg.sortOrder,
@@ -2195,19 +2070,6 @@ export class SaasStoreService {
           billingCycle: 'MONTHLY',
           previewSummary: 'Stop repeat fake buyers via deterministic IP/device hashing and automated shield rules.',
           sortOrder: 26,
-          active: true,
-        },
-        {
-          key: 'ai_call_agent',
-          name: 'AI Human Voice Call Agent',
-          category: 'CORE_OPERATIONS',
-          description: 'Dual-tier Bangla AI Voice Agent for COD confirmation, cart recovery, re-order & support + in-browser simulator.',
-          icon: 'record_voice_over',
-          routePath: '/admin/ai-call-agent',
-          addonPriceBdt: 799,
-          billingCycle: 'MONTHLY',
-          previewSummary: 'Test natural Bangla AI voice calls in-browser with smart retry cadence & IPTSP SIP Trunk readiness.',
-          sortOrder: 27,
           active: true,
         },
       ];
