@@ -26,6 +26,7 @@ import {
 } from '../../core/models/saas.models';
 import { SaasStoreService } from '../../core/services/saas-store.service';
 import { ToastService } from '../../core/services/toast.service';
+import { EcomsentrixBrandLogoComponent } from '../../shared/branding/ecomsentrix-brand-logo';
 import { BtnBubbles } from '../../shared/ui/btn-bubbles';
 
 type AuthMode = 'signin' | 'signup';
@@ -76,7 +77,7 @@ function bdMobileValidator(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-signup-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, BtnBubbles],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, BtnBubbles, EcomsentrixBrandLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-screen flex flex-col lg:flex-row bg-white text-slate-950">
@@ -472,13 +473,8 @@ function bdMobileValidator(control: AbstractControl): ValidationErrors | null {
         <div class="w-full max-w-[430px]">
           <!-- Brand Logo + Heading Directly Above Card (Exact Mockup Match) -->
           <div class="text-center">
-            <a routerLink="/" class="inline-block">
-              <img
-                src="/assets/aistudio/es-logo_94524944.png"
-                alt="EcomSentrix — Innovate. Automate. Elevate."
-                referrerpolicy="no-referrer"
-                class="mx-auto h-20 sm:h-[88px] w-auto object-contain"
-              />
+            <a routerLink="/" aria-label="eComSentrix Home" class="inline-flex justify-center transition-opacity hover:opacity-90">
+              <app-ecomsentrix-brand-logo variant="lockup" surface="light" size="lg" />
             </a>
 
             @if (!fb.isSignedIn()) {
@@ -1369,12 +1365,9 @@ export class SignupPage implements OnInit {
     }
     return this.store.packages().find((p) => p.id === id) ?? this.store.packages()[0];
   });
-  readonly selectedPkgVisual = computed(() => resolvePackageVisual(this.selectedPkg() ?? this.selectedPackageId()));
+  readonly selectedPkgVisual = computed(() => resolvePackageVisual(this.selectedPkg()));
   readonly selectedCyclePricing = computed(() =>
-    computeCyclePricing(
-      this.selectedPkg() ?? (this.selectedPackageId() === 'starter' ? { monthlyPriceBdt: 499, yearlyPriceBdt: 4990 } : undefined),
-      this.selectedBillingCycle(),
-    ),
+    computeCyclePricing(this.selectedPkg(), this.selectedBillingCycle()),
   );
 
   readonly storeForm = this.formBuilder.nonNullable.group({
@@ -1584,13 +1577,7 @@ export class SignupPage implements OnInit {
     this.errorMsg.set(null);
     this.infoMsg.set(null);
     try {
-      const user = await this.fb.signInWithGoogle();
-      if (user) {
-        this.toast.show('Signed in', `Welcome, ${user.displayName || user.email}`, 'success');
-        if (this.authMode() === 'signin' && this.fb.isSuperAdmin()) {
-          await this.router.navigateByUrl('/super-admin');
-        }
-      }
+      await this.fb.signInWithGoogle();
     } catch (err) {
       this.errorMsg.set(this.fb.formatAuthError(err));
     } finally {

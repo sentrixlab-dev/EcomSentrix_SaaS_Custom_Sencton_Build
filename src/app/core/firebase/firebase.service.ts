@@ -33,7 +33,10 @@ import {
   getDocsFromServer,
   getFirestore,
   increment,
+  initializeFirestore,
   onSnapshot,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
@@ -95,9 +98,8 @@ interface ServerAuthResponse {
   error?: string;
 }
 
-export const SUPER_ADMIN_EMAIL = 'sentrixlab@gmail.com';
+export const SUPER_ADMIN_EMAIL = 'shopnohinbalokbd@gmail.com';
 export const SUPER_ADMIN_EMAILS: readonly string[] = [
-  'sentrixlab@gmail.com',
   'shopnohinbalokbd@gmail.com',
   'ahmedbijoybd@gmail.com',
 ];
@@ -110,7 +112,8 @@ export class FirebaseService {
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   readonly app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  readonly db: Firestore = getFirestore(this.app, firebaseConfig.firestoreDatabaseId);
+  readonly offlineCacheActive = signal<boolean>(false);
+  readonly db: Firestore = this.initFirestoreClient();
   readonly auth: Auth = getAuth(this.app);
 
   private readonly firebaseUser = signal<User | null>(null);
@@ -162,6 +165,30 @@ export class FirebaseService {
       void this.testConnection();
     } else {
       this.authReady.set(true);
+    }
+  }
+
+  private initFirestoreClient(): Firestore {
+    const dbId = firebaseConfig.firestoreDatabaseId;
+    if (!this.isBrowser) {
+      return getFirestore(this.app, dbId);
+    }
+    try {
+      const instance = initializeFirestore(
+        this.app,
+        {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        },
+        dbId,
+      );
+      this.offlineCacheActive.set(true);
+      return instance;
+    } catch {
+      // Firestore may already be initialized across HMR/fast navigation
+      this.offlineCacheActive.set(true);
+      return getFirestore(this.app, dbId);
     }
   }
 
@@ -242,15 +269,7 @@ export class FirebaseService {
       this.pendingPreviewOtp.set(null);
       return cred.user;
     } catch (error) {
-      const errCode =
-        typeof error === 'object' && error !== null && 'code' in error && typeof (error as { code?: unknown }).code === 'string'
-          ? (error as { code: string }).code
-          : '';
-      const canFallbackToServerAuth =
-        this.isOperationNotAllowed(error) ||
-        errCode === 'auth/invalid-credential' ||
-        errCode === 'auth/user-not-found';
-      if (!canFallbackToServerAuth) {
+      if (!this.isOperationNotAllowed(error)) {
         const msg = this.formatAuthError(error);
         this.lastAuthError.set(msg);
         throw error;
@@ -482,10 +501,6 @@ export class FirebaseService {
         : '';
     const message = error instanceof Error && error.message ? error.message : String(error ?? '');
 
-    if (code === 'auth/unauthorized-domain' || message.includes('auth/unauthorized-domain')) {
-      const host = this.isBrowser && typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-      return `Domain "${host}" is not authorized in Firebase Auth. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
-    }
     if (code === 'auth/popup-blocked' || message.includes('auth/popup-blocked')) {
       return 'Popup was blocked by your browser. Please allow popups or open the app in a new tab and try again.';
     }

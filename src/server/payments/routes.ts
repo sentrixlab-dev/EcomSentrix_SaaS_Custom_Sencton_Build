@@ -11,7 +11,7 @@ import {
   getPaymentSession,
   getPublicMerchantPaymentConfig,
   getSuperAdminPaySyncOverview,
-  isDemoTenant,
+  isTenantSandboxEnabled,
   isValidChannel,
   markSessionLedgerSynced,
   processHardenedMfsWebhook,
@@ -248,7 +248,7 @@ export function createPaymentsApiRouter(deps: PaymentsRouterDeps): express.Route
       return;
     }
 
-    const allowPublicSandbox = isDemoTenant(session.tenantId);
+    const allowPublicSandbox = isTenantSandboxEnabled(session.tenantId);
     if (!allowPublicSandbox) {
       const actor = await deps.resolveAuthenticatedActor(req);
       if (!actor) {

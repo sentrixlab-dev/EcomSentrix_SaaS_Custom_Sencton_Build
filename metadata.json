@@ -1,7 +1,9 @@
 {
   "name": "Ecomsentrix",
   "description": "Multi-tenant Bangladesh E-Commerce SaaS, Store Admin ERP & Plug & Play Storefront Platform.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": [
+    "microphone"
+  ],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]

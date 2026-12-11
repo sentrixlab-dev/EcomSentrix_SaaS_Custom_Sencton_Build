@@ -938,6 +938,43 @@
       },
       "required": ["id", "tenantId", "ownerUid", "orderId", "orderNumber", "orderStatus", "paymentMethod", "paymentStatus", "grandTotal", "createdAt", "updatedAt"]
     },
+    "StaffActivityLog": {
+      "title": "Staff Activity Audit Log",
+      "description": "Immutable append-only audit trail recording store admin/staff & Super Admin support mode actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "actorRole": { "type": "string", "enum": ["OWNER", "MANAGER", "ORDER_HANDLER", "ACCOUNTANT", "SUPER_ADMIN"] },
+        "isSupportMode": { "type": "boolean" },
+        "action": {
+          "type": "string",
+          "enum": [
+            "ORDER_STATUS_CHANGED",
+            "ORDER_EDITED",
+            "ORDER_CREATED",
+            "COURIER_BOOKED",
+            "PRODUCT_CREATED",
+            "PRODUCT_UPDATED",
+            "PRODUCT_BULK_IMPORTED",
+            "STOCK_ADJUSTED",
+            "SETTINGS_UPDATED",
+            "STAFF_ADDED",
+            "AI_CALL_COMPLETED"
+          ]
+        },
+        "entityType": { "type": "string", "enum": ["ORDER", "COURIER", "PRODUCT", "SETTINGS", "STAFF", "AI_CALL"] },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "metadata": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "ownerUid", "actorUid", "actorEmail", "actorRole", "action", "entityType", "summary", "createdAt"]
+    },
     "ConnectionCheck": {
       "title": "Firestore Startup Connection Check",
       "description": "Used by testConnection() on startup.",
@@ -1080,6 +1117,10 @@
     "/tenants/{tenantId}/campaigns/{campaignId}": {
       "schema": { "$ref": "#/entities/VisitorCampaign" },
       "description": "Storefront visitor popup and corner toast campaigns with targeting and CTR analytics."
+    },
+    "/tenants/{tenantId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StaffActivityLog" },
+      "description": "Immutable append-only audit log for store staff and Super Admin Support Mode mutations."
     },
     "/platformBroadcasts/{broadcastId}": {
       "schema": { "$ref": "#/entities/PlatformBroadcastLog" },

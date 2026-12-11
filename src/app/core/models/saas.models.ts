@@ -571,6 +571,7 @@ export interface StoreOrder {
   orderNumber: string;
   customerName: string;
   customerPhone: string;
+  alternatePhone?: string;
   customerAddress: string;
   deliveryZone?: 'INSIDE_DHAKA' | 'OUTSIDE_DHAKA';
   isRepeatCustomer?: boolean;
@@ -1690,4 +1691,306 @@ export function splitFullName(raw?: string | null): { fn: string; ln: string } {
 
 export function deterministicMetaEventId(tenantId: string, orderId: string): string {
   return `meta_purchase:${tenantId}:${orderId}`;
+}
+
+export type StaffActivityAction =
+  | 'ORDER_STATUS_CHANGED'
+  | 'ORDER_EDITED'
+  | 'ORDER_CREATED'
+  | 'COURIER_BOOKED'
+  | 'PRODUCT_CREATED'
+  | 'PRODUCT_UPDATED'
+  | 'PRODUCT_BULK_IMPORTED'
+  | 'STOCK_ADJUSTED'
+  | 'SETTINGS_UPDATED'
+  | 'STAFF_ADDED'
+  | 'AI_CALL_COMPLETED';
+
+export type StaffActivityEntityType = 'ORDER' | 'COURIER' | 'PRODUCT' | 'SETTINGS' | 'STAFF' | 'AI_CALL';
+
+export interface StaffActivityLog {
+  id: string;
+  tenantId: string;
+  ownerUid: string;
+  staffUids?: string[];
+  actorUid: string;
+  actorEmail: string;
+  actorRole: 'OWNER' | 'MANAGER' | 'ORDER_HANDLER' | 'ACCOUNTANT' | 'SUPER_ADMIN';
+  isSupportMode?: boolean;
+  action: StaffActivityAction;
+  entityType: StaffActivityEntityType;
+  entityId?: string;
+  summary: string;
+  metadata?: string;
+  createdAt?: unknown;
+}
+
+export type AiVoiceEngineTier = 'SMART_LOW_COST' | 'ULTRA_HUMAN_LIVE';
+export type AiVoiceName =
+  | 'Kore'
+  | 'Zephyr'
+  | 'Aoede'
+  | 'Leda'
+  | 'Puck'
+  | 'Charon'
+  | 'Orus'
+  | 'Fenrir';
+export type AiCallMode =
+  | 'ORDER_CONFIRM'
+  | 'INCOMPLETE_RECOVERY'
+  | 'MARKETING_REORDER'
+  | 'SUPPORT_COMPLAINT';
+export type AiCallOutcome =
+  | 'CONFIRMED'
+  | 'HOLD'
+  | 'CANCELLED'
+  | 'RECOVERED'
+  | 'CALLBACK_SCHEDULED'
+  | 'NO_ANSWER'
+  | 'BUSY'
+  | 'COMPLETED';
+export type AiCallRoutingMode = 'BROWSER_SIMULATOR' | 'IPTSP_SIP_TRUNK';
+export type AiCallExhaustedAction = 'AUTO_HOLD' | 'AUTO_CANCEL' | 'INSTANT_CLOSE';
+export type IptspProviderId = 'BRILLIANT' | 'AMBERIT' | 'AGNI' | 'METRONET' | 'BTCL' | 'CUSTOM';
+
+export interface AiCallRetryRule {
+  burstAttempts: number;
+  burstGapMinutes: number;
+  delayedFollowupMinutes: number;
+  multiDayEnabled: boolean;
+  multiDayWindowDays: number;
+  morningSlots: number;
+  afternoonSlots: number;
+  exhaustedAction: AiCallExhaustedAction;
+  callbackDaysDefault: number;
+}
+
+export interface AiCallAgentConfig {
+  tenantId: string;
+  enabled: boolean;
+  voiceTier: AiVoiceEngineTier;
+  voiceName: AiVoiceName;
+  language: 'BN' | 'EN' | 'BN_EN_MIX';
+  agentName: string;
+  routingMode: AiCallRoutingMode;
+  autoCallNewCodOrders: boolean;
+  autoCallAbandonedMinutes: number;
+  allowedDiscountPercent: number;
+  systemPromptOverride: string;
+  storeFaqNotes: string;
+  retryRule: AiCallRetryRule;
+  iptspProvider: IptspProviderId;
+  sipHost: string;
+  sipPort: number;
+  sipUsername: string;
+  sipCallerId: string;
+  sipTransport: 'UDP' | 'TCP' | 'TLS';
+  hasSipPassword: boolean;
+  maskedSipPassword?: string | null;
+  updatedAt?: string;
+}
+
+export interface AiCallMinutePack {
+  id: string;
+  name: string;
+  nameBn: string;
+  minutes: number;
+  priceBdt: number;
+  popular?: boolean;
+  active: boolean;
+}
+
+export interface AiCallWallet {
+  tenantId: string;
+  remainingSeconds: number;
+  totalPurchasedMinutes: number;
+  totalUsedSeconds: number;
+  smartCallsCount: number;
+  liveCallsCount: number;
+  updatedAt: string;
+}
+
+export interface AiCallTranscriptLine {
+  role: 'AI' | 'CUSTOMER' | 'SYSTEM';
+  text: string;
+  ts: string;
+}
+
+export interface AiCallAgentProfile {
+  id: string;
+  tenantId: string;
+  name: string;
+  description: string;
+  mode: AiCallMode;
+  personaName: string;
+  voiceName: AiVoiceName;
+  voiceTier: AiVoiceEngineTier;
+  language: 'BN' | 'EN' | 'BN_EN_MIX';
+  allowedDiscountPercent: number;
+  systemPromptOverride: string;
+  active: boolean;
+  isPrimary: boolean;
+  accentTone: 'blue' | 'violet' | 'rose' | 'slate' | 'emerald' | 'amber';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AiCallCampaignTargetType =
+  | 'PENDING_ORDERS'
+  | 'INCOMPLETE_CARTS'
+  | 'REORDER_CUSTOMERS'
+  | 'CUSTOM_NUMBERS';
+
+export type AiCallCampaignStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+
+export interface AiCallCampaign {
+  id: string;
+  tenantId: string;
+  name: string;
+  agentId: string;
+  agentName: string;
+  mode: AiCallMode;
+  targetType: AiCallCampaignTargetType;
+  status: AiCallCampaignStatus;
+  totalTargets: number;
+  completedCalls: number;
+  confirmedCount: number;
+  followUpCount: number;
+  notConfirmedCount: number;
+  customPhones?: string[];
+  scheduledLabel?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiCallLog {
+  id: string;
+  tenantId: string;
+  agentId?: string;
+  agentName?: string;
+  campaignId?: string;
+  mode: AiCallMode;
+  voiceTier: AiVoiceEngineTier;
+  voiceName: AiVoiceName;
+  routingMode: AiCallRoutingMode;
+  orderId?: string;
+  orderNumber?: string;
+  incompleteOrderId?: string;
+  customerName: string;
+  customerPhone: string;
+  attemptNumber: number;
+  status: 'RINGING' | 'ACTIVE' | 'COMPLETED' | 'NO_ANSWER' | 'SCHEDULED_RETRY' | 'FAILED';
+  outcome?: AiCallOutcome;
+  durationSeconds: number;
+  billedSeconds: number;
+  summary: string;
+  transcript: AiCallTranscriptLine[];
+  nextRetryAt?: string | null;
+  nextRetryLabel?: string | null;
+  callbackAt?: string | null;
+  toolActions?: string[];
+  hasRecording?: boolean;
+  recordingMimeType?: string;
+  recordingSizeBytes?: number;
+  recordingDurationSeconds?: number;
+  callDirection?: 'OUTBOUND' | 'INBOUND_CALLBACK';
+  callerIdNumber?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AiVoiceProvider = 'GEMINI' | 'AZURE_BN_BD';
+
+export type DedicatedNumberTier = 'BASIC' | 'PREMIUM' | 'VIP_GOLDEN';
+export type DedicatedNumberStatus = 'AVAILABLE' | 'RESERVED_PENDING' | 'ASSIGNED' | 'SUSPENDED';
+export type DedicatedNumberOrderStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+export type DedicatedNumberPaymentMethod = 'BKASH_SEND_MONEY' | 'NAGAD_SEND_MONEY' | 'ROCKET_SEND_MONEY';
+
+export interface DedicatedNumberItem {
+  id: string;
+  phoneNumber: string;
+  tier: DedicatedNumberTier;
+  tagLabel?: string;
+  setupPriceBdt: number;
+  monthlyFeeBdt: number;
+  status: DedicatedNumberStatus;
+  assignedTenantId?: string | null;
+  assignedStoreName?: string | null;
+  inboundCallbackEnabled: boolean;
+  sipProvider?: IptspProviderId;
+  sipUsername?: string;
+  renewalDueAt?: string | null;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DedicatedNumberOrder {
+  id: string;
+  numberId: string;
+  phoneNumber: string;
+  tier: DedicatedNumberTier;
+  tenantId: string;
+  storeName: string;
+  requesterUid: string;
+  ownerPhone?: string;
+  nidNumber: string;
+  nidDocumentDataUrl: string;
+  nidFileName?: string;
+  tradeLicenseNumber: string;
+  tradeLicenseDocumentDataUrl: string;
+  tradeLicenseFileName?: string;
+  paymentMethod: DedicatedNumberPaymentMethod;
+  senderPhone: string;
+  trxId: string;
+  setupPriceBdt: number;
+  monthlyFeeBdt: number;
+  totalPaidBdt: number;
+  status: DedicatedNumberOrderStatus;
+  reviewNote?: string;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreCallerIdentity {
+  mode: 'SHARED_DEFAULT' | 'DEDICATED_BRAND';
+  activeCallerId: string;
+  defaultSharedNumber: string;
+  dedicatedNumber: DedicatedNumberItem | null;
+  inboundCallbackEnabled: boolean;
+  pendingOrder: DedicatedNumberOrder | null;
+  latestOrder: DedicatedNumberOrder | null;
+}
+
+export interface PlatformGlobalAutomationRule {
+  autoCallNewCodOrders: boolean;
+  autoCallAbandonedMinutes: number;
+  retryRule: AiCallRetryRule;
+}
+
+export interface PlatformAiCallSettings {
+  activeVoiceProvider: AiVoiceProvider;
+  azureFemaleVoice: string;
+  azureMaleVoice: string;
+  azureSpeechConfigured?: boolean;
+  azureKeyFound?: boolean;
+  azureRegionFound?: boolean;
+  azureSpeechRegion?: string;
+  geminiConfigured?: boolean;
+  defaultSmartRateBdtPerMin: number;
+  defaultLiveRateBdtPerMin: number;
+  liveSecondMultiplier: number;
+  freeTrialMinutesForNewStore: number;
+  defaultSipProvider: IptspProviderId;
+  defaultSipHost: string;
+  defaultSipPort: number;
+  defaultSipUsername: string;
+  defaultSipCallerId: string;
+  defaultSipTransport: 'UDP' | 'TCP' | 'TLS';
+  hasDefaultSipPassword: boolean;
+  maskedDefaultSipPassword?: string | null;
+  globalAutomationRule?: PlatformGlobalAutomationRule;
+  packs: AiCallMinutePack[];
+  updatedAt: string;
 }

@@ -991,6 +991,38 @@ interface NavSection {
           </div>
         } @else {
           <main class="flex-1 p-4 sm:p-6 space-y-5">
+            <!-- Super Admin Support Mode Banner -->
+            @if (saas.isSupportMode() && saas.activeTenant(); as supportTenant) {
+              <div class="rounded-2xl border border-amber-300 bg-amber-50/95 dark:border-amber-400/40 dark:bg-amber-500/15 backdrop-blur-md p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+                    <mat-icon class="!text-[20px] !w-5 !h-5">support_agent</mat-icon>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <p class="text-sm font-bold text-slate-950 dark:text-white">
+                        {{ i18n.bi('Super Admin Support Mode', 'সুপার অ্যাডমিন সাপোর্ট মোড') }} — {{ supportTenant.name }}
+                      </p>
+                      <span class="rounded-md bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950 dark:text-amber-200">
+                        /store/{{ supportTenant.slug }}
+                      </span>
+                    </div>
+                    <p class="mt-0.5 text-xs text-slate-700 dark:text-neutral-300">
+                      {{ i18n.bi('Acting as Store Admin. All operational changes are recorded in the Staff Audit Log.', 'স্টোর অ্যাডমিন হিসেবে কাজ করছেন। সকল পরিবর্তন স্বয়ংক্রিয়ভাবে স্টাফ অডিট লগে সংরক্ষিত হবে।') }}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="exitSupportModeToSuperAdmin()"
+                  class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 whitespace-nowrap shrink-0"
+                >
+                  <mat-icon class="!text-[16px] !w-4 !h-4">exit_to_app</mat-icon>
+                  <span>{{ i18n.bi('Exit back to Super Admin', 'সুপার অ্যাডমিনে ফিরে যান') }}</span>
+                </button>
+              </div>
+            }
+
             <!-- Grace Period Warning Banner (Active after package expiry until grace period ends; Storefront & Admin stay live) -->
             @if (!isSubscriptionLocked() && saas.activeTenant() && saas.activeSubscriptionLifecycle().inGracePeriod) {
               <div class="rounded-2xl border border-amber-300/90 dark:border-amber-400/35 bg-amber-50/90 dark:bg-amber-500/12 backdrop-blur-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs">
@@ -1741,6 +1773,7 @@ export class StoreAdminShell {
   readonly modalPackageId = signal<string>('starter');
 
   readonly isSubscriptionLocked = computed(() => {
+    if (this.saas.isSupportMode()) return false;
     if (!this.fb.authReady() || !this.saas.userContextReady()) return false;
     if (!this.fb.isSignedIn() || !this.fb.currentUser()?.emailVerified) return false;
     if (!this.saas.activeTenant()) return true;
@@ -1781,6 +1814,7 @@ export class StoreAdminShell {
     if (clean.startsWith('/admin/fraud-checker-api')) return this.i18n.bi('Fraud Checker API', 'ফ্রড চেকার এপিআই');
     if (clean.startsWith('/admin/fraud-shield')) return this.i18n.bi('Fraud Shield', 'ফ্রড শিল্ড');
     if (clean.startsWith('/admin/pixel-isolate')) return this.i18n.bi('Pixel Isolate', 'পিক্সেল আইসোলেট');
+    if (clean.startsWith('/admin/ai-call-agent')) return this.i18n.bi('AI Call Agent', 'AI কল এজেন্ট');
     if (clean.startsWith('/admin/products')) return this.i18n.bi('Products', 'পণ্য');
     if (clean.startsWith('/admin/catalog')) return this.i18n.bi('Categories', 'ক্যাটাগরি');
     if (clean.startsWith('/admin/customers')) return this.i18n.bi('Customers', 'কাস্টমার');
@@ -1922,6 +1956,7 @@ export class StoreAdminShell {
       groups: [
         { id: 'fraud_checker_api', labelKey: 'nav.fraud_checker_api', icon: 'verified_user', route: '/admin/fraud-checker-api', highlighted: true },
         { id: 'pixel_isolate', labelKey: 'nav.pixel_isolate', icon: 'ads_click', route: '/admin/pixel-isolate', highlighted: true },
+        { id: 'ai_call_agent', labelKey: 'nav.ai_call_agent', icon: 'record_voice_over', route: '/admin/ai-call-agent', highlighted: true },
       ],
     },
     {
@@ -2487,6 +2522,12 @@ export class StoreAdminShell {
       this.doc.documentElement.classList.toggle('dark', next);
       localStorage.setItem(ADMIN_THEME_STORAGE_KEY, next ? 'dark' : 'light');
     }
+  }
+
+  exitSupportModeToSuperAdmin(): void {
+    this.saas.exitSupportMode();
+    this.toast.show('Exited Support Mode', 'Returned to Super Admin control plane.', 'default');
+    void this.router.navigate(['/super-admin']);
   }
 
   async signOut(): Promise<void> {

@@ -9,6 +9,8 @@ import { ProductReview, StoreBlogPost, StoreMediaAsset, sanitizeId } from '../..
 import { AdminI18nService } from '../../../core/services/admin-i18n.service';
 import { SaasStoreService } from '../../../core/services/saas-store.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { uploadCompressedImageForTenant } from '../../../core/utils/image-compress.util';
+import { TenantAdminService } from '../services/tenant-admin.service';
 import { TenantContentService } from '../services/tenant-content.service';
 
 const STARTER_ASSETS: { title: string; url: string; folder: StoreMediaAsset['folder'] }[] = [
@@ -235,6 +237,34 @@ const STARTER_ASSETS: { title: string; url: string; folder: StoreMediaAsset['fol
                 <span>{{ i18n.bi('Asset Title', 'ছবির নাম') }}</span>
                 <input formControlName="title" placeholder="Eid Collection Banner" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2" />
               </label>
+
+              <div class="rounded-lg border border-dashed border-zinc-300 bg-zinc-50/75 p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800">
+                    <mat-icon class="!text-[15px] !w-4 !h-4" [class.animate-spin]="uploadingMedia()">
+                      {{ uploadingMedia() ? 'progress_activity' : 'cloud_upload' }}
+                    </mat-icon>
+                    <span>
+                      {{ uploadingMedia() ? i18n.bi('Uploading...', 'আপলোড হচ্ছে...') : i18n.bi('Upload Image (Auto-Compress)', 'ছবি আপলোড (অটো-কম্প্রেস)') }}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      class="hidden"
+                      [disabled]="uploadingMedia()"
+                      (change)="onMediaFileSelected($event)"
+                    />
+                  </label>
+                  @if (mediaCompressionNote()) {
+                    <span class="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
+                      {{ mediaCompressionNote() }}
+                    </span>
+                  }
+                </div>
+                <p class="text-[11px] text-zinc-500">
+                  {{ i18n.bi('Auto-compresses & saves straight into the selected folder.', 'ছবি অপ্টিমাইজ হয়ে সরাসরি নির্বাচিত ফোল্ডারে যুক্ত হবে।') }}
+                </p>
+              </div>
 
               <label class="block font-medium text-zinc-700">
                 <span>{{ i18n.bi('Image URL (HTTPS or /src/assets/...)', 'ছবির URL') }}</span>
@@ -559,6 +589,7 @@ export class AdminContentPage {
 
   readonly saas = inject(SaasStoreService);
   readonly content = inject(TenantContentService);
+  readonly tenantAdmin = inject(TenantAdminService);
   readonly i18n = inject(AdminI18nService);
 
   private readonly routeTab = toSignal(
@@ -568,6 +599,8 @@ export class AdminContentPage {
 
   readonly activeTab = computed(() => this.routeTab());
   readonly saving = signal(false);
+  readonly uploadingMedia = signal(false);
+  readonly mediaCompressionNote = signal<string | null>(null);
   readonly editingBlogId = signal<string | null>(null);
   readonly selectedFolder = signal<'ALL' | StoreMediaAsset['folder']>('ALL');
   readonly mediaFolders: ('ALL' | StoreMediaAsset['folder'])[] = ['ALL', 'PRODUCTS', 'BANNERS', 'BLOG', 'GENERAL'];
@@ -701,6 +734,51 @@ export class AdminContentPage {
       this.toast.show('Upload failed', err instanceof Error ? err.message : 'Unable to save media.', 'danger');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async onMediaFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (input) input.value = '';
+    if (!file) return;
+    const tenantId = this.saas.activeTenant()?.id;
+    if (!tenantId) {
+      this.toast.show('Store missing', 'Select an active store before uploading media.', 'warning');
+      return;
+    }
+
+    this.uploadingMedia.set(true);
+    try {
+      const token = await this.tenantAdmin.getAuthBearer();
+      const uploaded = await uploadCompressedImageForTenant({
+        tenantId,
+        file,
+        bearerToken: token,
+      });
+      const currentTitle = this.mediaForm.controls.title.value.trim();
+      const derivedTitle =
+        currentTitle ||
+        file.name
+          .replace(/\.[^.]+$/, '')
+          .replace(/[-_]+/g, ' ')
+          .trim() ||
+        'Uploaded Asset';
+      const folder = this.mediaForm.controls.folder.value || 'PRODUCTS';
+      await this.content.addMediaAsset({
+        title: derivedTitle,
+        url: uploaded.url,
+        folder,
+      });
+      const origKb = Math.max(1, Math.round(uploaded.originalBytes / 1024));
+      const compKb = Math.max(1, Math.round(uploaded.compressedBytes / 1024));
+      this.mediaCompressionNote.set(`${origKb} KB → ${compKb} KB`);
+      this.mediaForm.reset({ title: '', url: '', folder });
+      this.toast.show('Image uploaded to gallery', `${derivedTitle} (${origKb} KB → ${compKb} KB)`, 'success');
+    } catch (err) {
+      this.toast.show('Upload failed', err instanceof Error ? err.message : 'Unable to upload image.', 'danger');
+    } finally {
+      this.uploadingMedia.set(false);
     }
   }
 

@@ -190,6 +190,7 @@ const FEATURE_THEME_MAP: Record<string, string> = {
   payment_gateways: 'green',
   social_login: 'rose',
   meta_pixel_isolate: 'blue',
+  ai_call_agent: 'violet',
   tiktok_pixel: 'obsidian',
   gtm_datalayer: 'indigo',
   facebook_catalog: 'blue',

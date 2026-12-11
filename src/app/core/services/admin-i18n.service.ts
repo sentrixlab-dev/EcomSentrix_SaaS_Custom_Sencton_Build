@@ -15,6 +15,7 @@ const DICT: Record<string, { en: string; bn: string }> = {
   'nav.fraud_shield': { en: 'Fraud Shield & Blocker', bn: 'ফ্রড শিল্ড ও ব্লকার' },
   'nav.fraud_checker_api': { en: 'Fraud Checker API', bn: 'ফ্রড চেকার এপিআই' },
   'nav.pixel_isolate': { en: 'Pixel Isolate', bn: 'পিক্সেল আইসোলেট' },
+  'nav.ai_call_agent': { en: 'AI Call Agent', bn: 'AI কল এজেন্ট' },
   'nav.products_catalog': { en: 'Products & Catalog', bn: 'পণ্য ও ক্যাটালগ' },
   'nav.products_all': { en: 'All Products', bn: 'সকল পণ্য' },
   'nav.categories': { en: 'Categories', bn: 'ক্যাটাগরি' },

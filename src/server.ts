@@ -6,8 +6,10 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { WebSocketServer } from 'ws';
 import { computeFraudTokenHash } from './app/core/models/saas.models';
 import { registerFraudBlockListener, runFraudCheckEngine } from './server/fraud/fraud-engine';
 import {
@@ -26,19 +28,41 @@ import {
 } from './server/pixel/engine';
 import { createPixelApiRouter } from './server/pixel/routes';
 import { createPaymentsApiRouter } from './server/payments/routes';
+import { findCourierParcelForTracking } from './server/courier/engine';
+import { createCourierApiRouter } from './server/courier/routes';
+import { getAzureSpeechServerConfig } from './server/ai-call/engine';
+import { createAiCallApiRouter } from './server/ai-call/routes';
+import { createMediaApiRouter, registerUploadsStaticRoute } from './server/media/routes';
+import {
+  buildSanitizedStateExportBundle,
+  enqueueCloudStateBackup,
+  flushAllCloudBackupsNow,
+  getStorageHealthSummary,
+} from './server/storage/cloud-state-sync';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(
-  express.json({
-    limit: '1mb',
-    verify: (req, _res, buf) => {
-      (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
-    },
-  }),
-);
+
+const mediaUploadJsonParser = express.json({ limit: '6mb' });
+app.post('/api/v1/merchant/stores/:storeId/media/upload', mediaUploadJsonParser);
+app.post('/v1/merchant/stores/:storeId/media/upload', mediaUploadJsonParser);
+app.post('/api/v1/ai-calls/stores/:storeId/dedicated-numbers/order', mediaUploadJsonParser);
+
+const defaultJsonParser = express.json({
+  limit: '1mb',
+  verify: (req, _res, buf) => {
+    (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+  },
+});
+app.use((req, res, next) => {
+  if (req.path.endsWith('/media/upload') || req.path.endsWith('/dedicated-numbers/order')) {
+    next();
+    return;
+  }
+  defaultJsonParser(req, res, next);
+});
 
 const angularApp = new AngularNodeAppEngine();
 
@@ -54,10 +78,20 @@ function normalizeBdPhoneServer(raw: string): string {
  * Mobile & PWA API Readiness: Health Endpoint
  */
 app.get('/api/v1/health', (_req, res) => {
+  const azureCfg = getAzureSpeechServerConfig();
   res.json({
     ok: true,
     service: 'bd-commerce-saas-api',
     version: '1.1.0',
+    geminiConfigured: Boolean(
+      process.env['GEMINI_API_KEY']?.trim() ||
+        process.env['GOOGLE_API_KEY']?.trim() ||
+        process.env['API_KEY']?.trim(),
+    ),
+    azureSpeechConfigured: azureCfg.configured,
+    azureKeyFound: azureCfg.keyFound,
+    azureRegionFound: azureCfg.regionFound,
+    azureSpeechRegion: azureCfg.region || null,
     timestamp: new Date().toISOString(),
   });
 });
@@ -371,6 +405,7 @@ interface ServerMerchantCatalog {
   blogs: Record<string, unknown>[];
   campaigns?: Record<string, unknown>[];
   notifications?: Record<string, unknown>[];
+  activityLogs?: Record<string, unknown>[];
 }
 
 interface ServerSessionRecord {
@@ -395,7 +430,6 @@ const SESSION_SIGNING_KEY = process.env['SESSION_SECRET']?.trim() || randomBytes
 const MERCHANT_SESSION_COOKIE = 'es_merchant_sid';
 const MERCHANT_DATA_FILE = join(process.cwd(), '.data', 'merchant-store.json');
 const SUPER_ADMIN_EMAILS_SERVER = new Set([
-  'sentrixlab@gmail.com',
   'shopnohinbalokbd@gmail.com',
   'ahmedbijoybd@gmail.com',
 ]);
@@ -473,7 +507,9 @@ async function checkFirebaseUserOwnsTenant(
 ): Promise<boolean> {
   const serverStore = merchantStoresById.get(tenantId);
   if (serverStore) {
-    return serverStore['ownerUid'] === uid;
+    if (serverStore['ownerUid'] === uid) return true;
+    const staff = serverStore['staffUids'];
+    return Array.isArray(staff) && staff.includes(uid);
   }
   try {
     const cfg = JSON.parse(readFileSync(join(process.cwd(), 'firebase-applet-config.json'), 'utf8')) as {
@@ -686,9 +722,33 @@ function persistStoreToDisk(): void {
     writeFileSync(tmpPath, JSON.stringify(snapshot, null, 2), { encoding: 'utf8', mode: 0o600 });
     renameSync(tmpPath, MERCHANT_DATA_FILE);
     lastLoadedMtimeMs = statSync(MERCHANT_DATA_FILE).mtimeMs;
+    enqueueCloudStateBackup('merchant-store', MERCHANT_DATA_FILE, snapshot);
   } catch (err) {
     console.error('Failed to persist merchant store to disk:', err);
   }
+}
+
+async function authorizeServerMerchantStore(
+  req: express.Request,
+  res: express.Response,
+  storeId: string,
+): Promise<{ actor: ResolvedFraudActor; store: Record<string, unknown> } | null> {
+  const actor = await resolveAuthenticatedActor(req);
+  if (!actor) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return null;
+  }
+  const existing = merchantStoresById.get(storeId);
+  if (!existing) {
+    res.status(404).json({ error: 'Store not found.' });
+    return null;
+  }
+  const allowed = await actor.authorizeTenant(storeId);
+  if (!allowed) {
+    res.status(403).json({ error: 'Access denied for this store.' });
+    return null;
+  }
+  return { actor, store: existing };
 }
 
 // Initial hydration + keep synchronized across Vite SSR module reloads
@@ -1761,23 +1821,12 @@ app.post('/api/v1/merchant/stores', (req, res) => {
   res.status(201).json({ store: sanitizedTenant });
 });
 
-app.patch('/api/v1/merchant/stores/:storeId', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
-  if (!account.emailVerified) {
-    res.status(403).json({ error: 'Please verify your email address first.' });
-    return;
-  }
-
+app.patch('/api/v1/merchant/stores/:storeId', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const { actor, store: existing } = authCtx;
+  const ownerUid = String(existing['ownerUid'] || actor.uid);
 
   const patch = req.body?.patch;
   if (!patch || typeof patch !== 'object') {
@@ -1807,7 +1856,7 @@ app.patch('/api/v1/merchant/stores/:storeId', (req, res) => {
     ...filteredPatch,
     id: existing['id'],
     slug: existing['slug'],
-    ownerUid: account.uid,
+    ownerUid,
     subscriptionStatus: existing['subscriptionStatus'],
     active: Boolean(existing['active']),
     storageSource: 'SERVER',
@@ -1845,7 +1894,7 @@ app.patch('/api/v1/merchant/stores/:storeId', (req, res) => {
         : `${storeName} (/${updatedStore['slug']}) cleared its custom domain mapping.`,
       tenantId: storeId,
       tenantName: storeName,
-      actorUid: account.uid,
+      actorUid: actor.uid,
       targetTab: 'tenants',
     });
   }
@@ -2364,25 +2413,45 @@ app.post('/api/v1/super-admin/notifications/dispatch', async (req, res) => {
   res.json({ dispatched });
 });
 
-app.get('/api/v1/merchant/stores/:storeId/catalog', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account) {
-    res.status(401).json({ error: 'Authentication required.' });
+app.get('/api/v1/super-admin/storage/health', async (req, res) => {
+  const admin = await verifySuperAdminFirebaseToken(req);
+  if (!admin) {
+    res.status(401).json({ error: 'Super Admin authentication required.' });
     return;
   }
-  if (!account.emailVerified) {
-    res.status(403).json({ error: 'Please verify your email address first.' });
+  res.json(getStorageHealthSummary());
+});
+
+app.post('/api/v1/super-admin/storage/sync', async (req, res) => {
+  const admin = await verifySuperAdminFirebaseToken(req);
+  if (!admin) {
+    res.status(401).json({ error: 'Super Admin authentication required.' });
     return;
   }
+  const syncResult = await flushAllCloudBackupsNow();
+  res.json({
+    ...syncResult,
+    health: getStorageHealthSummary(),
+  });
+});
+
+app.get('/api/v1/super-admin/storage/export', async (req, res) => {
+  const admin = await verifySuperAdminFirebaseToken(req);
+  if (!admin) {
+    res.status(401).json({ error: 'Super Admin authentication required.' });
+    return;
+  }
+  res.json(buildSanitizedStateExportBundle());
+});
+
+app.get('/api/v1/merchant/stores/:storeId/catalog', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
   let catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog) {
-    catalog = buildStarterServerCatalog(storeId, account.uid);
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
     merchantCatalogByTenantId.set(storeId, catalog);
   }
   res.json({
@@ -2392,21 +2461,14 @@ app.get('/api/v1/merchant/stores/:storeId/catalog', (req, res) => {
     incompleteOrders: catalog.incompleteOrders ?? [],
     reviews: catalog.reviews,
     notifications: catalog.notifications ?? [],
+    activityLogs: catalog.activityLogs ?? [],
   });
 });
 
-app.patch('/api/v1/merchant/stores/:storeId/notifications/read-all', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.patch('/api/v1/merchant/stores/:storeId/notifications/read-all', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
   const catalog = merchantCatalogByTenantId.get(storeId);
   if (catalog && Array.isArray(catalog.notifications)) {
     catalog.notifications = catalog.notifications.map((n) => ({ ...n, isRead: true }));
@@ -2415,19 +2477,11 @@ app.patch('/api/v1/merchant/stores/:storeId/notifications/read-all', (req, res) 
   res.json({ ok: true });
 });
 
-app.patch('/api/v1/merchant/stores/:storeId/notifications/:notifId/read', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.patch('/api/v1/merchant/stores/:storeId/notifications/:notifId/read', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
   const notifId = String(req.params['notifId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
   const catalog = merchantCatalogByTenantId.get(storeId);
   if (catalog && Array.isArray(catalog.notifications)) {
     catalog.notifications = catalog.notifications.map((n) =>
@@ -2438,19 +2492,11 @@ app.patch('/api/v1/merchant/stores/:storeId/notifications/:notifId/read', (req, 
   res.json({ ok: true });
 });
 
-app.delete('/api/v1/merchant/stores/:storeId/notifications/:notifId', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.delete('/api/v1/merchant/stores/:storeId/notifications/:notifId', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
   const notifId = String(req.params['notifId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
   const catalog = merchantCatalogByTenantId.get(storeId);
   if (catalog && Array.isArray(catalog.notifications)) {
     catalog.notifications = catalog.notifications.filter((n) => n['id'] !== notifId);
@@ -2459,18 +2505,10 @@ app.delete('/api/v1/merchant/stores/:storeId/notifications/:notifId', (req, res)
   res.json({ ok: true });
 });
 
-app.post('/api/v1/merchant/stores/:storeId/notifications/bulk-action', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.post('/api/v1/merchant/stores/:storeId/notifications/bulk-action', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
   const action = req.body?.action === 'mark_read' ? 'mark_read' : req.body?.action === 'delete' ? 'delete' : null;
   const ids = Array.isArray(req.body?.ids)
     ? req.body.ids.filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0).slice(0, 500)
@@ -2494,18 +2532,11 @@ app.post('/api/v1/merchant/stores/:storeId/notifications/bulk-action', (req, res
   res.json({ ok: true, count: ids.length });
 });
 
-app.post('/api/v1/merchant/stores/:storeId/products', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.post('/api/v1/merchant/stores/:storeId/products', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
   const prod = req.body?.product;
   if (!prod || typeof prod !== 'object' || typeof prod.id !== 'string' || typeof prod.name !== 'string') {
     res.status(400).json({ error: 'Invalid product payload.' });
@@ -2513,7 +2544,7 @@ app.post('/api/v1/merchant/stores/:storeId/products', (req, res) => {
   }
   let catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog) {
-    catalog = buildStarterServerCatalog(storeId, account.uid);
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
     merchantCatalogByTenantId.set(storeId, catalog);
   }
   const nowIso = new Date().toISOString();
@@ -2529,8 +2560,8 @@ app.post('/api/v1/merchant/stores/:storeId/products', (req, res) => {
   const sanitizedProd: Record<string, unknown> = {
     id: safeId,
     tenantId: storeId,
-    ownerUid: account.uid,
-    staffUids: [account.uid],
+    ownerUid,
+    staffUids: Array.isArray(authCtx.store['staffUids']) ? authCtx.store['staffUids'] : [ownerUid],
     name: prod.name.trim().slice(0, 140),
     slug:
       typeof prod.slug === 'string'
@@ -2571,18 +2602,151 @@ app.post('/api/v1/merchant/stores/:storeId/products', (req, res) => {
   res.json({ product: sanitizedProd, products: catalog.products });
 });
 
-app.post('/api/v1/merchant/stores/:storeId/categories', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.post('/api/v1/merchant/stores/:storeId/products/batch', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
+  const rawList = Array.isArray(req.body?.products) ? req.body.products : [];
+  if (rawList.length === 0 || rawList.length > 300) {
+    res.status(400).json({ error: 'Provide between 1 and 300 products for batch import.' });
     return;
   }
+  let catalog = merchantCatalogByTenantId.get(storeId);
+  if (!catalog) {
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
+    merchantCatalogByTenantId.set(storeId, catalog);
+  }
+  const nowIso = new Date().toISOString();
+  const imported: Record<string, unknown>[] = [];
+  for (const prod of rawList) {
+    if (!prod || typeof prod !== 'object' || typeof prod['name'] !== 'string') continue;
+    const rawId = typeof prod['id'] === 'string' && prod['id'].trim()
+      ? prod['id']
+      : `prd_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`;
+    const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
+    if (!safeId) continue;
+    const sanitizedProd: Record<string, unknown> = {
+      id: safeId,
+      tenantId: storeId,
+      ownerUid,
+      staffUids: Array.isArray(authCtx.store['staffUids']) ? authCtx.store['staffUids'] : [ownerUid],
+      name: String(prod['name']).trim().slice(0, 140),
+      slug:
+        typeof prod['slug'] === 'string'
+          ? prod['slug'].toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 100)
+          : safeId,
+      categoryId: typeof prod['categoryId'] === 'string' ? prod['categoryId'].slice(0, 100) : '',
+      categoryName: typeof prod['categoryName'] === 'string' ? prod['categoryName'].trim().slice(0, 80) : 'General',
+      sku: typeof prod['sku'] === 'string' ? prod['sku'].trim().slice(0, 64) : '',
+      regularPrice: Math.max(0, Number(prod['regularPrice']) || 0),
+      salePrice: Math.max(0, Number(prod['salePrice']) || 0),
+      purchaseCost: Math.max(0, Number(prod['purchaseCost']) || 0),
+      stockQty: Math.max(0, Math.floor(Number(prod['stockQty']) || 0)),
+      openingStock: Math.max(0, Math.floor(Number(prod['stockQty']) || 0)),
+      lowStockThreshold: 5,
+      desktopImage:
+        sanitizeSafeAssetUrl(prod['desktopImage']) ||
+        '/src/assets/images/product_panjabi_navy_1795042507249.jpg',
+      description: typeof prod['description'] === 'string' ? prod['description'].trim().slice(0, 2000) : '',
+      tags: ['featured'],
+      variants: [],
+      status: 'ACTIVE',
+      updatedAt: nowIso,
+      createdAt: nowIso,
+    };
+    const idx = catalog.products.findIndex((p) => p['id'] === safeId);
+    if (idx >= 0) {
+      catalog.products[idx] = sanitizedProd;
+    } else {
+      imported.push(sanitizedProd);
+    }
+  }
+  catalog.products = [...imported, ...catalog.products];
+  persistStoreToDisk();
+  res.status(201).json({ importedCount: imported.length, products: catalog.products });
+});
+
+app.get('/api/v1/merchant/stores/:storeId/activity-logs', async (req, res) => {
+  const storeId = String(req.params['storeId'] || '').trim();
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const catalog = merchantCatalogByTenantId.get(storeId);
+  res.json({ logs: catalog?.activityLogs ?? [] });
+});
+
+app.post('/api/v1/merchant/stores/:storeId/activity-logs', async (req, res) => {
+  const storeId = String(req.params['storeId'] || '').trim();
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
+  let catalog = merchantCatalogByTenantId.get(storeId);
+  if (!catalog) {
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
+    merchantCatalogByTenantId.set(storeId, catalog);
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const allowedActions = new Set([
+    'ORDER_STATUS_CHANGED',
+    'ORDER_EDITED',
+    'ORDER_CREATED',
+    'COURIER_BOOKED',
+    'PRODUCT_CREATED',
+    'PRODUCT_UPDATED',
+    'PRODUCT_BULK_IMPORTED',
+    'STOCK_ADJUSTED',
+    'SETTINGS_UPDATED',
+    'STAFF_ADDED',
+  ]);
+  const allowedEntities = new Set(['ORDER', 'COURIER', 'PRODUCT', 'SETTINGS', 'STAFF']);
+  const action =
+    typeof body['action'] === 'string' && allowedActions.has(body['action'])
+      ? body['action']
+      : 'SETTINGS_UPDATED';
+  const entityType =
+    typeof body['entityType'] === 'string' && allowedEntities.has(body['entityType'])
+      ? body['entityType']
+      : 'SETTINGS';
+  const summary = typeof body['summary'] === 'string' ? body['summary'].trim().slice(0, 240) : '';
+  if (!summary) {
+    res.status(400).json({ error: 'Activity summary is required.' });
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  const logEntry: Record<string, unknown> = {
+    id: `act_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`,
+    tenantId: storeId,
+    ownerUid,
+    staffUids: Array.isArray(authCtx.store['staffUids']) ? authCtx.store['staffUids'] : [ownerUid],
+    actorUid: authCtx.actor.uid,
+    actorEmail: authCtx.actor.email,
+    actorRole: authCtx.actor.isSuperAdmin
+      ? 'SUPER_ADMIN'
+      : ownerUid === authCtx.actor.uid
+        ? 'OWNER'
+        : 'MANAGER',
+    isSupportMode: authCtx.actor.isSuperAdmin && body['isSupportMode'] === true,
+    action,
+    entityType,
+    ...(typeof body['entityId'] === 'string' && body['entityId'].trim()
+      ? { entityId: body['entityId'].trim().slice(0, 128) }
+      : {}),
+    summary,
+    ...(typeof body['metadata'] === 'string' && body['metadata'].trim()
+      ? { metadata: body['metadata'].trim().slice(0, 400) }
+      : {}),
+    createdAt: nowIso,
+  };
+  catalog.activityLogs = [logEntry, ...(catalog.activityLogs ?? [])].slice(0, 250);
+  persistStoreToDisk();
+  res.status(201).json({ log: logEntry });
+});
+
+app.post('/api/v1/merchant/stores/:storeId/categories', async (req, res) => {
+  const storeId = String(req.params['storeId'] || '').trim();
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
   const cat = req.body?.category;
   if (!cat || typeof cat !== 'object' || typeof cat.id !== 'string' || typeof cat.name !== 'string') {
     res.status(400).json({ error: 'Invalid category payload.' });
@@ -2595,15 +2759,15 @@ app.post('/api/v1/merchant/stores/:storeId/categories', (req, res) => {
   }
   let catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog) {
-    catalog = buildStarterServerCatalog(storeId, account.uid);
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
     merchantCatalogByTenantId.set(storeId, catalog);
   }
   const nowIso = new Date().toISOString();
   const sanitizedCat: Record<string, unknown> = {
     id: safeCatId,
     tenantId: storeId,
-    ownerUid: account.uid,
-    staffUids: [account.uid],
+    ownerUid,
+    staffUids: Array.isArray(authCtx.store['staffUids']) ? authCtx.store['staffUids'] : [ownerUid],
     name: cat.name.trim().slice(0, 80),
     slug:
       typeof cat.slug === 'string'
@@ -2623,20 +2787,13 @@ app.post('/api/v1/merchant/stores/:storeId/categories', (req, res) => {
 });
 
 app.post('/api/v1/merchant/stores/:storeId/orders', async (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
   let catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog) {
-    catalog = buildStarterServerCatalog(storeId, account.uid);
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
     merchantCatalogByTenantId.set(storeId, catalog);
   }
 
@@ -2723,8 +2880,8 @@ app.post('/api/v1/merchant/stores/:storeId/orders', async (req, res) => {
   const newOrder: Record<string, unknown> = {
     id: orderId,
     tenantId: storeId,
-    ownerUid: account.uid,
-    staffUids: [account.uid],
+    ownerUid,
+    staffUids: Array.isArray(authCtx.store['staffUids']) ? authCtx.store['staffUids'] : [ownerUid],
     orderNumber,
     customerName,
     customerPhone,
@@ -2809,18 +2966,11 @@ app.post('/api/v1/merchant/stores/:storeId/orders', async (req, res) => {
 });
 
 app.patch('/api/v1/merchant/stores/:storeId/orders/:orderId', async (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
   const storeId = String(req.params['storeId'] || '').trim();
   const orderId = String(req.params['orderId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const { actor } = authCtx;
   const catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog) {
     res.status(404).json({ error: 'Order not found.' });
@@ -2834,7 +2984,7 @@ app.patch('/api/v1/merchant/stores/:storeId/orders/:orderId', async (req, res) =
   const currentOrder = catalog.orders[idx];
   const prevStatus = String(currentOrder['orderStatus'] || 'PENDING');
   const isTerminal = prevStatus === 'CANCELLED' || prevStatus === 'RETURN';
-  const isSuper = SUPER_ADMIN_EMAILS_SERVER.has(account.email.toLowerCase());
+  const isSuper = actor.isSuperAdmin || SUPER_ADMIN_EMAILS_SERVER.has(actor.email.toLowerCase());
   const body = req.body ?? {};
 
   const allowedStatuses = new Set([
@@ -3122,19 +3272,11 @@ app.patch('/api/v1/merchant/stores/:storeId/orders/:orderId', async (req, res) =
   });
 });
 
-app.patch('/api/v1/merchant/stores/:storeId/incomplete-orders/:incompleteId', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.patch('/api/v1/merchant/stores/:storeId/incomplete-orders/:incompleteId', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
   const incompleteId = String(req.params['incompleteId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
   const catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog || !Array.isArray(catalog.incompleteOrders)) {
     res.status(404).json({ error: 'Incomplete order not found.' });
@@ -3337,14 +3479,30 @@ app.post('/api/v1/storefront/stores/:slug/track-order', async (req, res) => {
       const ordPhone = normalizeBdPhoneServer(String(ord['customerPhone'] || ''));
       const fullVerified = Boolean(rawOrderNumber && rawPhone && ordPhone === rawPhone);
       const rawItems = Array.isArray(ord['items']) ? (ord['items'] as Record<string, unknown>[]) : [];
+      const ordNum = String(ord['orderNumber'] || '');
+      const liveParcel = findCourierParcelForTracking({
+        tenantId: String(store['id'] || ''),
+        storeSlug: slug,
+        orderNumber: ordNum,
+        trackingCode: typeof ord['trackingCode'] === 'string' ? ord['trackingCode'] : '',
+      });
+      const resolvedStatus = liveParcel?.mappedOrderStatus || String(ord['orderStatus'] || 'PENDING');
       return {
-        orderNumber: String(ord['orderNumber'] || ''),
-        orderStatus: String(ord['orderStatus'] || 'PENDING'),
+        orderNumber: ordNum,
+        orderStatus: resolvedStatus,
         paymentMethod: String(ord['paymentMethod'] || 'COD'),
         paymentStatus: String(ord['paymentStatus'] || 'UNPAID'),
         deliveryZone: String(ord['deliveryZone'] || 'INSIDE_DHAKA'),
-        courierName: typeof ord['courierName'] === 'string' ? ord['courierName'] : '',
-        trackingCode: typeof ord['trackingCode'] === 'string' ? ord['trackingCode'] : '',
+        courierName: liveParcel?.courierName || (typeof ord['courierName'] === 'string' ? ord['courierName'] : ''),
+        trackingCode: liveParcel?.trackingCode || (typeof ord['trackingCode'] === 'string' ? ord['trackingCode'] : ''),
+        courierRawStatus: liveParcel?.courierRawStatus || '',
+        courierTimeline: (liveParcel?.timeline ?? []).map((ev) => ({
+          status: ev.status,
+          label: ev.label,
+          note: ev.note,
+          provider: ev.provider,
+          timestamp: ev.timestamp,
+        })),
         maskedName: fullVerified ? String(ord['customerName'] || '') : maskCustomerName(String(ord['customerName'] || '')),
         maskedPhone: maskOrderPhone(ordPhone),
         customerAddress: fullVerified ? String(ord['customerAddress'] || '') : '',
@@ -3364,7 +3522,7 @@ app.post('/api/v1/storefront/stores/:slug/track-order', async (req, res) => {
           imageUrl: sanitizeSafeAssetUrl(it['imageUrl']),
         })),
         createdAt: String(ord['createdAt'] || ''),
-        updatedAt: String(ord['updatedAt'] || ''),
+        updatedAt: liveParcel?.updatedAt || String(ord['updatedAt'] || ''),
       };
     });
 
@@ -3424,18 +3582,34 @@ app.post('/api/v1/storefront/stores/:slug/track-order', async (req, res) => {
     const advancePaid = Number(f['advancePaid']?.integerValue ?? f['advancePaid']?.doubleValue ?? 0);
     const grandTotal = Number(f['grandTotal']?.integerValue ?? f['grandTotal']?.doubleValue ?? 0);
 
+    const trackedNum = f['orderNumber']?.stringValue || rawOrderNumber;
+    const liveParcel = findCourierParcelForTracking({
+      tenantId: fsTenant.tenantId,
+      storeSlug: slug,
+      orderNumber: trackedNum,
+      trackingCode: f['trackingCode']?.stringValue || '',
+    });
+
     res.json({
       storeName: fsTenant.name,
       currencySymbol: fsTenant.currencySymbol || '৳',
       orders: [
         {
-          orderNumber: f['orderNumber']?.stringValue || rawOrderNumber,
-          orderStatus: f['orderStatus']?.stringValue || 'PENDING',
+          orderNumber: trackedNum,
+          orderStatus: liveParcel?.mappedOrderStatus || f['orderStatus']?.stringValue || 'PENDING',
           paymentMethod: f['paymentMethod']?.stringValue || 'COD',
           paymentStatus: f['paymentStatus']?.stringValue || 'UNPAID',
           deliveryZone: f['deliveryZone']?.stringValue || 'INSIDE_DHAKA',
-          courierName: f['courierName']?.stringValue || '',
-          trackingCode: f['trackingCode']?.stringValue || '',
+          courierName: liveParcel?.courierName || f['courierName']?.stringValue || '',
+          trackingCode: liveParcel?.trackingCode || f['trackingCode']?.stringValue || '',
+          courierRawStatus: liveParcel?.courierRawStatus || '',
+          courierTimeline: (liveParcel?.timeline ?? []).map((ev) => ({
+            status: ev.status,
+            label: ev.label,
+            note: ev.note,
+            provider: ev.provider,
+            timestamp: ev.timestamp,
+          })),
           maskedName: 'Verified Order',
           maskedPhone: last4 ? `01*****${last4}` : '****',
           customerAddress: '',
@@ -3447,7 +3621,7 @@ app.post('/api/v1/storefront/stores/:slug/track-order', async (req, res) => {
           itemsSummary: f['itemsSummary']?.stringValue || '',
           items: [],
           createdAt: f['createdAt']?.timestampValue || '',
-          updatedAt: f['updatedAt']?.timestampValue || '',
+          updatedAt: liveParcel?.updatedAt || f['updatedAt']?.timestampValue || '',
         },
       ],
     });
@@ -3456,34 +3630,20 @@ app.post('/api/v1/storefront/stores/:slug/track-order', async (req, res) => {
   }
 });
 
-app.get('/api/v1/merchant/stores/:storeId/campaigns', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.get('/api/v1/merchant/stores/:storeId/campaigns', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
-  const catalog = merchantCatalogByTenantId.get(storeId) ?? buildStarterServerCatalog(storeId, account.uid);
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
+  const catalog = merchantCatalogByTenantId.get(storeId) ?? buildStarterServerCatalog(storeId, ownerUid);
   res.json({ campaigns: catalog.campaigns ?? [] });
 });
 
-app.post('/api/v1/merchant/stores/:storeId/campaigns', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.post('/api/v1/merchant/stores/:storeId/campaigns', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
+  const ownerUid = String(authCtx.store['ownerUid'] || authCtx.actor.uid);
   const raw = req.body?.campaign;
   if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string') {
     res.status(400).json({ error: 'Invalid campaign payload.' });
@@ -3491,7 +3651,7 @@ app.post('/api/v1/merchant/stores/:storeId/campaigns', (req, res) => {
   }
   let catalog = merchantCatalogByTenantId.get(storeId);
   if (!catalog) {
-    catalog = buildStarterServerCatalog(storeId, account.uid);
+    catalog = buildStarterServerCatalog(storeId, ownerUid);
     merchantCatalogByTenantId.set(storeId, catalog);
   }
   if (!Array.isArray(catalog.campaigns)) catalog.campaigns = [];
@@ -3515,8 +3675,8 @@ app.post('/api/v1/merchant/stores/:storeId/campaigns', (req, res) => {
   const sanitized: Record<string, unknown> = {
     id: safeId,
     tenantId: storeId,
-    ownerUid: account.uid,
-    staffUids: [account.uid],
+    ownerUid,
+    staffUids: Array.isArray(authCtx.store['staffUids']) ? authCtx.store['staffUids'] : [ownerUid],
     name: raw.name.trim().slice(0, 120) || 'Untitled campaign',
     status,
     format,
@@ -3601,19 +3761,11 @@ app.post('/api/v1/merchant/stores/:storeId/campaigns', (req, res) => {
   res.json({ campaign: sanitized });
 });
 
-app.delete('/api/v1/merchant/stores/:storeId/campaigns/:campaignId', (req, res) => {
-  const account = verifyBearerRequest(req);
-  if (!account || !account.emailVerified) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
+app.delete('/api/v1/merchant/stores/:storeId/campaigns/:campaignId', async (req, res) => {
   const storeId = String(req.params['storeId'] || '').trim();
   const campaignId = String(req.params['campaignId'] || '').trim();
-  const existing = merchantStoresById.get(storeId);
-  if (!existing || existing['ownerUid'] !== account.uid) {
-    res.status(404).json({ error: 'Store not found or access denied.' });
-    return;
-  }
+  const authCtx = await authorizeServerMerchantStore(req, res, storeId);
+  if (!authCtx) return;
   const catalog = merchantCatalogByTenantId.get(storeId);
   if (catalog && Array.isArray(catalog.campaigns)) {
     catalog.campaigns = catalog.campaigns.filter((c) => c['id'] !== campaignId);
@@ -3965,9 +4117,9 @@ app.post('/api/v1/storefront/stores/:slug/reviews', (req, res) => {
 // FRAUD CHECKER API ENGINE, KEY POOL, QUOTAS & VERIFICATION CHANNELS
 // Mounted on both /v1 and /api/v1 before Angular SSR catch-all
 // =============================================================================
-const resolveAuthenticatedActor = async (
+async function resolveAuthenticatedActor(
   req: express.Request,
-): Promise<ResolvedFraudActor | null> => {
+): Promise<ResolvedFraudActor | null> {
   const fbUser = await verifyFirebaseAnyUserToken(req);
   if (fbUser) {
     const isSuperAdmin = SUPER_ADMIN_EMAILS_SERVER.has(fbUser.email);
@@ -3988,12 +4140,15 @@ const resolveAuthenticatedActor = async (
       isSuperAdmin: false,
       authorizeTenant: async (tenantId: string) => {
         const st = merchantStoresById.get(tenantId);
-        return Boolean(st && st['ownerUid'] === serverAccount.uid);
+        if (!st) return false;
+        if (st['ownerUid'] === serverAccount.uid) return true;
+        const staff = st['staffUids'];
+        return Array.isArray(staff) && staff.includes(serverAccount.uid);
       },
     };
   }
   return null;
-};
+}
 
 const fraudApiRouter = createFraudApiRouter({
   verifySuperAdmin: verifySuperAdminFirebaseToken,
@@ -4008,12 +4163,217 @@ const paymentsApiRouter = createPaymentsApiRouter({
   resolveAuthenticatedActor,
 });
 
+const mediaApiRouter = createMediaApiRouter({
+  resolveAuthenticatedActor,
+});
+
+const courierApiRouter = createCourierApiRouter({
+  resolveAuthenticatedActor,
+  onOrderStatusSynced: async ({ tenantId, orderId, orderNumber, mappedOrderStatus, courierName, trackingCode }) => {
+    const cat = merchantCatalogByTenantId.get(tenantId);
+    if (cat) {
+      const target = cat.orders.find(
+        (o) => String(o['id'] || '') === orderId || String(o['orderNumber'] || '') === orderNumber,
+      );
+      if (target) {
+        target['orderStatus'] = mappedOrderStatus;
+        target['courierName'] = courierName;
+        target['trackingCode'] = trackingCode;
+        target['updatedAt'] = new Date().toISOString();
+        persistStoreToDisk();
+      }
+    }
+    if (cachedDemoShowcase && tenantId === 'store_demo') {
+      const target = cachedDemoShowcase.catalog.orders.find(
+        (o) => String(o['id'] || '') === orderId || String(o['orderNumber'] || '') === orderNumber,
+      );
+      if (target) {
+        target['orderStatus'] = mappedOrderStatus;
+        target['courierName'] = courierName;
+        target['trackingCode'] = trackingCode;
+        target['updatedAt'] = new Date().toISOString();
+      }
+    }
+    if (mappedOrderStatus === 'DELIVERED' || mappedOrderStatus === 'RETURN') {
+      await handleOrderLifecycleMilestone({
+        tenantId,
+        orderId,
+        orderStatus: mappedOrderStatus,
+      }).catch(() => undefined);
+    }
+  },
+});
+
+const aiCallWss = new WebSocketServer({ noServer: true });
+const aiCallBundle = createAiCallApiRouter({
+  resolveAuthenticatedActor,
+  verifySuperAdmin: verifySuperAdminFirebaseToken,
+  onOrderOutcome: async ({
+    tenantId,
+    orderId,
+    incompleteOrderId,
+    outcome,
+    callbackAt,
+    updatedAddress,
+    alternatePhone,
+    summary,
+  }) => {
+    const nowIso = new Date().toISOString();
+    const mappedStatus =
+      outcome === 'CONFIRMED'
+        ? 'CONFIRMED'
+        : outcome === 'HOLD'
+          ? 'HOLD'
+          : outcome === 'CANCELLED'
+            ? 'CANCELLED'
+            : null;
+    const cleanAddress = typeof updatedAddress === 'string' && updatedAddress.trim().length >= 5
+      ? updatedAddress.trim().slice(0, 220)
+      : '';
+    const cleanAltPhone = typeof alternatePhone === 'string' && alternatePhone.replace(/\D/g, '').length >= 7
+      ? alternatePhone.trim().slice(0, 24)
+      : '';
+
+    const applyToCatalog = (cat: ServerMerchantCatalog, persist: boolean): boolean => {
+      let changed = false;
+      if (orderId && (mappedStatus || cleanAddress || cleanAltPhone)) {
+        const idx = cat.orders.findIndex((o) => String(o['id'] || '') === orderId);
+        if (idx >= 0) {
+          const ord = cat.orders[idx];
+          const prevStatus = String(ord['orderStatus'] || 'PENDING');
+          const items = Array.isArray(ord['items']) ? (ord['items'] as Record<string, unknown>[]) : [];
+          if (mappedStatus && prevStatus === 'PENDING' && mappedStatus === 'CONFIRMED') {
+            for (const it of items) {
+              const pIdx = cat.products.findIndex((p) => p['id'] === it['productId']);
+              if (pIdx >= 0) {
+                const curQty = Number(cat.products[pIdx]['stockQty'] ?? 0);
+                cat.products[pIdx] = {
+                  ...cat.products[pIdx],
+                  stockQty: Math.max(0, curQty - Number(it['qty'] ?? 1)),
+                  updatedAt: nowIso,
+                };
+              }
+            }
+          } else if (
+            mappedStatus &&
+            prevStatus !== 'PENDING' &&
+            prevStatus !== 'CANCELLED' &&
+            prevStatus !== 'RETURN' &&
+            mappedStatus === 'CANCELLED'
+          ) {
+            for (const it of items) {
+              const pIdx = cat.products.findIndex((p) => p['id'] === it['productId']);
+              if (pIdx >= 0) {
+                const curQty = Number(cat.products[pIdx]['stockQty'] ?? 0);
+                cat.products[pIdx] = {
+                  ...cat.products[pIdx],
+                  stockQty: curQty + Number(it['qty'] ?? 1),
+                  updatedAt: nowIso,
+                };
+              }
+            }
+          }
+          const extraParts: string[] = [];
+          if (callbackAt) extraParts.push(`Callback: ${callbackAt.slice(0, 10)}`);
+          if (cleanAltPhone) extraParts.push(`Alt Phone: ${cleanAltPhone}`);
+          const noteAppend = extraParts.length > 0
+            ? `[AI Call] ${summary} (${extraParts.join(' · ')})`
+            : `[AI Call] ${summary}`;
+          cat.orders[idx] = {
+            ...ord,
+            ...(mappedStatus ? { orderStatus: mappedStatus } : {}),
+            ...(cleanAddress ? { customerAddress: cleanAddress } : {}),
+            ...(cleanAltPhone ? { alternatePhone: cleanAltPhone } : {}),
+            isRead: true,
+            adminCallNote: noteAppend.slice(0, 500),
+            updatedAt: nowIso,
+          };
+          changed = true;
+        }
+      }
+      if (incompleteOrderId && Array.isArray(cat.incompleteOrders)) {
+        const iIdx = cat.incompleteOrders.findIndex((inc) => String(inc['id'] || '') === incompleteOrderId);
+        if (iIdx >= 0) {
+          const nextIncStatus = outcome === 'RECOVERED' ? 'RECOVERED' : 'CONTACTED';
+          const altSuffix = cleanAltPhone ? ` (Alt: ${cleanAltPhone})` : '';
+          cat.incompleteOrders[iIdx] = {
+            ...cat.incompleteOrders[iIdx],
+            status: nextIncStatus,
+            ...(cleanAddress ? { customerAddress: cleanAddress } : {}),
+            note: `[AI Call] ${summary}${altSuffix}`.slice(0, 300),
+            updatedAt: nowIso,
+          };
+          changed = true;
+        }
+      }
+      if (changed && persist) {
+        persistStoreToDisk();
+      }
+      return changed;
+    };
+
+    let applied = false;
+    const cat = merchantCatalogByTenantId.get(tenantId);
+    if (cat) {
+      applied = applyToCatalog(cat, true) || applied;
+    }
+    if (cachedDemoShowcase && tenantId === 'store_demo') {
+      applied = applyToCatalog(cachedDemoShowcase.catalog, false) || applied;
+    }
+
+    if (applied && orderId && mappedStatus && ['CONFIRMED', 'DELIVERED', 'CANCELLED'].includes(mappedStatus)) {
+      await handleOrderLifecycleMilestone({
+        tenantId,
+        orderId,
+        orderStatus: mappedStatus as 'CONFIRMED' | 'CANCELLED' | 'DELIVERED',
+      }).catch(() => undefined);
+    }
+
+    return {
+      applied,
+      detail: applied
+        ? `Server order synced -> ${mappedStatus || (cleanAddress ? 'ADDRESS_UPDATED' : outcome)}`
+        : 'Recorded call log',
+    };
+  },
+});
+
+aiCallWss.on('connection', (ws, req) => {
+  void aiCallBundle.handleLiveWebSocketConnection(ws, req.url || '');
+});
+
+app.use('/api', (req, _res, next) => {
+  const cleanPath = req.path;
+  if (
+    cleanPath === '/v1/ai-calls/live' &&
+    req.headers.upgrade?.toLowerCase() === 'websocket' &&
+    !(req.socket as { __aiCallWsHandled?: boolean }).__aiCallWsHandled
+  ) {
+    (req.socket as { __aiCallWsHandled?: boolean }).__aiCallWsHandled = true;
+    req.socket.setTimeout(0);
+    req.socket.setNoDelay(true);
+    req.socket.setKeepAlive(true, 15_000);
+    aiCallWss.handleUpgrade(req, req.socket, Buffer.alloc(0), (ws) => {
+      aiCallWss.emit('connection', ws, req);
+    });
+    return;
+  }
+  next();
+});
+
+registerUploadsStaticRoute(app);
 app.use('/v1', fraudApiRouter);
 app.use('/api/v1', fraudApiRouter);
 app.use('/v1', pixelApiRouter);
 app.use('/api/v1', pixelApiRouter);
 app.use('/v1', paymentsApiRouter);
 app.use('/api/v1', paymentsApiRouter);
+app.use('/v1', mediaApiRouter);
+app.use('/api/v1', mediaApiRouter);
+app.use('/v1', courierApiRouter);
+app.use('/api/v1', courierApiRouter);
+app.use('/v1', aiCallBundle.router);
+app.use('/api/v1', aiCallBundle.router);
 
 /**
  * Serve static files from /browser
@@ -4030,7 +4390,10 @@ interface DynamicSeoMeta {
   title: string;
   description: string;
   ogType: 'website' | 'product' | 'article';
+  siteName?: string;
   imageUrl?: string;
+  priceAmount?: number;
+  priceCurrency?: string;
   canonicalUrl: string;
   jsonLd?: Record<string, unknown>;
 }
@@ -4251,7 +4614,10 @@ async function resolveDynamicSeoMeta(req: express.Request): Promise<DynamicSeoMe
       title: `${productMeta.name} — ${storeName}`,
       description: productMeta.description,
       ogType: 'product',
+      siteName: storeName,
       imageUrl: absImg || undefined,
+      priceAmount: productMeta.price,
+      priceCurrency: 'BDT',
       canonicalUrl,
       jsonLd: {
         '@context': 'https://schema.org',
@@ -4282,7 +4648,10 @@ async function resolveDynamicSeoMeta(req: express.Request): Promise<DynamicSeoMe
       title: `${funnelMeta.headline} — ${storeName}`,
       description: funnelMeta.subheadline,
       ogType: 'product',
+      siteName: storeName,
       imageUrl: absImg || undefined,
+      priceAmount: funnelMeta.price,
+      priceCurrency: 'BDT',
       canonicalUrl,
       jsonLd: {
         '@context': 'https://schema.org',
@@ -4396,7 +4765,15 @@ function injectSeoMetaIntoHtml(html: string, meta: DynamicSeoMeta): string {
   const extraHeadTags = [
     `<link rel="canonical" href="${safeUrl}" />`,
     `<meta property="og:url" content="${safeUrl}" />`,
+    `<meta property="og:site_name" content="${escapeHtmlAttr(meta.siteName || 'Ecomsentrix')}" />`,
     safeImg ? `<meta property="og:image" content="${safeImg}" />` : '',
+    safeImg ? `<meta property="og:image:alt" content="${safeTitle}" />` : '',
+    typeof meta.priceAmount === 'number' && meta.priceAmount > 0
+      ? `<meta property="product:price:amount" content="${escapeHtmlAttr(String(meta.priceAmount))}" />`
+      : '',
+    typeof meta.priceAmount === 'number' && meta.priceAmount > 0
+      ? `<meta property="product:price:currency" content="${escapeHtmlAttr(meta.priceCurrency || 'BDT')}" />`
+      : '',
     `<meta name="twitter:card" content="${safeImg ? 'summary_large_image' : 'summary'}" />`,
     `<meta name="twitter:title" content="${safeTitle}" />`,
     `<meta name="twitter:description" content="${safeDesc}" />`,
@@ -4410,22 +4787,6 @@ function injectSeoMetaIntoHtml(html: string, meta: DynamicSeoMeta): string {
 
   return nextHtml.replace('</head>', `    ${extraHeadTags}\n  </head>`);
 }
-
-/**
- * Prevent missing/stale hashed bundle assets from falling through to HTML SSR.
- */
-app.use((req, res, next) => {
-  if (
-    req.method === 'GET' &&
-    !req.path.startsWith('/api/') &&
-    !req.path.startsWith('/@') &&
-    /\.(?:mjs|js|css|map)$/i.test(req.path)
-  ) {
-    res.status(404).type('text/plain').send('Asset not found');
-    return;
-  }
-  next();
-});
 
 /**
  * Handle all other requests by rendering the Angular application.
@@ -4461,13 +4822,32 @@ app.use((req, res, next) => {
 });
 
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = Number(process.env['PORT'] || 3000);
-  app.listen(port, '0.0.0.0', (error) => {
-    if (error) {
-      throw error;
+  const port = process.env['PORT'] || 3000;
+  const server = createServer(app);
+  server.on('upgrade', (req, socket, head) => {
+    const pathname = (req.url || '').split('?')[0];
+    if (
+      (pathname === '/api/v1/ai-calls/live' || pathname === '/v1/ai-calls/live') &&
+      !(socket as { __aiCallWsHandled?: boolean }).__aiCallWsHandled
+    ) {
+      (socket as { __aiCallWsHandled?: boolean }).__aiCallWsHandled = true;
+      const tcpSocket = socket as {
+        setTimeout?: (ms: number) => void;
+        setNoDelay?: (noDelay?: boolean) => void;
+        setKeepAlive?: (enable?: boolean, initialDelay?: number) => void;
+      };
+      tcpSocket.setTimeout?.(0);
+      tcpSocket.setNoDelay?.(true);
+      tcpSocket.setKeepAlive?.(true, 15_000);
+      aiCallWss.handleUpgrade(req, socket, head, (ws) => {
+        aiCallWss.emit('connection', ws, req);
+      });
+    } else {
+      socket.destroy();
     }
-
-    console.log(`Node Express server listening on http://0.0.0.0:${port}`);
+  });
+  server.listen(port, () => {
+    console.log(`Node Express server listening on http://localhost:${port}`);
   });
 }
 

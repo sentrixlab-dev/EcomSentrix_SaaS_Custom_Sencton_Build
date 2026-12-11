@@ -11,13 +11,12 @@ import { StoreBlogPost, Tenant } from '../../core/models/saas.models';
 import { FontEngineService } from '../../core/services/font-engine.service';
 import { SaasStoreService } from '../../core/services/saas-store.service';
 import { applyClientSeo } from '../../core/utils/seo.util';
-import { SentrixBrandLogo } from './sentrix-commerce/sentrix-brand-logo';
 
 type InfoPageMode = 'about' | 'return-policy' | 'terms' | 'privacy-policy' | 'blog';
 
 @Component({
   selector: 'app-storefront-info-page',
-  imports: [RouterLink, MatIconModule, SentrixBrandLogo],
+  imports: [RouterLink, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -43,19 +42,8 @@ type InfoPageMode = 'about' | 'return-policy' | 'terms' | 'privacy-policy' | 'bl
         <!-- Clean 3-Zone Header -->
         <header class="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
           <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 sm:gap-8 px-4 py-3 sm:px-6">
-            <a [routerLink]="['/store', storeSlug()]" class="inline-flex items-center whitespace-nowrap shrink-0 focus:outline-none">
-              @if (isAmarBazarStore() || isPanjabiStore()) {
-                <app-sentrix-brand-logo
-                  [brandName]="isPanjabiStore() ? 'PANJABI' : (tenant()?.name || 'Amar Bazar')"
-                  [logoUrl]="tenant()?.themeConfig?.builder?.sections?.header?.logoUrl || ''"
-                  [brandDisplay]="isPanjabiStore() ? 'name' : 'logo'"
-                  [logoHeight]="36"
-                  [isAmarBazar]="isAmarBazarStore()"
-                  [isPanjabi]="isPanjabiStore()"
-                />
-              } @else {
-                <span class="text-lg font-bold tracking-tight text-zinc-950">{{ tenant()?.name }}</span>
-              }
+            <a [routerLink]="['/store', storeSlug()]" class="text-lg font-bold tracking-tight text-zinc-950 whitespace-nowrap shrink-0">
+              {{ tenant()?.name }}
             </a>
 
             <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-zinc-600">
@@ -234,17 +222,6 @@ export class StorefrontInfoPage {
   readonly loading = signal(true);
 
   readonly isBn = computed(() => this.tenant()?.themeConfig?.checkoutLanguage === 'BN');
-  readonly isAmarBazarStore = computed(() => {
-    const t = this.tenant();
-    const tpl = t?.themeConfig?.builder?.templateId || t?.themeConfig?.activeThemeId || '';
-    const name = (t?.name || '').toUpperCase();
-    return tpl === 'amar-bazar' || name.includes('AMAR BAZAR') || (t?.name || '').includes('আমার বাজার');
-  });
-  readonly isPanjabiStore = computed(() => {
-    const t = this.tenant();
-    const tpl = t?.themeConfig?.builder?.templateId || t?.themeConfig?.activeThemeId || '';
-    return tpl === 'panjabi';
-  });
 
   readonly storeFontStack = computed(() => {
     const t = this.tenant();

@@ -131,15 +131,6 @@ export const PRESET_FONTS: Omit<CustomFont, 'createdAt'>[] = [
     active: true,
   },
   {
-    id: 'en_jost',
-    scope: 'PLATFORM',
-    language: 'EN',
-    familyName: 'Jost',
-    sourceType: 'GOOGLE',
-    fontUrl: 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap',
-    active: true,
-  },
-  {
     id: 'bn_anek_bangla',
     scope: 'PLATFORM',
     language: 'BN',

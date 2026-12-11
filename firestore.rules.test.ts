@@ -20,11 +20,7 @@ interface SimulatedContext {
 
 const VALID_ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
-const BOOTSTRAPPED_ADMIN_EMAILS = [
-  'sentrixlab@gmail.com',
-  'shopnohinbalokbd@gmail.com',
-  'ahmedbijoybd@gmail.com',
-];
+const BOOTSTRAPPED_ADMIN_EMAILS = ['shopnohinbalokbd@gmail.com', 'ahmedbijoybd@gmail.com'];
 
 function isBootstrappedAdmin(ctx: SimulatedContext): boolean {
   return Boolean(
@@ -181,7 +177,6 @@ describe('Firestore Security Rules — Eight Pillars & Dirty Dozen TDD', () => {
 
   it('enforces email_verified == true and bootstrapped Super Admin emails', () => {
     expect(rulesSource).toContain('request.auth.token.email_verified == true');
-    expect(rulesSource).toContain("request.auth.token.email == 'sentrixlab@gmail.com'");
     expect(rulesSource).toContain("request.auth.token.email == 'shopnohinbalokbd@gmail.com'");
     expect(rulesSource).toContain("request.auth.token.email == 'ahmedbijoybd@gmail.com'");
   });

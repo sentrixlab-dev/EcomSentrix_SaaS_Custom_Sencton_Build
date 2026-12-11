@@ -30,6 +30,12 @@
       "resources": {
         "files": [
           "/assets/**",
+          "!/assets/aistudio/**",
+          "/assets/aistudio/main-letter-final_18cf51aa.png",
+          "/assets/aistudio/new-tex-light_c9f9717b.png",
+          "/assets/aistudio/new-tex-drk_b0e06c2c.png",
+          "/assets/aistudio/neon-ecommerce-background-dark_260d3410.png",
+          "/assets/aistudio/neon-ecommerce-background-light_551b0687.png",
           "/src/assets/**",
           "/*.svg",
           "/*.png",

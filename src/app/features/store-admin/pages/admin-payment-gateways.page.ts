@@ -33,7 +33,6 @@ import {
   extractEmvMerchantSummary,
   isValidEmvCoString,
 } from '../../../core/utils/bangla-qr.util';
-import { BtnBubbles } from '../../../shared/ui/btn-bubbles';
 import { PaySyncMerchantHubComponent } from '../components/paysync-merchant-hub';
 import { TenantAdminService } from '../services/tenant-admin.service';
 
@@ -138,7 +137,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
 
 @Component({
   selector: 'app-admin-payment-gateways-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, BtnBubbles, PaySyncMerchantHubComponent],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, PaySyncMerchantHubComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'closeAllModals()',
@@ -153,13 +152,12 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
               {{ i18n.bi('Payment Gateways', 'পেমেন্ট গেটওয়ে') }}
             </h1>
             <p class="mt-1 text-xs text-slate-500 dark:text-neutral-400">
-              {{ i18n.bi('Manage checkout payment methods, merchant API credentials, Self MFS accounts, and COD rules.', 'চেকআউট পেমেন্ট মেথড, মার্চেন্ট API ক্রেডেনশিয়াল, সেল্ফ MFS অ্যাকাউন্ট এবং COD নিয়মাবলী পরিচালনা করুন।') }}
+              {{ i18n.bi('Manage official merchant API gateways (SSLCommerz, AamarPay, bKash, Nagad), COD rules, Self MFS, and our built-in PaySync Auto-Verify Gateway.', 'অফিশিয়াল মার্চেন্ট API গেটওয়ে (SSLCommerz, AamarPay, বিকাশ, নগদ), COD নিয়মাবলী, সেল্ফ MFS এবং নিজস্ব PaySync অটো-ভেরিফাই গেটওয়ে পরিচালনা করুন।') }}
             </p>
           </div>
 
           <button
             type="button"
-            appBtnBubbles
             [disabled]="saving() || !isDirty()"
             (click)="saveAllChanges()"
             class="inline-flex items-center gap-2 rounded-xl bg-[#f37700] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#dc6b00] disabled:opacity-45 disabled:cursor-not-allowed"
@@ -169,10 +167,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
           </button>
         </div>
 
-        <!-- 4-in-1 Personal MFS Auto-Verify Gateway (Triple-Mode PaySync Hub) -->
-        <app-paysync-merchant-hub [tenant]="tenant" />
-
-        <!-- 8 Payment Gateway Cards Grid (Balanced 2x4 Desktop Layout) -->
+        <!-- ==================== SECTION 1: ORIGINAL OFFICIAL PAYMENT GATEWAYS (2x4 GRID) ==================== -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <!-- 1. COD -->
           <article class="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#171923] p-4 shadow-sm transition-colors">
@@ -184,6 +179,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle Cash on Delivery', 'ক্যাশ অন ডেলিভারি চালু/বন্ধ')"
                   [attr.aria-checked]="codEnabled()"
                   (click)="toggleCod()"
                   [class]="toggleTrackClass(codEnabled(), false)"
@@ -225,6 +221,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle AamarPay', 'AamarPay চালু/বন্ধ')"
                   [attr.aria-checked]="aamarpayEnabled()"
                   [disabled]="!canToggleGateway('aamarpay')"
                   (click)="toggleGateway('aamarpay')"
@@ -274,7 +271,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
             </div>
           </article>
 
-          <!-- 3. bKash -->
+          <!-- 3. bKash Official Merchant API -->
           <article class="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#171923] p-4 shadow-sm transition-colors">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -284,6 +281,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle bKash Merchant API', 'বিকাশ মার্চেন্ট API চালু/বন্ধ')"
                   [attr.aria-checked]="bkashEnabled()"
                   [disabled]="!canToggleGateway('bkash')"
                   (click)="toggleGateway('bkash')"
@@ -333,7 +331,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
             </div>
           </article>
 
-          <!-- 4. Nagad Merchant API -->
+          <!-- 4. Nagad Official Merchant API -->
           <article class="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#171923] p-4 shadow-sm transition-colors">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -343,6 +341,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle Nagad Merchant API', 'নগদ মার্চেন্ট API চালু/বন্ধ')"
                   [attr.aria-checked]="nagadEnabled()"
                   [disabled]="!canToggleGateway('nagad')"
                   (click)="toggleGateway('nagad')"
@@ -402,6 +401,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle SSLCommerz', 'SSLCommerz চালু/বন্ধ')"
                   [attr.aria-checked]="sslcommerzEnabled()"
                   [disabled]="!canToggleGateway('sslcommerz')"
                   (click)="toggleGateway('sslcommerz')"
@@ -462,6 +462,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle Bangla QR', 'Bangla QR চালু/বন্ধ')"
                   [attr.aria-checked]="banglaQrEnabled()"
                   [disabled]="!isBanglaQrConfigured()"
                   (click)="toggleBanglaQr()"
@@ -511,6 +512,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                 <button
                   type="button"
                   role="switch"
+                  [attr.aria-label]="i18n.bi('Toggle Self MFS', 'সেল্ফ MFS চালু/বন্ধ')"
                   [attr.aria-checked]="selfMfsEnabled()"
                   [disabled]="activeSelfMfsCount() === 0"
                   (click)="toggleSelfMfs()"
@@ -604,7 +606,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
           </article>
         </section>
 
-        <!-- Bottom 2-Column Workspace -->
+        <!-- Original 2-Column Workspace: COD Rules + Payment Note / Custom Gateways / Self MFS -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- LEFT COLUMN (8 cols): Cash on Delivery Rules -->
           <div class="lg:col-span-8 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#171923] p-5 sm:p-6 shadow-sm space-y-5">
@@ -804,7 +806,7 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
             </div>
           </div>
 
-          <!-- RIGHT COLUMN (4 cols): Payment Note + Self MFS Accounts -->
+          <!-- RIGHT COLUMN (4 cols): Checkout Payment Note -->
           <div class="lg:col-span-4 space-y-5">
             <!-- Payment Note Card -->
             <div class="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#171923] p-5 sm:p-6 shadow-sm space-y-3">
@@ -813,12 +815,12 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
                   {{ i18n.bi('Payment Note', 'পেমেন্ট নোট') }}
                 </h2>
                 <p class="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-                  {{ i18n.bi('Shown at checkout', 'চেকআউট পেজে কাস্টমারদের দেখানো হবে') }}
+                  {{ i18n.bi('Shown at checkout to guide customers', 'চেকআউট পেজে কাস্টমারদের দেখানো হবে') }}
                 </p>
               </div>
 
               <textarea
-                rows="4"
+                rows="5"
                 maxlength="255"
                 [value]="paymentNote()"
                 (input)="onPaymentNoteInput($any($event.target).value)"
@@ -1043,6 +1045,11 @@ const SELF_MFS_TYPES: { id: SelfMfsAccountType; label: string; labelBn: string }
             </div>
           </div>
         </section>
+
+        <!-- ==================== SECTION 2: BUILT-IN 5-IN-1 PERSONAL MFS AUTO-VERIFY GATEWAY (PAYSYNC) ==================== -->
+        <div class="pt-2">
+          <app-paysync-merchant-hub [tenant]="tenant" />
+        </div>
       }
     </div>
 

@@ -100,11 +100,13 @@ function defaultChannels(seedActive = false): Record<MfsChannel, MfsChannelNumbe
       accountLabel: seedActive ? 'Ecomsentrix Central Upay' : '',
     },
     BANGLA_QR: {
-      enabled: false,
-      accountNumber: '',
+      enabled: seedActive,
+      accountNumber: seedActive ? '01700987654' : '',
       accountType: 'BANGLA_QR',
-      accountLabel: '',
-      qrPayload: '',
+      accountLabel: seedActive ? 'Ecomsentrix Central Bangla QR' : '',
+      qrPayload: seedActive
+        ? '00020101021129370016A00000072701130008017009876545204541153030505802BD5918Ecomsentrix PaySync6005Dhaka6304B1A4'
+        : '',
       qrImageUrl: '',
     },
   };
@@ -167,6 +169,15 @@ function ensureStoreLoaded(): PaymentsPersistenceSnapshot {
         webhookLogs: Array.isArray(parsed.webhookLogs) ? parsed.webhookLogs : [],
         processedIdempotencyKeys: parsed.processedIdempotencyKeys || {},
       };
+      // Auto-upgrade legacy persisted snapshots where Central Pool BANGLA_QR was unconfigured
+      const existingBqr = storeState.superAdminPool.channels.BANGLA_QR;
+      if (
+        !existingBqr ||
+        (!existingBqr.enabled && !existingBqr.accountNumber?.trim() && !existingBqr.qrPayload?.trim())
+      ) {
+        storeState.superAdminPool.channels.BANGLA_QR = { ...initial.superAdminPool.channels.BANGLA_QR };
+        persistStore();
+      }
       return storeState;
     }
   } catch (err) {
@@ -290,6 +301,13 @@ export function isDemoTenant(tenantId: string): boolean {
   return t === 'store_demo_dhaka' || t.startsWith('demo_');
 }
 
+export function isTenantSandboxEnabled(tenantId: string): boolean {
+  const cleanId = sanitizeTenantId(tenantId);
+  if (isDemoTenant(cleanId)) return true;
+  const state = ensureStoreLoaded();
+  return Boolean(state.merchants[cleanId]?.sandboxMode);
+}
+
 export function getOrCreateMerchantConfig(
   tenantId: string,
   brandingHints?: Partial<MerchantBrandingConfig>,
@@ -316,6 +334,7 @@ export function getOrCreateMerchantConfig(
       deviceLabel: null,
       lastHeartbeatAt: null,
       autoSyncToLedger: true,
+      sandboxMode: false,
       updatedAt: ts,
     };
     state.merchants[cleanId] = cfg;
@@ -461,12 +480,16 @@ export function getPublicMerchantPaymentConfig(
     tenantId: cleanId,
     enabled: channels.length > 0,
     activeMode,
-    isDemoSandbox: isDemoTenant(cleanId),
+    isDemoSandbox: isTenantSandboxEnabled(cleanId),
     branding: {
-      storeName: brandingHints?.storeName?.trim() || merchant.branding.storeName,
+      storeName:
+        brandingHints?.storeName?.trim() ||
+        (merchant.branding.storeName !== cleanId ? merchant.branding.storeName : cleanId),
       logoUrl: brandingHints?.logoUrl?.trim() || merchant.branding.logoUrl,
       websiteUrl: brandingHints?.websiteUrl?.trim() || merchant.branding.websiteUrl,
-      supportHotline: brandingHints?.supportHotline?.trim() || merchant.branding.supportHotline,
+      supportHotline:
+        brandingHints?.supportHotline?.trim() ||
+        (merchant.branding.supportHotline !== '01700-000000' ? merchant.branding.supportHotline : '01700-000000'),
       supportWhatsApp: brandingHints?.supportWhatsApp?.trim() || merchant.branding.supportWhatsApp,
       verifiedBadge: merchant.branding.verifiedBadge,
     },
@@ -1392,6 +1415,7 @@ export function updateMerchantPaySyncConfig(
     branding?: Partial<MerchantBrandingConfig>;
     channels?: Partial<Record<MfsChannel, Partial<MfsChannelNumberConfig>>>;
     autoSyncToLedger?: boolean;
+    sandboxMode?: boolean;
   },
 ): MerchantPaySyncConfig {
   const cleanId = sanitizeTenantId(tenantId);
@@ -1406,6 +1430,10 @@ export function updateMerchantPaySyncConfig(
 
   if (typeof patch.autoSyncToLedger === 'boolean') {
     cfg.autoSyncToLedger = patch.autoSyncToLedger;
+  }
+
+  if (typeof patch.sandboxMode === 'boolean') {
+    cfg.sandboxMode = patch.sandboxMode;
   }
 
   if (patch.branding) {
@@ -1434,9 +1462,14 @@ export function updateMerchantPaySyncConfig(
       const incoming = patch.channels[ch];
       if (!incoming) continue;
       const target = cfg.channels[ch];
-      if (typeof incoming.enabled === 'boolean') target.enabled = incoming.enabled;
       if (typeof incoming.accountNumber === 'string') {
-        target.accountNumber = incoming.accountNumber.trim().slice(0, 32);
+        const trimmed = incoming.accountNumber.trim().slice(0, 32);
+        if (ch !== 'BANGLA_QR' && trimmed) {
+          const check = normalizeMfsPhone(trimmed, ch);
+          target.accountNumber = check.valid ? check.display : trimmed;
+        } else {
+          target.accountNumber = trimmed;
+        }
       }
       if (
         incoming.accountType &&
@@ -1452,6 +1485,13 @@ export function updateMerchantPaySyncConfig(
       }
       if (typeof incoming.qrImageUrl === 'string') {
         target.qrImageUrl = incoming.qrImageUrl.trim().slice(0, 500);
+      }
+      if (typeof incoming.enabled === 'boolean') {
+        const hasAccount =
+          ch === 'BANGLA_QR'
+            ? Boolean(target.accountNumber.trim() || target.qrPayload?.trim() || target.qrImageUrl?.trim())
+            : Boolean(target.accountNumber.trim());
+        target.enabled = incoming.enabled && hasAccount;
       }
     }
   }

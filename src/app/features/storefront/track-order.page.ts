@@ -20,7 +20,6 @@ import { OrderStatus, Tenant, normalizeBdPhone } from '../../core/models/saas.mo
 import { FontEngineService } from '../../core/services/font-engine.service';
 import { SaasStoreService } from '../../core/services/saas-store.service';
 import { applyClientSeo } from '../../core/utils/seo.util';
-import { SentrixBrandLogo } from './sentrix-commerce/sentrix-brand-logo';
 
 interface TrackedOrderItem {
   name: string;
@@ -28,6 +27,14 @@ interface TrackedOrderItem {
   qty: number;
   unitSaleSnapshot: number;
   imageUrl?: string;
+}
+
+interface CourierTimelineStep {
+  status: string;
+  label: string;
+  note?: string;
+  provider?: string;
+  timestamp: string;
 }
 
 interface TrackedOrderResult {
@@ -38,6 +45,8 @@ interface TrackedOrderResult {
   deliveryZone: string;
   courierName: string;
   trackingCode: string;
+  courierRawStatus?: string;
+  courierTimeline?: CourierTimelineStep[];
   maskedName: string;
   maskedPhone: string;
   customerAddress: string;
@@ -62,7 +71,7 @@ const PROGRESS_MILESTONES: { key: OrderStatus; icon: string; labelEn: string; la
 
 @Component({
   selector: 'app-storefront-track-order-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, SentrixBrandLogo],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -110,20 +119,9 @@ const PROGRESS_MILESTONES: { key: OrderStatus; icon: string; labelEn: string; la
           <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <a
               [routerLink]="['/store', storeSlug()]"
-              class="inline-flex items-center whitespace-nowrap shrink-0 focus:outline-none"
+              class="text-base sm:text-lg font-bold tracking-tight text-zinc-950 whitespace-nowrap shrink-0"
             >
-              @if (isAmarBazarStore() || isPanjabiStore()) {
-                <app-sentrix-brand-logo
-                  [brandName]="isPanjabiStore() ? 'PANJABI' : t.name"
-                  [logoUrl]="t.themeConfig?.builder?.sections?.header?.logoUrl || ''"
-                  [brandDisplay]="isPanjabiStore() ? 'name' : 'logo'"
-                  [logoHeight]="36"
-                  [isAmarBazar]="isAmarBazarStore()"
-                  [isPanjabi]="isPanjabiStore()"
-                />
-              } @else {
-                <span class="text-base sm:text-lg font-bold tracking-tight text-zinc-950">{{ t.name }}</span>
-              }
+              {{ t.name }}
             </a>
 
             <div class="flex items-center gap-2 shrink-0">
@@ -381,6 +379,40 @@ const PROGRESS_MILESTONES: { key: OrderStatus; icon: string; labelEn: string; la
                     </div>
                   </div>
 
+                  <!-- Live Courier Webhook Activity Feed -->
+                  @if (ord.courierTimeline && ord.courierTimeline.length > 0) {
+                    <div class="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 space-y-3 text-xs">
+                      <div class="flex items-center justify-between gap-2">
+                        <p class="font-bold text-zinc-900 flex items-center gap-1.5">
+                          <mat-icon class="!text-[16px] !w-4 !h-4" [style.color]="accentColor()">timeline</mat-icon>
+                          <span>{{ isBn() ? 'লাইভ কুরিয়ার আপডেট' : 'Live Courier Updates' }}</span>
+                        </p>
+                        @if (ord.courierRawStatus) {
+                          <span class="rounded-md bg-white border border-zinc-200 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-zinc-700">
+                            {{ ord.courierRawStatus }}
+                          </span>
+                        }
+                      </div>
+                      <ol class="space-y-2.5 border-l-2 border-zinc-200 pl-3.5">
+                        @for (ev of ord.courierTimeline; track ev.timestamp + ev.status + $index) {
+                          <li class="relative">
+                            <span
+                              class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-white"
+                              [style.background-color]="$index === 0 ? accentColor() : '#a1a1aa'"
+                            ></span>
+                            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                              <span class="font-semibold text-zinc-900">{{ ev.label }}</span>
+                              <span class="font-mono text-[10px] text-zinc-500">{{ formatDateDisplay(ev.timestamp) }}</span>
+                            </div>
+                            @if (ev.note) {
+                              <p class="text-[11px] text-zinc-600 mt-0.5">{{ ev.note }}</p>
+                            }
+                          </li>
+                        }
+                      </ol>
+                    </div>
+                  }
+
                   <!-- Ordered Items & Payment Breakdown -->
                   <div class="space-y-3 border-t border-zinc-100 pt-4 text-xs">
                     <p class="font-bold text-zinc-900">{{ isBn() ? 'অর্ডারকৃত পণ্য ও হিসাব' : 'Items & Payment Summary' }}</p>
@@ -477,13 +509,15 @@ export class StorefrontTrackOrderPage {
       map(([params, qp]) => ({
         slug: params.get('slug') || '',
         order: (qp.get('order') || '').trim().toUpperCase(),
+        phone: (qp.get('phone') || '').trim(),
       })),
     ),
-    { initialValue: { slug: '', order: '' } },
+    { initialValue: { slug: '', order: '', phone: '' } },
   );
 
   readonly storeSlug = computed(() => this.routeParams().slug);
   readonly queryOrderNumber = computed(() => this.routeParams().order);
+  readonly queryPhone = computed(() => this.routeParams().phone);
 
   readonly storeLoading = signal(true);
   readonly storeLoadError = signal<string | null>(null);
@@ -501,18 +535,6 @@ export class StorefrontTrackOrderPage {
   readonly trackForm = this.formBuilder.nonNullable.group({
     orderNumber: ['', [Validators.maxLength(40)]],
     phone: ['', [Validators.maxLength(20)]],
-  });
-
-  readonly isAmarBazarStore = computed(() => {
-    const t = this.tenant();
-    const tpl = t?.themeConfig?.builder?.templateId || t?.themeConfig?.activeThemeId || '';
-    const name = (t?.name || '').toUpperCase();
-    return tpl === 'amar-bazar' || name.includes('AMAR BAZAR') || (t?.name || '').includes('আমার বাজার');
-  });
-  readonly isPanjabiStore = computed(() => {
-    const t = this.tenant();
-    const tpl = t?.themeConfig?.builder?.templateId || t?.themeConfig?.activeThemeId || '';
-    return tpl === 'panjabi';
   });
 
   readonly isBn = computed(() => {
@@ -545,11 +567,15 @@ export class StorefrontTrackOrderPage {
       const slug = this.storeSlug();
       const t = this.tenant();
       const orderNum = this.queryOrderNumber();
-      if (!t || !orderNum) return;
-      const key = `${slug}::${orderNum}`;
+      const qPhone = this.queryPhone();
+      if (!t || (!orderNum && !qPhone)) return;
+      const key = `${slug}::${orderNum}::${qPhone}`;
       if (this.autoLookedUpKey === key) return;
       this.autoLookedUpKey = key;
-      this.trackForm.patchValue({ orderNumber: orderNum });
+      this.trackForm.patchValue({
+        ...(orderNum ? { orderNumber: orderNum } : {}),
+        ...(qPhone ? { phone: qPhone } : {}),
+      });
       if (this.isBrowser) {
         void this.submitTrack();
       }
@@ -581,13 +607,27 @@ export class StorefrontTrackOrderPage {
   private async loadStore(slug: string): Promise<void> {
     this.storeLoading.set(true);
     this.storeLoadError.set(null);
+    let firestoreErrored = false;
     try {
-      const matched = await this.fb.listDocs<Tenant>(
-        'tenants',
-        where('slug', '==', slug),
-        where('active', '==', true),
-      );
-      const fsStore = matched.find((t) => t.active) ?? matched[0] ?? null;
+      let fsStore: Tenant | null = null;
+      if (slug.toLowerCase() !== 'demo') {
+        try {
+          const matched = await Promise.race([
+            this.fb.listDocs<Tenant>(
+              'tenants',
+              where('slug', '==', slug),
+              where('active', '==', true),
+            ),
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error('FIRESTORE_TIMEOUT')), 8000),
+            ),
+          ]);
+          fsStore = matched.find((t) => t.active) ?? matched[0] ?? null;
+        } catch {
+          firestoreErrored = true;
+          fsStore = null;
+        }
+      }
       if (fsStore) {
         this.tenant.set(fsStore);
         this.fonts.applyStoreFonts(
@@ -606,6 +646,13 @@ export class StorefrontTrackOrderPage {
         });
         if (!resp.ok) {
           this.tenant.set(null);
+          if (firestoreErrored || resp.status >= 500) {
+            this.storeLoadError.set(
+              this.isBn()
+                ? 'সার্ভারের সাথে সংযোগ করতে সময় লাগছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+                : 'Unable to reach storefront server right now. Please retry.',
+            );
+          }
           return;
         }
         const data = (await resp.json()) as { store?: Tenant };
