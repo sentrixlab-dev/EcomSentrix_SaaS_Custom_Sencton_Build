@@ -1811,9 +1811,9 @@ export class StoreAdminShell {
     if (clean.startsWith('/admin/analytics')) return this.i18n.bi('Analytics', 'অ্যানালিটিক্স');
     if (clean.startsWith('/admin/orders/incomplete')) return this.i18n.bi('Incomplete Orders', 'অসম্পূর্ণ অর্ডার');
     if (clean.startsWith('/admin/orders')) return this.i18n.bi('Orders', 'অর্ডার');
-    if (clean.startsWith('/admin/fraud-checker-api')) return this.i18n.bi('Fraud Checker API', 'ফ্রড চেকার এপিআই');
+    if (clean.startsWith('/admin/fraud-checker-api')) return this.i18n.bi('Fraud Shield API', 'ফ্রড শিল্ড এপিআই');
     if (clean.startsWith('/admin/fraud-shield')) return this.i18n.bi('Fraud Shield', 'ফ্রড শিল্ড');
-    if (clean.startsWith('/admin/pixel-isolate')) return this.i18n.bi('Pixel Isolate', 'পিক্সেল আইসোলেট');
+    if (clean.startsWith('/admin/pixel-isolate')) return this.i18n.bi('Pixel Isolate CAPI', 'পিক্সেল আইসোলেট সিএপিআই');
     if (clean.startsWith('/admin/ai-call-agent')) return this.i18n.bi('AI Call Agent', 'AI কল এজেন্ট');
     if (clean.startsWith('/admin/products')) return this.i18n.bi('Products', 'পণ্য');
     if (clean.startsWith('/admin/catalog')) return this.i18n.bi('Categories', 'ক্যাটাগরি');
@@ -1954,9 +1954,9 @@ export class StoreAdminShell {
       id: 'growth',
       labelKey: 'sec.growth',
       groups: [
-        { id: 'fraud_checker_api', labelKey: 'nav.fraud_checker_api', icon: 'verified_user', route: '/admin/fraud-checker-api', highlighted: true },
-        { id: 'pixel_isolate', labelKey: 'nav.pixel_isolate', icon: 'ads_click', route: '/admin/pixel-isolate', highlighted: true },
-        { id: 'ai_call_agent', labelKey: 'nav.ai_call_agent', icon: 'record_voice_over', route: '/admin/ai-call-agent', highlighted: true },
+        { id: 'fraud_checker_api', labelKey: 'nav.fraud_checker_api', icon: 'verified_user', route: '/admin/fraud-checker-api' },
+        { id: 'pixel_isolate', labelKey: 'nav.pixel_isolate', icon: 'ads_click', route: '/admin/pixel-isolate' },
+        { id: 'ai_call_agent', labelKey: 'nav.ai_call_agent', icon: 'record_voice_over', route: '/admin/ai-call-agent' },
       ],
     },
     {

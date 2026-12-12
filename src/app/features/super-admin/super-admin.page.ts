@@ -53,7 +53,7 @@ const SUPER_SIDEBAR_COLLAPSE_KEY = 'ecomsentrix_super_sidebar_collapsed';
 const ADMIN_THEME_STORAGE_KEY = 'ecomsentrix_admin_theme';
 
 type SuperTab = 'overview' | 'tenants' | 'billing' | 'paysync_pool' | 'ai_voice_hub' | 'fraud_hub' | 'notifications_hub' | 'packages' | 'themes' | 'landing' | 'settings' | 'support';
-type SettingsSubTab = 'brand' | 'fonts' | 'payments';
+type SettingsSubTab = 'brand' | 'package-branding' | 'fonts' | 'payments';
 
 interface SuperNavSection {
   id: string;
@@ -407,7 +407,7 @@ interface SuperNavSection {
                 routerLink="/admin/dashboard"
                 [title]="i18n.t('sa.open_store_admin')"
                 aria-label="Open Store Admin"
-                class="admin-icon-btn hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-[var(--brand-primary,#032679)] transition-all shrink-0"
+                class="admin-icon-btn hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#23252a] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 hover:text-[var(--brand-primary,#032679)] transition-all shrink-0"
               >
                 <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">storefront</mat-icon>
               </a>
@@ -2386,6 +2386,19 @@ interface SuperNavSection {
                   </button>
                   <button
                     type="button"
+                    (click)="settingsSubTab.set('package-branding')"
+                    [class]="
+                      'pb-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ' +
+                      (settingsSubTab() === 'package-branding'
+                        ? 'border-[#032679] text-[#032679]'
+                        : 'border-transparent text-slate-500 hover:text-slate-900')
+                    "
+                  >
+                    <mat-icon class="!text-[16px] !w-4 !h-4">workspace_premium</mat-icon>
+                    <span>{{ i18n.bi('Package Color and Branding Settings', 'প্যাকেজ কালার ও ব্র্যান্ডিং সেটিংস') }}</span>
+                  </button>
+                  <button
+                    type="button"
                     (click)="settingsSubTab.set('fonts')"
                     [class]="
                       'pb-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ' +
@@ -2452,30 +2465,94 @@ interface SuperNavSection {
                             </div>
                           </div>
 
+                          <!-- Fill Mode Toggle: Gradient (4 controls) vs Solid (3 controls) -->
+                          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] p-3">
+                            <div>
+                              <span class="block font-semibold text-slate-800 dark:text-slate-200">Menu &amp; Sub-Button Fill Style</span>
+                              <span class="text-[11px] text-slate-500">Switch between Gradient (4 colors) and Solid (3 colors)</span>
+                            </div>
+                            <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-white/10 p-1">
+                              <button
+                                type="button"
+                                (click)="brandFillMode.set('gradient')"
+                                [class]="'px-3 py-1.5 rounded-md text-xs font-semibold transition-all ' + (brandFillMode() === 'gradient' ? 'bg-white dark:bg-slate-900 text-orange-600 shadow-sm' : 'text-slate-600 dark:text-slate-300')"
+                              >
+                                Gradient (4 Colors)
+                              </button>
+                              <button
+                                type="button"
+                                (click)="brandFillMode.set('solid')"
+                                [class]="'px-3 py-1.5 rounded-md text-xs font-semibold transition-all ' + (brandFillMode() === 'solid' ? 'bg-white dark:bg-slate-900 text-orange-600 shadow-sm' : 'text-slate-600 dark:text-slate-300')"
+                              >
+                                Solid (3 Colors)
+                              </button>
+                            </div>
+                          </div>
+
                           <!-- Color Pickers & Hex Inputs -->
-                          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                              <span class="block font-semibold text-slate-800">Primary Brand Color</span>
-                              <p class="text-[11px] text-slate-500 mb-2">Gradient start (#032679)</p>
-                              <div class="flex items-center gap-2">
-                                <input
-                                  type="color"
-                                  formControlName="primaryColor"
-                                  (input)="previewBrandTheme()"
-                                  class="h-9 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 shrink-0"
-                                />
-                                <input
-                                  formControlName="primaryColor"
-                                  (input)="previewBrandTheme()"
-                                  placeholder="#032679"
-                                  class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
-                                />
+                          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            @if (brandFillMode() === 'gradient') {
+                              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                                <span class="block font-semibold text-slate-800">Gradient Start</span>
+                                <p class="text-[11px] text-slate-500 mb-2">Primary / Top color</p>
+                                <div class="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    formControlName="primaryColor"
+                                    (input)="previewBrandTheme()"
+                                    class="h-9 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 shrink-0"
+                                  />
+                                  <input
+                                    formControlName="primaryColor"
+                                    (input)="previewBrandTheme()"
+                                    placeholder="#032679"
+                                    class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
+                                  />
+                                </div>
                               </div>
-                            </div>
+
+                              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                                <span class="block font-semibold text-slate-800">Gradient End</span>
+                                <p class="text-[11px] text-slate-500 mb-2">Secondary / Bottom color</p>
+                                <div class="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    formControlName="accentColor"
+                                    (input)="previewBrandTheme()"
+                                    class="h-9 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 shrink-0"
+                                  />
+                                  <input
+                                    formControlName="accentColor"
+                                    (input)="previewBrandTheme()"
+                                    placeholder="#f37700"
+                                    class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
+                                  />
+                                </div>
+                              </div>
+                            } @else {
+                              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                                <span class="block font-semibold text-slate-800">Solid Primary Color</span>
+                                <p class="text-[11px] text-slate-500 mb-2">Active menu &amp; sub-buttons</p>
+                                <div class="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    formControlName="primaryColor"
+                                    (input)="previewBrandTheme()"
+                                    class="h-9 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 shrink-0"
+                                  />
+                                  <input
+                                    formControlName="primaryColor"
+                                    (input)="previewBrandTheme()"
+                                    placeholder="#EA580C"
+                                    class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
+                                  />
+                                </div>
+                              </div>
+                            }
 
                             <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                              <span class="block font-semibold text-slate-800">Secondary / Accent</span>
-                              <p class="text-[11px] text-slate-500 mb-2">Gradient end (#f37700)</p>
+                              <span class="block font-semibold text-slate-800">Active Hover Highlight</span>
+                              <p class="text-[11px] text-slate-500 mb-2">Hover on active / sub-buttons</p>
                               <div class="flex items-center gap-2">
                                 <input
                                   type="color"
@@ -2486,30 +2563,26 @@ interface SuperNavSection {
                                 <input
                                   formControlName="accentColor"
                                   (input)="previewBrandTheme()"
-                                  placeholder="#f37700"
+                                  placeholder="#ED6002"
                                   class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
                                 />
                               </div>
                             </div>
 
                             <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                              <span class="block font-semibold text-slate-800">
-                                {{ i18n.bi('Active Menu Solid Color', 'অ্যাক্টিভ মেনু সলিড কালার') }}
-                              </span>
-                              <p class="text-[11px] text-slate-500 mb-2">
-                                {{ i18n.bi('Selected group e.g. Orders', 'যেমন Orders সিলেক্টেড কালার') }}
-                              </p>
+                              <span class="block font-semibold text-slate-800">Menu Mouse Hover</span>
+                              <p class="text-[11px] text-slate-500 mb-2">Subtle hover bg on menu</p>
                               <div class="flex items-center gap-2">
                                 <input
                                   type="color"
-                                  formControlName="menuActiveColor"
-                                  (input)="previewBrandTheme()"
+                                  [value]="menuHoverColor()"
+                                  (input)="menuHoverColor.set($any($event.target).value)"
                                   class="h-9 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 shrink-0"
                                 />
                                 <input
-                                  formControlName="menuActiveColor"
-                                  (input)="previewBrandTheme()"
-                                  placeholder="#032679"
+                                  [value]="menuHoverColor()"
+                                  (input)="menuHoverColor.set($any($event.target).value)"
+                                  placeholder="#FFF7ED"
                                   class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
                                 />
                               </div>
@@ -2935,8 +3008,8 @@ interface SuperNavSection {
 
                   <!-- Right Column: Context-Specific Panel Isolated Strictly Per Settings Sub-Tab -->
                   <div class="lg:col-span-5 space-y-4">
-                    <!-- 1. BRAND & COLORS RIGHT PANEL: Per-Package Custom Button Colors & Linking Studio -->
-                    @if (settingsSubTab() === 'brand') {
+                    <!-- 1. PACKAGE COLOR AND BRANDING SETTINGS: Per-Package Custom Button Colors & Linking Studio -->
+                    @if (settingsSubTab() === 'package-branding') {
                       <div class="rounded-2xl border border-slate-200/80 dark:border-white/15 bg-white/76 dark:bg-white/[0.06] backdrop-blur-md p-5 space-y-4 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.05)] dark:shadow-none text-xs">
                         <div>
                           <div class="flex items-center justify-between gap-2">
@@ -4586,6 +4659,8 @@ export class SuperAdminPage {
   readonly profileMenuOpen = signal(false);
   readonly activeTab = signal<SuperTab>('overview');
   readonly settingsSubTab = signal<SettingsSubTab>('brand');
+  readonly brandFillMode = signal<'gradient' | 'solid'>('gradient');
+  readonly menuHoverColor = signal<string>('#fff7ed');
   readonly mobileDrawerOpen = signal(false);
   readonly refreshingTenants = signal(false);
   readonly selectedTenant = signal<Tenant | null>(null);
@@ -5197,7 +5272,18 @@ export class SuperAdminPage {
 
   previewBrandTheme(): void {
     const v = this.cmsForm.getRawValue();
-    this.fonts.applyBrandColors(v.primaryColor, v.accentColor, v.menuActiveColor);
+    const isSolid = this.brandFillMode() === 'solid';
+    this.fonts.applyBrandColors(
+      v.primaryColor,
+      isSolid ? v.primaryColor : v.accentColor,
+      v.menuActiveColor
+    );
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement.style;
+      root.setProperty('--menu-hover-bg', this.menuHoverColor());
+      root.setProperty('--brand-active-hover', v.accentColor);
+      root.setProperty('--brand-fill-mode', this.brandFillMode());
+    }
   }
 
   toggleButtonEffect(): void {

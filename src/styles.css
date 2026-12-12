@@ -1828,3 +1828,90 @@ html:not(.dark) .admin-dark-canvas textarea:focus {
     transform: translate3d(320px, -10px, 0) scale(0.945);
   }
 }
+
+/* Global Sidebar Menu Hover & Subtle Nudge */
+aside nav button:not(.active):hover,
+aside nav a:not(.active):hover {
+  background-color: var(--menu-hover-bg, rgba(234, 88, 12, 0.08));
+  transform: translateX(3px);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+/* ==========================================================================
+   eComSentrix Unified Design System (Blue Primary + Semantic + Neon Hub)
+   ========================================================================== */
+@property --glow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes spin-glow {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+.btn-primary-action {
+  background: linear-gradient(135deg, #061152 0%, #0548c1 100%);
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px -2px rgba(5, 72, 193, 0.32);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.btn-primary-action:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 16px -2px rgba(5, 72, 193, 0.42);
+}
+
+.btn-brand-action {
+  background: linear-gradient(135deg, #cb3a00 0%, #ff8b00 100%);
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px -2px rgba(234, 88, 12, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-success-action {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.28);
+}
+
+.btn-danger-action {
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px -2px rgba(239, 68, 68, 0.28);
+}
+
+/* Razor-thin 1.5px rotating RGB conic-gradient border ONLY for Advance Feature Hub */
+.advance-hub-neon {
+  position: relative;
+  border-radius: 10px;
+  padding: 1.5px;
+  background: conic-gradient(from var(--glow-angle), #ea580c, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ea580c);
+  animation: spin-glow 5s linear infinite;
+}
+.advance-hub-neon::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 12px;
+  background: inherit;
+  filter: blur(6px);
+  opacity: 0.45;
+  z-index: -1;
+}
+.dark .advance-hub-neon::before {
+  opacity: 0.75;
+  filter: blur(8px);
+}
+.advance-hub-neon > * {
+  background: #ffffff;
+  border-radius: 8.5px;
+}
+.dark .advance-hub-neon > * {
+  background: #1b1c20;
+}
