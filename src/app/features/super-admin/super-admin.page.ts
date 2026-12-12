@@ -2,7 +2,7 @@ import { DecimalPipe, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, PLATFORM_ID, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { FirebaseService, OperationType } from '../../core/firebase/firebase.service';
 import {
   BlockSlot,
@@ -44,9 +44,7 @@ import {
 } from '../../core/services/font-engine.service';
 import { SaasStoreService } from '../../core/services/saas-store.service';
 import { ToastService } from '../../core/services/toast.service';
-import { EcomsentrixBrandLogoComponent } from '../../shared/branding/ecomsentrix-brand-logo';
 import { BtnBubbles } from '../../shared/ui/btn-bubbles';
-import { SuperAdminAiVoiceHubComponent } from './components/super-admin-ai-voice-hub';
 import { SuperAdminPaySyncHubComponent } from './components/super-admin-paysync-hub';
 
 const SUPER_SIDEBAR_COLLAPSE_KEY = 'ecomsentrix_super_sidebar_collapsed';
@@ -64,7 +62,7 @@ interface SuperNavSection {
 
 @Component({
   selector: 'app-super-admin-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, BtnBubbles, EcomsentrixBrandLogoComponent, SuperAdminPaySyncHubComponent, SuperAdminAiVoiceHubComponent],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, DecimalPipe, BtnBubbles, SuperAdminPaySyncHubComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'closeHeaderPopovers()',
@@ -116,7 +114,7 @@ interface SuperNavSection {
           <!-- Brand Header + Public Landing Shortcut + Collapse Toggle (Matches Store Admin) -->
           <div
             [class]="
-              (sidebarCollapsed() ? 'justify-center px-2' : 'justify-between px-3.5') +
+              (sidebarCollapsed() ? 'justify-center px-2' : 'justify-between px-4') +
               ' flex h-[68px] items-center gap-1.5 border-b border-slate-200 dark:border-white/10 shrink-0'
             "
           >
@@ -124,13 +122,20 @@ interface SuperNavSection {
               type="button"
               (click)="activeTab.set('overview')"
               [title]="store.platformSettings()?.brandName || i18n.t('sa.title')"
-              aria-label="eComSentrix Super Admin Overview"
-              class="flex items-center min-w-0 text-left transition-opacity hover:opacity-90"
+              class="flex items-center gap-2.5 min-w-0 text-left"
             >
-              @if (sidebarCollapsed()) {
-                <app-ecomsentrix-brand-logo variant="monogram" size="sidebar" />
-              } @else {
-                <app-ecomsentrix-brand-logo variant="lockup" surface="auto" size="sidebar" />
+              <span class="gradient-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold text-white shadow-xs">
+                ES
+              </span>
+              @if (!sidebarCollapsed()) {
+                <div class="min-w-0">
+                  <p class="text-sm font-bold tracking-tight text-slate-950 dark:text-white truncate">
+                    {{ store.platformSettings()?.brandName || i18n.t('sa.title') }}
+                  </p>
+                  <p class="text-[10.5px] font-medium text-slate-500 dark:text-orange-400/90 leading-tight truncate">
+                    Super Admin
+                  </p>
+                </div>
               }
             </button>
 
@@ -305,7 +310,7 @@ interface SuperNavSection {
                     {{ fb.isSuperAdmin() ? 'Root Administrator' : 'Admin Gate' }}
                   </p>
                   <p class="mt-0.5 text-[10.5px] font-semibold text-[#f37700] dark:text-orange-400 leading-tight truncate">
-                    {{ fb.currentUser()?.email || 'shopnohinbalokbd@gmail.com' }}
+                    {{ fb.currentUser()?.email || 'sentrixlab@gmail.com' }}
                   </p>
                 </div>
                 <a
@@ -359,15 +364,19 @@ interface SuperNavSection {
       <div class="relative z-10 flex-1 min-w-0 flex flex-col">
         <!-- Frosted Top Header Bar (1:1 Parity with Store Admin Header) -->
         <header class="sticky top-0 z-30 flex h-[64px] lg:h-[68px] items-center justify-between gap-2 border-b border-slate-200/75 dark:border-white/5 bg-white/75 dark:bg-neutral-950/80 backdrop-blur-md shadow-[0_1px_12px_rgba(15,23,42,0.03)] dark:shadow-none px-4 sm:px-6 transition-colors duration-200">
-          <!-- Left Zone: Clean Section Title Only (Desktop) | Mobile & iPad Official eComSentrix Brand Lockup -->
+          <!-- Left Zone: Clean Section Title Only (Desktop) | Mobile Crisp Brand Logo + Brand Name -->
           <div class="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               (click)="activeTab.set('overview')"
-              aria-label="eComSentrix Super Admin Overview"
-              class="lg:hidden flex items-center min-w-0 transition-opacity hover:opacity-90"
+              class="lg:hidden flex items-center gap-2.5 min-w-0"
             >
-              <app-ecomsentrix-brand-logo variant="lockup" surface="auto" size="header" />
+              <span class="gradient-brand flex h-9 w-9 shrink-0 aspect-square items-center justify-center rounded-[9px] text-xs font-extrabold tracking-tight text-white shadow-xs">
+                ES
+              </span>
+              <span class="text-sm font-bold tracking-tight text-slate-950 dark:text-white truncate max-w-[155px] sm:max-w-[200px]">
+                {{ store.platformSettings()?.brandName || i18n.t('sa.title') }}
+              </span>
             </button>
 
             <!-- Desktop Clean Main Section Title Only (Matches Store Admin) -->
@@ -701,7 +710,7 @@ interface SuperNavSection {
                         Root Administrator
                       </p>
                       <p class="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 truncate">
-                        {{ fb.currentUser()?.email || 'shopnohinbalokbd@gmail.com' }}
+                        {{ fb.currentUser()?.email || 'sentrixlab@gmail.com' }}
                       </p>
                     </div>
 
@@ -786,13 +795,13 @@ interface SuperNavSection {
           </div>
         } @else if (!fb.isSuperAdmin()) {
           <div class="p-6 lg:p-10 max-w-xl">
-            <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-neutral-900/90 p-7 shadow-xs">
-              <div class="mb-4">
-                <app-ecomsentrix-brand-logo variant="lockup" surface="auto" size="sm" />
+            <div class="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
+              <div class="gradient-brand inline-flex h-12 w-12 items-center justify-center rounded-xl text-white">
+                <mat-icon class="!text-[24px]">lock</mat-icon>
               </div>
-              <h1 class="text-xl font-bold text-slate-950 dark:text-white">Super Admin Authorization Required</h1>
-              <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-neutral-300">
-                Sign in with an authorized platform administrator Google account (<span class="font-mono text-xs text-slate-800 dark:text-neutral-200">shopnohinbalokbd&#64;gmail.com</span> or <span class="font-mono text-xs text-slate-800 dark:text-neutral-200">ahmedbijoybd&#64;gmail.com</span>) to manage tenants, dynamic features, billing approvals, brand colors, and global platform fonts.
+              <h1 class="mt-4 text-xl font-bold text-slate-950">Super Admin Authorization Required</h1>
+              <p class="mt-2 text-sm leading-relaxed text-slate-600">
+                Sign in with an authorized platform administrator Google account (<span class="font-mono text-xs text-slate-800">sentrixlab&#64;gmail.com</span>, <span class="font-mono text-xs text-slate-800">shopnohinbalokbd&#64;gmail.com</span>, <span class="font-mono text-xs text-slate-800">ahmedbijoybd&#64;gmail.com</span>, or <span class="font-mono text-xs text-slate-800">swadeshhomedecor&#64;gmail.com</span>) to manage tenants, dynamic features, billing approvals, brand colors, and global platform fonts.
               </p>
               <button
                 type="button"
@@ -1073,15 +1082,6 @@ interface SuperNavSection {
                             </p>
                           </button>
                           <div class="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              (click)="loginAsStoreSupportMode(t)"
-                              class="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 whitespace-nowrap"
-                              title="Enter Store Admin Support Mode"
-                            >
-                              <mat-icon class="!text-[13px] !w-3.5 !h-3.5">support_agent</mat-icon>
-                              <span>{{ i18n.bi('Login as Store', 'সাপোর্ট লগইন') }}</span>
-                            </button>
                             <a
                               [routerLink]="['/store', t.slug]"
                               class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-800 hover:bg-slate-100 whitespace-nowrap"
@@ -1105,29 +1105,19 @@ interface SuperNavSection {
                 <!-- Right Panel: Per-Tenant Overrides -->
                 <div class="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                   @if (selectedTenant(); as t) {
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                       <div>
                         <h3 class="text-sm font-bold text-slate-950">{{ t.name }}</h3>
                         <p class="text-xs text-slate-500 font-mono">{{ t.id }}</p>
                       </div>
-                      <div class="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          (click)="loginAsStoreSupportMode(t)"
-                          class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 whitespace-nowrap"
-                        >
-                          <mat-icon class="!text-[14px] !w-3.5 !h-3.5">support_agent</mat-icon>
-                          <span>{{ i18n.bi('Login as Store', 'সাপোর্ট মোড') }}</span>
-                        </button>
-                        <button
-                          type="button"
-                          (click)="toggleDomainVerified(t)"
-                          class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0"
-                          [class]="t.domainVerified ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
-                        >
-                          {{ t.domainVerified ? 'Domain Verified' : 'Verify Domain' }}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        (click)="toggleDomainVerified(t)"
+                        class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0"
+                        [class]="t.domainVerified ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                      >
+                        {{ t.domainVerified ? 'Domain Verified' : 'Verify Domain' }}
+                      </button>
                     </div>
 
                     <div class="mt-4 grid grid-cols-2 gap-3">
@@ -1675,11 +1665,6 @@ interface SuperNavSection {
             <!-- CENTRAL PAYSYNC MFS POOL & MERCHANT SETTLEMENTS -->
             @if (activeTab() === 'paysync_pool') {
               <app-super-admin-paysync-hub />
-            }
-
-            <!-- AI VOICE CALL HUB & BD IPTSP SIP TRUNK -->
-            @if (activeTab() === 'ai_voice_hub') {
-              <app-super-admin-ai-voice-hub />
             }
 
             <!-- MAIN FRAUD HUB, MASTER INTELLIGENCE DB & BD COURIER KEY POOL -->
@@ -2331,8 +2316,8 @@ interface SuperNavSection {
                         </button>
                       </div>
                       <div class="rounded-xl p-5 text-white shadow-sm" [style.background]="'linear-gradient(135deg, ' + cmsForm.controls.primaryColor.value + ' 0%, ' + cmsForm.controls.accentColor.value + ' 100%)'">
-                        <app-ecomsentrix-brand-logo variant="lockup" surface="dark" size="xs" />
-                        <h3 class="mt-2.5 text-base font-bold leading-snug">
+                        <p class="text-[11px] font-semibold text-white/80">{{ cmsForm.controls.brandName.value || 'Ecomsentrix' }}</p>
+                        <h3 class="mt-1.5 text-base font-bold leading-snug">
                           {{ cmsForm.controls.heroTitle.value || 'Launch Your Bangladesh E-Commerce Store in 60 Seconds' }}
                         </h3>
                         <p class="mt-2 text-xs text-white/85 leading-relaxed">
@@ -2454,9 +2439,9 @@ interface SuperNavSection {
                             <div class="flex items-center justify-between gap-4">
                               <div>
                                 <p class="font-mono text-[10px] uppercase tracking-wider text-white/80">LIVE BRAND GRADIENT PREVIEW</p>
-                                <div class="mt-2">
-                                  <app-ecomsentrix-brand-logo variant="lockup" surface="dark" size="sm" />
-                                </div>
+                                <p class="mt-1 text-lg font-bold tracking-tight">
+                                  {{ cmsForm.controls.brandName.value || 'Ecomsentrix' }}
+                                </p>
                               </div>
                               <div class="text-right font-mono text-xs tabular-nums">
                                 <p>{{ cmsForm.controls.primaryColor.value }}</p>
@@ -3483,91 +3468,6 @@ interface SuperNavSection {
                           </div>
                         </div>
                       </div>
-
-                      <!-- Production Persistence & Cache Health Card -->
-                      <div class="rounded-2xl border border-slate-200/80 dark:border-white/15 bg-white/76 dark:bg-white/[0.06] backdrop-blur-md p-5 space-y-4 text-xs shadow-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                          <div class="flex items-center gap-2.5">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/12 text-[#032679] dark:text-blue-300">
-                              <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">cloud_done</mat-icon>
-                            </span>
-                            <div>
-                              <h2 class="text-sm font-bold text-slate-950 dark:text-white">
-                                {{ i18n.bi('Production Persistence & Cache Health', 'প্রোডাকশন পারসিসটেন্স ও ক্যাশ হেলথ') }}
-                              </h2>
-                              <p class="text-[11px] text-slate-500 dark:text-neutral-400">
-                                {{ i18n.bi('Multi-tab local cache, atomic snapshots, uploads & backup bundle.', 'মাল্টি-ট্যাব ক্যাশ, অ্যাটমিক স্ন্যাপশট ও ব্যাকআপ স্ট্যাটাস।') }}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            (click)="loadStorageHealth()"
-                            [disabled]="storageHealthLoading()"
-                            class="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-50 disabled:opacity-50"
-                          >
-                            <mat-icon class="!text-[14px] !w-3.5 !h-3.5" [class.animate-spin]="storageHealthLoading()">refresh</mat-icon>
-                            <span>{{ i18n.bi('Refresh Health', 'রিফ্রেশ') }}</span>
-                          </button>
-                        </div>
-
-                        <div class="space-y-2">
-                          <div class="flex items-center justify-between rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] px-3.5 py-2.5">
-                            <span class="text-slate-600 dark:text-neutral-300 font-medium">{{ i18n.bi('Firestore Multi-Tab Cache', 'ফায়ারস্টোর মাল্টি-ট্যাব ক্যাশ') }}</span>
-                            <span
-                              class="rounded-md border px-2 py-0.5 font-mono text-[10.5px] font-bold"
-                              [class]="fb.offlineCacheActive() ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300' : 'border-slate-200 bg-slate-100 text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-neutral-300'"
-                            >
-                              {{ fb.offlineCacheActive() ? 'Persistent Active' : 'Memory Fallback' }}
-                            </span>
-                          </div>
-                          @if (storageHealth(); as sh) {
-                            <div class="flex items-center justify-between rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] px-3.5 py-2.5">
-                              <span class="text-slate-600 dark:text-neutral-300 font-medium">{{ i18n.bi('State Snapshots (.data)', 'স্টেট স্ন্যাপশট ফাইল') }}</span>
-                              <span class="font-mono font-bold text-slate-950 dark:text-white">
-                                {{ sh.snapshotFiles.length }} files · {{ formatBytes(sh.totalSnapshotBytes) }}
-                              </span>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] px-3.5 py-2.5">
-                              <span class="text-slate-600 dark:text-neutral-300 font-medium">{{ i18n.bi('Uploaded Media Assets', 'আপলোড করা মিডিয়া অ্যাসেট') }}</span>
-                              <span class="font-mono font-bold text-slate-950 dark:text-white">
-                                {{ sh.uploadsCount }} assets · {{ formatBytes(sh.uploadsBytes) }}
-                              </span>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] px-3.5 py-2.5">
-                              <span class="text-slate-600 dark:text-neutral-300 font-medium">{{ i18n.bi('Cloud Webhook Backup', 'ক্লাউড ওয়েবহুক ব্যাকআপ') }}</span>
-                              <span class="font-mono font-bold" [class]="sh.cloudBackupConfigured ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-300'">
-                                {{ sh.cloudBackupConfigured ? (sh.lastSyncStatus || 'Configured') : 'Local Atomic Only' }}
-                              </span>
-                            </div>
-                          } @else {
-                            <div class="rounded-xl border border-dashed border-slate-200 dark:border-white/10 px-3.5 py-3 text-[11px] text-slate-500 dark:text-neutral-400">
-                              {{ storageHealthLoading() ? 'Loading storage health...' : 'Click Refresh Health to inspect server snapshots & media usage.' }}
-                            </div>
-                          }
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                          <button
-                            type="button"
-                            (click)="syncCloudSnapshotNow()"
-                            [disabled]="storageSyncing()"
-                            class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#032679]/25 bg-blue-50/80 dark:bg-blue-500/15 px-3 py-2 text-[11.5px] font-bold text-[#032679] dark:text-blue-200 hover:bg-blue-100/80 disabled:opacity-50"
-                          >
-                            <mat-icon class="!text-[15px] !w-4 !h-4" [class.animate-spin]="storageSyncing()">cloud_sync</mat-icon>
-                            <span>{{ storageSyncing() ? 'Syncing...' : i18n.bi('Sync Snapshot Now', 'স্ন্যাপশট সিঙ্ক করুন') }}</span>
-                          </button>
-                          <button
-                            type="button"
-                            (click)="downloadStorageExportBackup()"
-                            [disabled]="storageExporting()"
-                            class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-white/[0.06] px-3 py-2 text-[11.5px] font-bold text-slate-800 dark:text-white hover:bg-slate-50 disabled:opacity-50"
-                          >
-                            <mat-icon class="!text-[15px] !w-4 !h-4">download</mat-icon>
-                            <span>{{ storageExporting() ? 'Exporting...' : i18n.bi('Download JSON Backup', 'JSON ব্যাকআপ ডাউনলোড') }}</span>
-                          </button>
-                        </div>
-                      </div>
                     }
                   </div>
                 </div>
@@ -4501,9 +4401,15 @@ interface SuperNavSection {
           class="relative z-10 h-full w-80 max-w-[85vw] bg-white/92 dark:bg-neutral-950/95 backdrop-blur-md border-r border-slate-200/80 dark:border-white/10 p-4 overflow-y-auto flex flex-col justify-between"
         >
           <div>
-            <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
-              <div class="flex items-center min-w-0">
-                <app-ecomsentrix-brand-logo variant="lockup" surface="auto" size="sm" />
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="gradient-brand flex h-9 w-9 shrink-0 aspect-square items-center justify-center rounded-[9px] text-xs font-extrabold text-white">
+                  ES
+                </span>
+                <div>
+                  <span class="text-sm font-bold text-slate-950 dark:text-white">{{ store.platformSettings()?.brandName || i18n.t('sa.title') }}</span>
+                  <p class="font-mono text-[10px] text-slate-500 dark:text-orange-400">ROOT</p>
+                </div>
               </div>
               <button
                 type="button"
@@ -4652,7 +4558,6 @@ export class SuperAdminPage {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly doc = inject(DOCUMENT);
-  private readonly router = inject(Router);
 
   readonly sidebarCollapsed = signal(false);
   readonly darkMode = signal(false);
@@ -4666,20 +4571,6 @@ export class SuperAdminPage {
   readonly selectedTenant = signal<Tenant | null>(null);
   readonly selectedPkgFeatures = signal<Set<string>>(new Set());
   readonly openSections = signal<Set<string>>(new Set(['overview', 'platform', 'catalog']));
-  readonly storageHealthLoading = signal(false);
-  readonly storageSyncing = signal(false);
-  readonly storageExporting = signal(false);
-  readonly storageHealth = signal<{
-    dataDir: string;
-    cloudBackupConfigured: boolean;
-    lastSyncAt: string | null;
-    lastSyncStatus: string | null;
-    lastSyncError: string | null;
-    snapshotFiles: { name: string; bytes: number; updatedAt: string }[];
-    totalSnapshotBytes: number;
-    uploadsCount: number;
-    uploadsBytes: number;
-  } | null>(null);
   private lastRefreshAt = 0;
 
   readonly colorPresets = BRAND_COLOR_PRESETS;
@@ -4700,7 +4591,6 @@ export class SuperAdminPage {
         { id: 'tenants', label: 'Tenants & Overrides', labelBn: 'স্টোর ও ওভাররাইড', icon: 'store' },
         { id: 'billing', label: 'Billing Queue', labelBn: 'বিলিং কিউ', icon: 'payments' },
         { id: 'paysync_pool', label: 'PaySync MFS Pool', labelBn: 'PaySync MFS পুল', icon: 'qr_code_scanner' },
-        { id: 'ai_voice_hub', label: 'AI Voice Call Hub', labelBn: 'AI ভয়েস কল হাব', icon: 'record_voice_over' },
         { id: 'fraud_hub', label: 'Fraud Hub & DB', labelBn: 'ফ্রড হাব ও ডেটাবেস', icon: 'verified_user' },
         { id: 'notifications_hub', label: 'Push & Alerts', labelBn: 'পুশ ও অ্যালার্ট', icon: 'notifications_active' },
       ],
@@ -5147,9 +5037,6 @@ export class SuperAdminPage {
       }
       if (isAdmin && tab === 'notifications_hub') {
         void this.loadPlatformBroadcasts();
-      }
-      if (isAdmin && tab === 'settings' && this.settingsSubTab() === 'payments') {
-        void this.loadStorageHealth();
       }
     });
 
@@ -6980,110 +6867,6 @@ export class SuperAdminPage {
       );
     } finally {
       this.sendingBroadcast.set(false);
-    }
-  }
-
-  loginAsStoreSupportMode(t: Tenant): void {
-    this.store.enterSupportMode(t);
-    this.toast.show(
-      this.i18n.bi('Support Mode Active', 'সাপোর্ট মোড চালু হয়েছে'),
-      `${t.name} (/store/${t.slug})`,
-      'success',
-    );
-    void this.router.navigate(['/admin/dashboard']);
-  }
-
-  formatBytes(bytes: number): string {
-    const val = Number(bytes) || 0;
-    if (val < 1024) return `${val} B`;
-    if (val < 1024 * 1024) return `${(val / 1024).toFixed(1)} KB`;
-    return `${(val / (1024 * 1024)).toFixed(2)} MB`;
-  }
-
-  async loadStorageHealth(): Promise<void> {
-    if (!this.fb.isSuperAdmin()) return;
-    this.storageHealthLoading.set(true);
-    try {
-      const idToken = await this.fb.getFirebaseIdToken();
-      if (!idToken) return;
-      const resp = await fetch('/api/v1/super-admin/storage/health', {
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      if (!resp.ok) {
-        throw new Error('Failed to load storage health.');
-      }
-      const data = await resp.json();
-      this.storageHealth.set(data);
-    } catch (err) {
-      this.toast.show(
-        'Storage health error',
-        err instanceof Error ? err.message : 'Could not fetch storage metrics.',
-        'warning',
-      );
-    } finally {
-      this.storageHealthLoading.set(false);
-    }
-  }
-
-  async syncCloudSnapshotNow(): Promise<void> {
-    if (!this.fb.isSuperAdmin() || this.storageSyncing()) return;
-    this.storageSyncing.set(true);
-    try {
-      const idToken = await this.fb.getFirebaseIdToken();
-      if (!idToken) throw new Error('Super Admin authentication token missing.');
-      const resp = await fetch('/api/v1/super-admin/storage/sync', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      const data = (await resp.json().catch(() => ({}))) as { error?: string; health?: unknown };
-      if (!resp.ok) {
-        throw new Error(data.error || 'Cloud snapshot sync failed.');
-      }
-      if (data.health) {
-        this.storageHealth.set(data.health as ReturnType<typeof this.storageHealth>);
-      } else {
-        await this.loadStorageHealth();
-      }
-      this.toast.show(
-        this.i18n.bi('Snapshot synced', 'স্ন্যাপশট সিঙ্ক হয়েছে'),
-        this.i18n.bi('Server state snapshots verified and flushed.', 'সার্ভার স্টেট স্ন্যাপশট সফলভাবে সংরক্ষিত হয়েছে।'),
-        'success',
-      );
-    } catch (err) {
-      this.toast.show('Sync error', err instanceof Error ? err.message : 'Unable to sync snapshot.', 'danger');
-    } finally {
-      this.storageSyncing.set(false);
-    }
-  }
-
-  async downloadStorageExportBackup(): Promise<void> {
-    if (!this.fb.isSuperAdmin() || this.storageExporting()) return;
-    this.storageExporting.set(true);
-    try {
-      const idToken = await this.fb.getFirebaseIdToken();
-      if (!idToken) throw new Error('Super Admin authentication token missing.');
-      const resp = await fetch('/api/v1/super-admin/storage/export', {
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      if (!resp.ok) {
-        throw new Error('Failed to export JSON backup.');
-      }
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = this.doc.createElement('a');
-      a.href = url;
-      a.download = `ecomsentrix-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.toast.show(
-        this.i18n.bi('Backup downloaded', 'ব্যাকআপ ডাউনলোড হয়েছে'),
-        a.download,
-        'success',
-      );
-    } catch (err) {
-      this.toast.show('Export error', err instanceof Error ? err.message : 'Unable to download backup.', 'danger');
-    } finally {
-      this.storageExporting.set(false);
     }
   }
 }

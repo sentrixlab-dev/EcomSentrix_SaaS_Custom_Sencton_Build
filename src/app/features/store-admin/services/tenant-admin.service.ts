@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { QueryConstraint, Unsubscribe, limit, where } from 'firebase/firestore';
+import { QueryConstraint, Unsubscribe, where } from 'firebase/firestore';
 import { firstValueFrom } from 'rxjs';
 import { FirebaseService, OperationType } from '../../../core/firebase/firebase.service';
 import {
@@ -15,9 +15,6 @@ import {
   PaymentStatus,
   PixelDispatchAttempt,
   PixelIsolateEvent,
-  StaffActivityAction,
-  StaffActivityEntityType,
-  StaffActivityLog,
   StockMovement,
   StoreCategory,
   StoreCustomer,
@@ -37,7 +34,6 @@ import {
 } from '../../../core/models/saas.models';
 import { SaasStoreService } from '../../../core/services/saas-store.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { ParsedProductImportRow } from '../../../core/utils/csv-product-import.util';
 import { buildPublicTrackingPayload, trackingDocIdForOrderNumber } from '../../../core/utils/tracking.util';
 
 export interface OrderEditPatch {
@@ -136,138 +132,6 @@ interface ServerPixelEventWire {
   updatedAt: string;
 }
 
-export interface CourierParcelWire {
-  id: string;
-  tenantId: string;
-  orderId: string;
-  orderNumber: string;
-  provider: 'STEADFAST' | 'PATHAO' | 'REDX';
-  courierName: string;
-  mode: 'LIVE' | 'SANDBOX';
-  consignmentId: string;
-  trackingCode: string;
-  courierRawStatus: string;
-  mappedOrderStatus: 'SENT_TO_COURIER' | 'DELIVERED' | 'RETURN';
-  timeline: {
-    status: string;
-    label: string;
-    note?: string;
-    provider: string;
-    timestamp: string;
-    source: string;
-  }[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CourierNotificationLogWire {
-  id: string;
-  tenantId: string;
-  orderNumber: string;
-  trigger: string;
-  channel: 'SMS' | 'WHATSAPP';
-  provider: string;
-  recipientPhone: string;
-  messagePreview: string;
-  status: 'SENT' | 'SIMULATED' | 'FAILED' | 'SKIPPED';
-  detail: string;
-  waMeUrl?: string;
-  createdAt: string;
-}
-
-export interface CourierOverviewWire {
-  config: {
-    tenantId: string;
-    sandboxMode: boolean;
-    defaultProvider: 'STEADFAST' | 'PATHAO' | 'REDX';
-    webhookSecret: string;
-    steadfast: {
-      enabled: boolean;
-      configured: boolean;
-      environment: 'PRODUCTION' | 'SANDBOX';
-      apiKeyMasked: string;
-      hasSecretKey: boolean;
-    };
-    pathao: {
-      enabled: boolean;
-      configured: boolean;
-      environment: 'PRODUCTION' | 'SANDBOX';
-      clientIdMasked: string;
-      username: string;
-      hasClientSecret: boolean;
-      hasPassword: boolean;
-      storeId: number;
-      defaultCityId: number;
-      defaultZoneId: number;
-    };
-    redx: {
-      enabled: boolean;
-      configured: boolean;
-      environment: 'PRODUCTION' | 'SANDBOX';
-      hasBearerToken: boolean;
-      defaultDeliveryArea: string;
-      defaultDeliveryAreaId: number;
-    };
-    updatedAt: string;
-  };
-  notifications: {
-    tenantId: string;
-    storeName: string;
-    storeSlug: string;
-    sandboxMode: boolean;
-    smsEnabled: boolean;
-    smsProvider: 'BULKSMSBD' | 'SSL_WIRELESS' | 'ALPHA_SMS' | 'SANDBOX';
-    hasSmsApiKey: boolean;
-    smsApiKeyMasked: string;
-    smsSenderId: string;
-    smsSid: string;
-    whatsappEnabled: boolean;
-    whatsappPhoneNumberId: string;
-    hasWhatsappAccessToken: boolean;
-    whatsappAccessTokenMasked: string;
-    whatsappFallbackNumber: string;
-    triggers: {
-      ORDER_PLACED: boolean;
-      ORDER_CONFIRMED: boolean;
-      COURIER_BOOKED: boolean;
-      ORDER_DELIVERED: boolean;
-      ORDER_RETURNED: boolean;
-    };
-    templates: {
-      ORDER_PLACED: string;
-      ORDER_CONFIRMED: string;
-      COURIER_BOOKED: string;
-      ORDER_DELIVERED: string;
-      ORDER_RETURNED: string;
-    };
-    updatedAt: string;
-  };
-  webhookUrls: {
-    steadfast: string;
-    pathao: string;
-    redx: string;
-  };
-  parcels: CourierParcelWire[];
-  webhookLogs: {
-    id: string;
-    provider: string;
-    orderNumber: string;
-    trackingCode: string;
-    rawStatus: string;
-    mappedStatus: string;
-    source: string;
-    receivedAt: string;
-  }[];
-  notificationLogs: CourierNotificationLogWire[];
-  stats: {
-    totalParcels: number;
-    inTransit: number;
-    delivered: number;
-    returned: number;
-    alertsSent: number;
-  };
-}
-
 @Injectable({
   providedIn: 'root',
 })
@@ -286,11 +150,9 @@ export class TenantAdminService {
   private readonly serverPixelEvents = signal<PixelIsolateEvent[]>([]);
   readonly pixelSettings = signal<MaskedPixelSettingsView | null>(null);
   readonly pixelMetrics = signal<PixelMetricsSummary | null>(null);
-  readonly courierOverview = signal<CourierOverviewWire | null>(null);
   readonly stockMovements = signal<StockMovement[]>([]);
   readonly notifications = signal<TenantNotification[]>([]);
   readonly customerBroadcasts = signal<CustomerBroadcast[]>([]);
-  readonly activityLogs = signal<StaffActivityLog[]>([]);
   readonly members = signal<TenantMember[]>([]);
   readonly secrets = signal<TenantSecrets | null>(null);
   readonly loading = signal<boolean>(false);
@@ -406,29 +268,8 @@ export class TenantAdminService {
     this.stockMovements.set([]);
     this.notifications.set([]);
     this.customerBroadcasts.set([]);
-    this.activityLogs.set([]);
     this.members.set([]);
     this.secrets.set(null);
-  }
-
-  private isServerBackedTenant(tenant?: Tenant | null): boolean {
-    const t = tenant ?? this.saas.activeTenant();
-    return !this.fb.isFirebaseNativeAuth() || t?.storageSource === 'SERVER';
-  }
-
-  private toTimestampMs(raw: unknown): number {
-    if (!raw) return 0;
-    if (typeof raw === 'string') {
-      const parsed = Date.parse(raw);
-      return Number.isFinite(parsed) ? parsed : 0;
-    }
-    if (typeof raw === 'number') return raw;
-    if (typeof raw === 'object' && raw !== null) {
-      const ts = raw as { toMillis?: () => number; seconds?: number };
-      if (typeof ts.toMillis === 'function') return ts.toMillis();
-      if (typeof ts.seconds === 'number') return ts.seconds * 1000;
-    }
-    return 0;
   }
 
   private bindTenantStreams(tenant: Tenant): void {
@@ -437,7 +278,7 @@ export class TenantAdminService {
     const tid = tenant.id;
     const user = this.fb.currentUser();
 
-    if (this.isServerBackedTenant(tenant)) {
+    if (!this.fb.isFirebaseNativeAuth()) {
       void this.loadServerTenantCatalog(tenant);
       void this.refreshPixelWorkspace(tid);
       return;
@@ -504,19 +345,6 @@ export class TenantAdminService {
         scopeConstraints,
         (items) => this.customerBroadcasts.set(items),
       ),
-      this.fb.subscribeCollection<StaffActivityLog>(
-        `tenants/${tid}/activityLogs`,
-        [...scopeConstraints, limit(150)],
-        (items) => {
-          const sorted = [...items].sort(
-            (a, b) => this.toTimestampMs(b.createdAt) - this.toTimestampMs(a.createdAt),
-          );
-          this.activityLogs.set(sorted);
-        },
-        () => {
-          // Ignore if activity log stream isn't accessible yet
-        },
-      ),
     );
 
     if (isOwner || isSuper) {
@@ -539,7 +367,7 @@ export class TenantAdminService {
   private async loadServerTenantCatalog(tenant: Tenant): Promise<void> {
     this.loading.set(true);
     try {
-      const token = await this.getAuthBearer();
+      const token = this.fb.authBearerToken();
       if (!token) return;
       const resp = await fetch(`/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/catalog`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -551,7 +379,6 @@ export class TenantAdminService {
         orders?: StoreOrder[];
         incompleteOrders?: IncompleteOrder[];
         notifications?: TenantNotification[];
-        activityLogs?: StaffActivityLog[];
       };
       this.categories.set([...(data.categories ?? [])].sort((a, b) => a.priority - b.priority));
       this.products.set(data.products ?? []);
@@ -562,81 +389,9 @@ export class TenantAdminService {
       if (Array.isArray(data.notifications)) {
         this.notifications.set(data.notifications);
       }
-      if (Array.isArray(data.activityLogs)) {
-        this.activityLogs.set(data.activityLogs);
-      }
     } finally {
       this.loading.set(false);
     }
-  }
-
-  logStaffActivity(input: {
-    action: StaffActivityAction;
-    entityType: StaffActivityEntityType;
-    entityId?: string;
-    summary: string;
-    metadata?: string;
-  }): void {
-    const tenant = this.saas.activeTenant();
-    const user = this.fb.currentUser();
-    if (!tenant || !user?.uid || !user.email) return;
-
-    const isSupportMode = this.saas.isSupportMode();
-    const matchedMember = this.members().find((m) => m.uid === user.uid);
-    const actorRole: StaffActivityLog['actorRole'] = isSupportMode
-      ? 'SUPER_ADMIN'
-      : tenant.ownerUid === user.uid
-        ? 'OWNER'
-        : matchedMember?.role ?? 'MANAGER';
-
-    const logId = sanitizeId(`act_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`);
-    const entry: StaffActivityLog = {
-      id: logId,
-      tenantId: tenant.id,
-      ownerUid: tenant.ownerUid,
-      staffUids: tenant.staffUids ?? [tenant.ownerUid],
-      actorUid: user.uid,
-      actorEmail: user.email,
-      actorRole,
-      isSupportMode,
-      action: input.action,
-      entityType: input.entityType,
-      ...(input.entityId ? { entityId: input.entityId.slice(0, 128) } : {}),
-      summary: input.summary.trim().slice(0, 240),
-      ...(input.metadata ? { metadata: input.metadata.trim().slice(0, 400) } : {}),
-      createdAt: new Date().toISOString(),
-    };
-
-    this.activityLogs.update((list) => [entry, ...list].slice(0, 200));
-
-    void (async () => {
-      try {
-        if (this.isServerBackedTenant(tenant)) {
-          const token = await this.getAuthBearer();
-          if (!token) return;
-          await fetch(`/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/activity-logs`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(entry),
-          });
-          return;
-        }
-        await this.fb.setDocData(
-          `tenants/${tenant.id}/activityLogs`,
-          logId,
-          {
-            ...entry,
-            createdAt: this.fb.serverTime(),
-          },
-          OperationType.CREATE,
-        );
-      } catch {
-        // Non-blocking audit trail write
-      }
-    })();
   }
 
   async updateOrderStatus(
@@ -647,8 +402,8 @@ export class TenantAdminService {
     const tid = order.tenantId;
     const prev = order.orderStatus;
 
-    if (this.isServerBackedTenant()) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const resp = await fetch(
         `/api/v1/merchant/stores/${encodeURIComponent(tid)}/orders/${encodeURIComponent(order.id)}`,
@@ -678,17 +433,7 @@ export class TenantAdminService {
       if (Array.isArray(data.products)) {
         this.products.set(data.products);
       }
-      this.logStaffActivity({
-        action: 'ORDER_STATUS_CHANGED',
-        entityType: 'ORDER',
-        entityId: order.id,
-        summary: `Order ${order.orderNumber} changed ${prev} -> ${nextStatus}`,
-        metadata: extras?.trackingCode ? `Courier: ${extras.courierName || ''} (${extras.trackingCode})` : undefined,
-      });
       void this.refreshPixelWorkspace(tid);
-      if (nextStatus === 'CONFIRMED' || nextStatus === 'DELIVERED' || nextStatus === 'RETURN') {
-        void this.dispatchLifecycleNotification(data.order, nextStatus);
-      }
       return;
     }
 
@@ -731,27 +476,16 @@ export class TenantAdminService {
       await this.syncOrderLifecyclePixelMilestone(order, nextStatus);
     }
 
-    const updatedSnapshot: StoreOrder = {
+    await this.syncPublicTrackingSnapshot({
       ...order,
       orderStatus: nextStatus,
       ...(extras?.courierName !== undefined ? { courierName: extras.courierName } : {}),
       ...(extras?.trackingCode !== undefined ? { trackingCode: extras.trackingCode } : {}),
-    };
-    await this.syncPublicTrackingSnapshot(updatedSnapshot);
-    this.logStaffActivity({
-      action: 'ORDER_STATUS_CHANGED',
-      entityType: 'ORDER',
-      entityId: order.id,
-      summary: `Order ${order.orderNumber} changed ${prev} -> ${nextStatus}`,
-      metadata: extras?.trackingCode ? `Courier: ${extras.courierName || ''} (${extras.trackingCode})` : undefined,
     });
-    if (nextStatus === 'CONFIRMED' || nextStatus === 'DELIVERED' || nextStatus === 'RETURN') {
-      void this.dispatchLifecycleNotification(updatedSnapshot, nextStatus);
-    }
   }
 
   private async syncPublicTrackingSnapshot(order: StoreOrder): Promise<void> {
-    if (this.isServerBackedTenant()) return;
+    if (!this.fb.isFirebaseNativeAuth()) return;
     if (!order.orderNumber?.trim()) return;
     const tid = order.tenantId;
     const trackingId = trackingDocIdForOrderNumber(order.orderNumber);
@@ -913,8 +647,8 @@ export class TenantAdminService {
     const tid = order.tenantId;
     const isTerminal = order.orderStatus === 'CANCELLED' || order.orderStatus === 'RETURN';
 
-    if (this.isServerBackedTenant()) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const payload = isTerminal
         ? {
@@ -945,12 +679,6 @@ export class TenantAdminService {
       if (Array.isArray(data.products)) {
         this.products.set(data.products);
       }
-      this.logStaffActivity({
-        action: 'ORDER_EDITED',
-        entityType: 'ORDER',
-        entityId: order.id,
-        summary: `Updated details for order ${order.orderNumber}`,
-      });
       return data.order;
     }
 
@@ -1066,12 +794,6 @@ export class TenantAdminService {
       isRead: true,
     };
     await this.syncPublicTrackingSnapshot(updatedOrder);
-    this.logStaffActivity({
-      action: 'ORDER_EDITED',
-      entityType: 'ORDER',
-      entityId: order.id,
-      summary: `Updated details for order ${order.orderNumber}`,
-    });
     return updatedOrder;
   }
 
@@ -1079,8 +801,8 @@ export class TenantAdminService {
     const tenant = this.saas.activeTenant();
     if (!tenant) throw new Error('Active store not loaded.');
 
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const resp = await fetch(`/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/orders`, {
         method: 'POST',
@@ -1111,12 +833,6 @@ export class TenantAdminService {
           ),
         );
       }
-      this.logStaffActivity({
-        action: 'ORDER_CREATED',
-        entityType: 'ORDER',
-        entityId: data.order.id,
-        summary: `Created manual order ${data.order.orderNumber} (৳${data.order.grandTotal})`,
-      });
       void this.refreshPixelWorkspace(tenant.id);
       return data.order;
     }
@@ -1237,12 +953,6 @@ export class TenantAdminService {
     }
 
     await this.syncPublicTrackingSnapshot(createdOrder);
-    this.logStaffActivity({
-      action: 'ORDER_CREATED',
-      entityType: 'ORDER',
-      entityId: createdOrder.id,
-      summary: `Created manual order ${createdOrder.orderNumber} (৳${createdOrder.grandTotal})`,
-    });
     return createdOrder;
   }
 
@@ -1263,353 +973,34 @@ export class TenantAdminService {
     return { updated, skipped };
   }
 
-  private async dispatchLifecycleNotification(
-    order: StoreOrder,
-    status: 'CONFIRMED' | 'DELIVERED' | 'RETURN',
-  ): Promise<void> {
-    const trigger =
-      status === 'CONFIRMED'
-        ? 'ORDER_CONFIRMED'
-        : status === 'DELIVERED'
-          ? 'ORDER_DELIVERED'
-          : 'ORDER_RETURNED';
-    const tenant = this.saas.activeTenant();
-    await this.dispatchOrderNotification({
-      trigger,
-      orderNumber: order.orderNumber,
-      customerName: order.customerName,
-      customerPhone: order.customerPhone,
-      amount: order.grandTotal,
-      courierName: order.courierName,
-      trackingCode: order.trackingCode,
-      storeName: tenant?.name,
-      storeSlug: tenant?.slug,
-    }).catch(() => undefined);
-  }
-
-  async refreshCourierOverview(tenantId?: string): Promise<CourierOverviewWire | null> {
-    const tid = tenantId || this.saas.activeTenant()?.id;
-    if (!tid) return null;
-    const token = await this.getAuthBearer();
-    if (!token) return null;
-    try {
-      const resp = await fetch(`/api/v1/courier/${encodeURIComponent(tid)}/overview`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!resp.ok) return null;
-      const data = (await resp.json()) as CourierOverviewWire;
-      this.courierOverview.set(data);
-      return data;
-    } catch {
-      return null;
-    }
-  }
-
-  async updateCourierConfig(patch: Record<string, unknown>): Promise<CourierOverviewWire> {
-    const tid = this.saas.activeTenant()?.id;
-    if (!tid) throw new Error('Active store not loaded.');
-    const token = await this.getAuthBearer();
-    if (!token) throw new Error('Session expired. Please sign in again.');
-    const resp = await fetch(`/api/v1/courier/${encodeURIComponent(tid)}/config`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(patch),
-    });
-    const data = (await resp.json()) as { overview?: CourierOverviewWire; error?: string };
-    if (!resp.ok || !data.overview) {
-      throw new Error(data.error || 'Failed to update courier configuration.');
-    }
-    this.courierOverview.set(data.overview);
-    return data.overview;
-  }
-
-  async updateNotificationConfig(patch: Record<string, unknown>): Promise<CourierOverviewWire> {
-    const tid = this.saas.activeTenant()?.id;
-    if (!tid) throw new Error('Active store not loaded.');
-    const token = await this.getAuthBearer();
-    if (!token) throw new Error('Session expired. Please sign in again.');
-    const resp = await fetch(`/api/v1/courier/${encodeURIComponent(tid)}/notifications/config`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(patch),
-    });
-    const data = (await resp.json()) as { overview?: CourierOverviewWire; error?: string };
-    if (!resp.ok || !data.overview) {
-      throw new Error(data.error || 'Failed to save SMS/WhatsApp settings.');
-    }
-    this.courierOverview.set(data.overview);
-    return data.overview;
-  }
-
-  async dispatchOrderNotification(payload: {
-    trigger: 'ORDER_PLACED' | 'ORDER_CONFIRMED' | 'COURIER_BOOKED' | 'ORDER_DELIVERED' | 'ORDER_RETURNED' | 'TEST';
-    orderNumber: string;
-    customerName: string;
-    customerPhone: string;
-    amount: number;
-    courierName?: string;
-    trackingCode?: string;
-    storeName?: string;
-    storeSlug?: string;
-    force?: boolean;
-  }): Promise<CourierNotificationLogWire[]> {
-    const tid = this.saas.activeTenant()?.id;
-    if (!tid) throw new Error('Active store not loaded.');
-    const token = await this.getAuthBearer();
-    if (!token) throw new Error('Session expired. Please sign in again.');
-    const resp = await fetch(`/api/v1/courier/${encodeURIComponent(tid)}/notifications/dispatch`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    const data = (await resp.json()) as { logs?: CourierNotificationLogWire[]; error?: string };
-    if (!resp.ok) {
-      throw new Error(data.error || 'Could not dispatch alert.');
-    }
-    void this.refreshCourierOverview(tid);
-    return data.logs ?? [];
-  }
-
-  async bookCourierSingle(
-    order: StoreOrder,
-    courierName: string,
-    opts?: { manualTrackingCode?: string; forceSandbox?: boolean },
-  ): Promise<CourierParcelWire | null> {
-    const tenant = this.saas.activeTenant();
-    const tid = order.tenantId || tenant?.id;
-    if (!tid) throw new Error('Active store not loaded.');
-    const token = await this.getAuthBearer();
-
-    if (opts?.manualTrackingCode?.trim()) {
-      await this.updateOrderStatus(order, 'SENT_TO_COURIER', {
-        courierName,
-        trackingCode: opts.manualTrackingCode.trim(),
-      });
-      return null;
-    }
-
-    if (!token) throw new Error('Session expired. Please sign in again.');
-    const codDue =
-      order.paymentStatus === 'PAID'
-        ? 0
-        : Math.max(0, Number(order.grandTotal || 0) - Number(order.advancePaid || 0));
-
-    const resp = await fetch(`/api/v1/courier/${encodeURIComponent(tid)}/book`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        provider: courierName,
-        forceSandbox: Boolean(opts?.forceSandbox),
-        storeName: tenant?.name,
-        storeSlug: tenant?.slug,
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        recipientName: order.customerName,
-        recipientPhone: order.customerPhone,
-        recipientAddress: order.customerAddress,
-        codAmount: codDue,
-        note: order.note || '',
-        deliveryZone: order.deliveryZone,
-      }),
-    });
-    const data = (await resp.json()) as { parcel?: CourierParcelWire; error?: string };
-    if (!resp.ok || !data.parcel) {
-      throw new Error(data.error || `Failed to book parcel with ${courierName}.`);
-    }
-
-    await this.updateOrderStatus(order, 'SENT_TO_COURIER', {
-      courierName: data.parcel.courierName,
-      trackingCode: data.parcel.trackingCode,
-    });
-    this.logStaffActivity({
-      action: 'COURIER_BOOKED',
-      entityType: 'COURIER',
-      entityId: order.id,
-      summary: `Booked ${order.orderNumber} with ${data.parcel.courierName}`,
-      metadata: `Tracking: ${data.parcel.trackingCode}`,
-    });
-    void this.refreshCourierOverview(tid);
-    return data.parcel;
-  }
-
-  async syncCourierParcelForOrder(order: StoreOrder): Promise<{ rawStatus: string; mappedStatus: string }> {
-    const tid = order.tenantId || this.saas.activeTenant()?.id;
-    if (!tid) throw new Error('Active store not loaded.');
-    let overview = this.courierOverview();
-    if (!overview) {
-      overview = await this.refreshCourierOverview(tid);
-    }
-    const parcel = overview?.parcels.find(
-      (p) => p.orderId === order.id || p.orderNumber === order.orderNumber || (order.trackingCode && p.trackingCode === order.trackingCode),
-    );
-    if (!parcel) {
-      throw new Error('No live courier consignment found for this order yet.');
-    }
-    const token = await this.getAuthBearer();
-    if (!token) throw new Error('Session expired. Please sign in again.');
-    const resp = await fetch(
-      `/api/v1/courier/${encodeURIComponent(tid)}/parcels/${encodeURIComponent(parcel.id)}/sync`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    const data = (await resp.json()) as { rawStatus?: string; mappedStatus?: string; error?: string };
-    if (!resp.ok || !data.mappedStatus) {
-      throw new Error(data.error || 'Could not sync live courier status.');
-    }
-    if (
-      (data.mappedStatus === 'DELIVERED' || data.mappedStatus === 'RETURN') &&
-      order.orderStatus !== data.mappedStatus
-    ) {
-      await this.updateOrderStatus(order, data.mappedStatus as OrderStatus);
-    }
-    void this.refreshCourierOverview(tid);
-    return { rawStatus: data.rawStatus || data.mappedStatus, mappedStatus: data.mappedStatus };
-  }
-
-  async simulateCourierWebhookForOrder(
-    order: StoreOrder,
-    rawStatus: 'in_transit' | 'delivered' | 'returned',
-  ): Promise<{ mappedStatus: string }> {
-    const tid = order.tenantId || this.saas.activeTenant()?.id;
-    if (!tid) throw new Error('Active store not loaded.');
-    let overview = this.courierOverview();
-    if (!overview) {
-      overview = await this.refreshCourierOverview(tid);
-    }
-    const parcel = overview?.parcels.find(
-      (p) => p.orderId === order.id || p.orderNumber === order.orderNumber || (order.trackingCode && p.trackingCode === order.trackingCode),
-    );
-    if (!parcel) {
-      throw new Error('Book this order via Live/Sandbox Courier first to simulate webhooks.');
-    }
-    const token = await this.getAuthBearer();
-    if (!token) throw new Error('Session expired. Please sign in again.');
-    const resp = await fetch(
-      `/api/v1/courier/${encodeURIComponent(tid)}/parcels/${encodeURIComponent(parcel.id)}/simulate-status`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          provider: parcel.provider,
-          status: rawStatus,
-          orderNumber: order.orderNumber,
-          trackingCode: parcel.trackingCode,
-        }),
-      },
-    );
-    const data = (await resp.json()) as { mappedStatus?: string; error?: string };
-    if (!resp.ok || !data.mappedStatus) {
-      throw new Error(data.error || 'Webhook simulation failed.');
-    }
-    if (
-      (data.mappedStatus === 'DELIVERED' || data.mappedStatus === 'RETURN') &&
-      order.orderStatus !== data.mappedStatus
-    ) {
-      await this.updateOrderStatus(order, data.mappedStatus as OrderStatus);
-    }
-    void this.refreshCourierOverview(tid);
-    return { mappedStatus: data.mappedStatus };
-  }
-
   async batchBookCourier(
     orders: StoreOrder[],
     courierName: string,
-  ): Promise<{ booked: number; skipped: number; modeLabel: string }> {
-    const tenant = this.saas.activeTenant();
-    const tid = tenant?.id || orders[0]?.tenantId;
-    if (!tid) throw new Error('Active store not loaded.');
-
-    const eligible = orders.filter(
-      (ord) => ord.orderStatus !== 'CANCELLED' && ord.orderStatus !== 'RETURN' && !ord.courierName,
-    );
-    const skipped = orders.length - eligible.length;
-    if (eligible.length === 0) {
-      return { booked: 0, skipped, modeLabel: 'NONE' };
-    }
-
-    const token = await this.getAuthBearer();
-    if (!token) throw new Error('Session expired. Please sign in again.');
-
-    const resp = await fetch(`/api/v1/courier/${encodeURIComponent(tid)}/book`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        provider: courierName,
-        storeName: tenant?.name,
-        storeSlug: tenant?.slug,
-        orders: eligible.map((ord) => ({
-          orderId: ord.id,
-          orderNumber: ord.orderNumber,
-          recipientName: ord.customerName,
-          recipientPhone: ord.customerPhone,
-          recipientAddress: ord.customerAddress,
-          codAmount:
-            ord.paymentStatus === 'PAID'
-              ? 0
-              : Math.max(0, Number(ord.grandTotal || 0) - Number(ord.advancePaid || 0)),
-          note: ord.note || '',
-          deliveryZone: ord.deliveryZone,
-        })),
-      }),
-    });
-    const data = (await resp.json()) as {
-      booked?: CourierParcelWire[];
-      errors?: { orderNumber: string; error: string }[];
-      error?: string;
-    };
-    if (!resp.ok || !Array.isArray(data.booked)) {
-      throw new Error(data.error || 'Batch courier booking failed.');
-    }
-
-    const byOrderNum = new Map<string, CourierParcelWire>();
-    for (const p of data.booked) {
-      byOrderNum.set(p.orderNumber, p);
-    }
-
-    let bookedCount = 0;
-    let modeLabel = 'SANDBOX';
-    for (const ord of eligible) {
-      const parcel = byOrderNum.get(ord.orderNumber);
-      if (!parcel) continue;
-      modeLabel = parcel.mode;
+  ): Promise<{ booked: number; skipped: number }> {
+    let booked = 0;
+    let skipped = 0;
+    const prefix = courierName === 'Pathao' ? 'PT' : courierName === 'RedX' ? 'RX' : 'SF';
+    for (const ord of orders) {
+      if (
+        ord.orderStatus === 'CANCELLED' ||
+        ord.orderStatus === 'RETURN' ||
+        Boolean(ord.courierName)
+      ) {
+        skipped++;
+        continue;
+      }
+      const digits = ord.orderNumber.replace(/\D/g, '').slice(-6) || ord.id.slice(-4);
+      const trackingCode = `${prefix}-${digits}-${Date.now().toString().slice(-4)}`;
       await this.updateOrderStatus(ord, 'SENT_TO_COURIER', {
-        courierName: parcel.courierName,
-        trackingCode: parcel.trackingCode,
+        courierName,
+        trackingCode,
       });
-      bookedCount++;
+      booked++;
     }
-    if (bookedCount > 0) {
-      this.logStaffActivity({
-        action: 'COURIER_BOOKED',
-        entityType: 'COURIER',
-        summary: `Batch booked ${bookedCount} order(s) with ${courierName}`,
-      });
-    }
-    void this.refreshCourierOverview(tid);
-    return { booked: bookedCount, skipped: orders.length - bookedCount, modeLabel };
+    return { booked, skipped };
   }
 
-  async getAuthBearer(): Promise<string | null> {
+  private async getAuthBearer(): Promise<string | null> {
     const idToken = await this.fb.auth.currentUser?.getIdToken().catch(() => null);
     return idToken || this.fb.authBearerToken();
   }
@@ -1665,7 +1056,7 @@ export class TenantAdminService {
   }
 
   private async mirrorServerEventToFirestore(mapped: PixelIsolateEvent): Promise<void> {
-    if (this.isServerBackedTenant()) return;
+    if (!this.fb.isFirebaseNativeAuth()) return;
     const existing = this.firestorePixelEvents().find(
       (e) => e.id === mapped.id || e.orderId === mapped.orderId,
     );
@@ -1675,24 +1066,19 @@ export class TenantAdminService {
     }
 
     try {
-      const safeRetryCount = Math.max(0, Math.min(50, Math.round(mapped.retryCount ?? 0)));
-      const safeHttpStatus =
-        typeof mapped.lastHttpStatus === 'number'
-          ? Math.max(0, Math.min(999, Math.round(mapped.lastHttpStatus)))
-          : undefined;
       await this.fb.updateDocData(`tenants/${mapped.tenantId}/pixelIsolateEvents`, existing.id, {
         status: mapped.status,
-        ...(mapped.pixelId ? { pixelId: mapped.pixelId.slice(0, 64) } : {}),
-        ...(mapped.eventId ? { eventId: mapped.eventId.slice(0, 160) } : {}),
+        ...(mapped.pixelId ? { pixelId: mapped.pixelId } : {}),
+        ...(mapped.eventId ? { eventId: mapped.eventId } : {}),
         ...(mapped.delayCapiUntil ? { delayCapiUntil: mapped.delayCapiUntil } : {}),
-        ...(mapped.confirmedAt ? { confirmedAt: mapped.confirmedAt.slice(0, 40) } : {}),
-        ...(mapped.sentAt ? { sentAt: mapped.sentAt.slice(0, 40) } : {}),
-        ...(mapped.nextRetryAt ? { nextRetryAt: mapped.nextRetryAt.slice(0, 40) } : {}),
-        retryCount: safeRetryCount,
+        ...(mapped.confirmedAt ? { confirmedAt: mapped.confirmedAt } : {}),
+        ...(mapped.sentAt ? { sentAt: mapped.sentAt } : {}),
+        ...(mapped.nextRetryAt ? { nextRetryAt: mapped.nextRetryAt } : {}),
+        retryCount: mapped.retryCount ?? 0,
         ...(mapped.lastError ? { lastError: mapped.lastError.slice(0, 300) } : {}),
         ...(mapped.lastResponse ? { lastResponse: mapped.lastResponse.slice(0, 290) } : {}),
         ...(mapped.fbtraceId ? { fbtraceId: mapped.fbtraceId.slice(0, 128) } : {}),
-        ...(safeHttpStatus !== undefined ? { lastHttpStatus: safeHttpStatus } : {}),
+        ...(typeof mapped.lastHttpStatus === 'number' ? { lastHttpStatus: mapped.lastHttpStatus } : {}),
         ...(mapped.dispatchAttempts ? { dispatchAttempts: mapped.dispatchAttempts.slice(-12) } : {}),
         updatedAt: this.fb.serverTime(),
       });
@@ -1775,7 +1161,7 @@ export class TenantAdminService {
       },
     });
 
-    if (!this.isServerBackedTenant(tenant)) {
+    if (this.fb.isFirebaseNativeAuth()) {
       await this.updateTenantSecrets({
         ...(input.clearAccessToken ? { metaCapiAccessToken: '' } : {}),
         metaTestEventCode: cleanTestCode,
@@ -2026,8 +1412,8 @@ export class TenantAdminService {
     status: IncompleteOrder['status'],
     note?: string,
   ): Promise<void> {
-    if (this.isServerBackedTenant()) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const resp = await fetch(
         `/api/v1/merchant/stores/${encodeURIComponent(inc.tenantId)}/incomplete-orders/${encodeURIComponent(inc.id)}`,
@@ -2147,12 +1533,11 @@ export class TenantAdminService {
   }): Promise<void> {
     const tenant = this.saas.activeTenant();
     if (!tenant) throw new Error('No active store selected.');
-    const isEdit = Boolean(data.id);
     const id = data.id || `prod_${sanitizeId(data.name)}_${Date.now().toString().slice(-4)}`;
     const slug = sanitizeId(data.name) || id;
 
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const existing = this.products().find((p) => p.id === id);
       const payload: StoreProduct = {
@@ -2190,12 +1575,6 @@ export class TenantAdminService {
         throw new Error(resData.error || 'Failed to save product.');
       }
       this.products.set(resData.products);
-      this.logStaffActivity({
-        action: isEdit ? 'PRODUCT_UPDATED' : 'PRODUCT_CREATED',
-        entityType: 'PRODUCT',
-        entityId: id,
-        summary: `${isEdit ? 'Updated' : 'Created'} product "${data.name.trim()}" (৳${data.salePrice})`,
-      });
       return;
     }
 
@@ -2247,134 +1626,12 @@ export class TenantAdminService {
         OperationType.CREATE,
       );
     }
-    this.logStaffActivity({
-      action: isEdit ? 'PRODUCT_UPDATED' : 'PRODUCT_CREATED',
-      entityType: 'PRODUCT',
-      entityId: id,
-      summary: `${isEdit ? 'Updated' : 'Created'} product "${data.name.trim()}" (৳${data.salePrice})`,
-    });
-  }
-
-  async bulkImportProducts(
-    rows: ParsedProductImportRow[],
-  ): Promise<{ imported: number; createdCategories: number }> {
-    const tenant = this.saas.activeTenant();
-    if (!tenant) throw new Error('No active store selected.');
-    const validRows = rows.filter((r) => r.valid).slice(0, 300);
-    if (validRows.length === 0) {
-      throw new Error('No valid product rows found to import.');
-    }
-
-    const catByName = new Map<string, StoreCategory>();
-    for (const c of this.categories()) {
-      catByName.set(c.name.trim().toLowerCase(), c);
-    }
-    let createdCategories = 0;
-    const neededCatNames = Array.from(
-      new Set(validRows.map((r) => r.categoryName.trim() || 'General')),
-    );
-    for (const catName of neededCatNames) {
-      if (!catByName.has(catName.toLowerCase())) {
-        await this.saveCategory(catName);
-        createdCategories += 1;
-        const created = this.categories().find(
-          (c) => c.name.trim().toLowerCase() === catName.toLowerCase(),
-        );
-        if (created) {
-          catByName.set(catName.toLowerCase(), created);
-        }
-      }
-    }
-
-    const nowTs = Date.now().toString(36);
-    const payloads: StoreProduct[] = validRows.map((r, i) => {
-      const cat = catByName.get((r.categoryName || 'General').toLowerCase());
-      const safeStem = sanitizeId(r.name).slice(0, 36) || 'item';
-      const id = `prod_${safeStem}_${nowTs}_${i}`;
-      return {
-        id,
-        tenantId: tenant.id,
-        ownerUid: tenant.ownerUid,
-        staffUids: tenant.staffUids ?? [tenant.ownerUid],
-        name: r.name.trim().slice(0, 140),
-        slug: `${safeStem}-${i}`,
-        categoryId: cat?.id ?? '',
-        categoryName: cat?.name ?? r.categoryName,
-        sku: r.sku || `SKU-${nowTs.toUpperCase()}-${i + 1}`,
-        regularPrice: r.regularPrice,
-        salePrice: r.salePrice,
-        purchaseCost: Math.round(r.salePrice * 0.68),
-        stockQty: r.stockQty,
-        openingStock: r.stockQty,
-        lowStockThreshold: 5,
-        desktopImage:
-          r.desktopImage || '/src/assets/images/product_panjabi_navy_1795042507249.jpg',
-        description: r.description,
-        tags: ['featured'],
-        variants: [],
-        status: 'ACTIVE',
-      };
-    });
-
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
-      if (!token) throw new Error('Session expired. Please sign in again.');
-      const resp = await fetch(`/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/products/batch`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ products: payloads }),
-      });
-      const resData = (await resp.json()) as {
-        importedCount?: number;
-        products?: StoreProduct[];
-        error?: string;
-      };
-      if (!resp.ok || !Array.isArray(resData.products)) {
-        throw new Error(resData.error || 'Bulk CSV import failed.');
-      }
-      this.products.set(resData.products);
-      this.logStaffActivity({
-        action: 'PRODUCT_BULK_IMPORTED',
-        entityType: 'PRODUCT',
-        summary: `Bulk imported ${payloads.length} products via CSV`,
-      });
-      return { imported: resData.importedCount ?? payloads.length, createdCategories };
-    }
-
-    for (let i = 0; i < payloads.length; i += 10) {
-      const chunk = payloads.slice(i, i + 10);
-      await Promise.all(
-        chunk.map((p) =>
-          this.fb.setDocData(
-            `tenants/${tenant.id}/products`,
-            p.id,
-            {
-              ...p,
-              createdAt: this.fb.serverTime(),
-              updatedAt: this.fb.serverTime(),
-            },
-            OperationType.CREATE,
-          ),
-        ),
-      );
-    }
-
-    this.logStaffActivity({
-      action: 'PRODUCT_BULK_IMPORTED',
-      entityType: 'PRODUCT',
-      summary: `Bulk imported ${payloads.length} products via CSV`,
-    });
-    return { imported: payloads.length, createdCategories };
   }
 
   async quickUpdateStock(product: StoreProduct, nextQty: number): Promise<void> {
     const safeQty = Math.max(0, Math.floor(nextQty));
-    const prevQty = product.stockQty;
-    if (this.isServerBackedTenant()) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const resp = await fetch(`/api/v1/merchant/stores/${encodeURIComponent(product.tenantId)}/products`, {
         method: 'POST',
@@ -2389,12 +1646,6 @@ export class TenantAdminService {
         throw new Error(resData.error || 'Failed to update stock.');
       }
       this.products.set(resData.products);
-      this.logStaffActivity({
-        action: 'STOCK_ADJUSTED',
-        entityType: 'PRODUCT',
-        entityId: product.id,
-        summary: `Adjusted stock for "${product.name}": ${prevQty} -> ${safeQty}`,
-      });
       return;
     }
 
@@ -2414,7 +1665,7 @@ export class TenantAdminService {
         productId: product.id,
         productName: product.name.slice(0, 140),
         movementType: 'MANUAL_ADJUST',
-        qtyDelta: safeQty - prevQty,
+        qtyDelta: safeQty - product.stockQty,
         unitCostSnapshot: product.purchaseCost,
         actorUid: this.fb.currentUser()?.uid ?? product.ownerUid,
         note: `Inline stock adjustment to ${safeQty}`,
@@ -2422,12 +1673,6 @@ export class TenantAdminService {
       },
       OperationType.CREATE,
     );
-    this.logStaffActivity({
-      action: 'STOCK_ADJUSTED',
-      entityType: 'PRODUCT',
-      entityId: product.id,
-      summary: `Adjusted stock for "${product.name}": ${prevQty} -> ${safeQty}`,
-    });
   }
 
   async saveCategory(name: string, imageUrl?: string): Promise<void> {
@@ -2436,8 +1681,8 @@ export class TenantAdminService {
     const slug = sanitizeId(name);
     const id = `cat_${slug}_${Date.now().toString().slice(-3)}`;
 
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
       const resp = await fetch(`/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/categories`, {
         method: 'POST',
@@ -2467,40 +1712,32 @@ export class TenantAdminService {
       return;
     }
 
-    const localCat: StoreCategory = {
-      id,
-      tenantId: tenant.id,
-      ownerUid: tenant.ownerUid,
-      staffUids: tenant.staffUids ?? [tenant.ownerUid],
-      name: name.trim(),
-      slug,
-      imageUrl: imageUrl || '/src/assets/images/product_panjabi_navy_1795042507249.jpg',
-      priority: this.categories().length + 1,
-      active: true,
-    };
-
     await this.fb.setDocData(
       `tenants/${tenant.id}/categories`,
       id,
       {
-        ...localCat,
+        id,
+        tenantId: tenant.id,
+        ownerUid: tenant.ownerUid,
+        staffUids: tenant.staffUids,
+        name: name.trim(),
+        slug,
+        imageUrl: imageUrl || '/src/assets/images/product_panjabi_navy_1795042507249.jpg',
+        priority: this.categories().length + 1,
+        active: true,
         createdAt: this.fb.serverTime(),
         updatedAt: this.fb.serverTime(),
       },
       OperationType.CREATE,
     );
-    if (!this.categories().some((c) => c.id === id)) {
-      this.categories.update((list) => [...list, localCat].sort((a, b) => a.priority - b.priority));
-    }
   }
 
   async updateTenantSettings(patch: Partial<Tenant>): Promise<void> {
     const tenant = this.saas.activeTenant();
     if (!tenant) return;
-    const changedKeys = Object.keys(patch).slice(0, 4).join(', ') || 'store config';
 
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth()) {
+      const token = this.fb.authBearerToken();
       if (!token) {
         throw new Error('Session expired. Please sign in again.');
       }
@@ -2520,27 +1757,12 @@ export class TenantAdminService {
       this.saas.myTenants.update((list) =>
         list.map((t) => (t.id === data.store!.id ? data.store! : t)),
       );
-      this.saas.allTenants.update((list) =>
-        list.map((t) => (t.id === data.store!.id ? data.store! : t)),
-      );
-      this.logStaffActivity({
-        action: 'SETTINGS_UPDATED',
-        entityType: 'SETTINGS',
-        entityId: tenant.id,
-        summary: `Updated store settings (${changedKeys})`,
-      });
       return;
     }
 
     await this.fb.updateDocData('tenants', tenant.id, {
       ...patch,
       updatedAt: this.fb.serverTime(),
-    });
-    this.logStaffActivity({
-      action: 'SETTINGS_UPDATED',
-      entityType: 'SETTINGS',
-      entityId: tenant.id,
-      summary: `Updated store settings (${changedKeys})`,
     });
     if (
       typeof patch.customDomain === 'string' &&
@@ -2581,7 +1803,7 @@ export class TenantAdminService {
     const user = this.fb.currentUser();
     if (!tenant || !user?.email) return;
 
-    if (this.isServerBackedTenant(tenant)) {
+    if (!this.fb.isFirebaseNativeAuth()) {
       const current = this.secrets();
       this.secrets.set({
         ...(current ?? {
@@ -2658,7 +1880,7 @@ export class TenantAdminService {
     const title = `Subscription Expired — ${graceDaysLeft} Extra Grace Day${graceDaysLeft === 1 ? '' : 's'} Left`;
     const body = `Your package validity has ended. Renew within ${graceDaysLeft} day(s) from Billing to keep Store Admin unlocked. Your storefront remains online.`;
 
-    if (this.isServerBackedTenant(tenant)) {
+    if (!this.fb.isFirebaseNativeAuth() || tenant.storageSource === 'SERVER') {
       this.notifications.update((list) => [
         {
           id: notifId,
@@ -2704,10 +1926,6 @@ export class TenantAdminService {
     const cleanUid = sanitizeId(uid);
     if (!cleanUid) throw new Error('Valid staff UID is required.');
 
-    if (this.isServerBackedTenant(tenant)) {
-      throw new Error('Staff UID invitation is supported for Firebase-backed stores.');
-    }
-
     const nextStaffUids = Array.from(new Set([...(tenant.staffUids ?? [tenant.ownerUid]), cleanUid])).slice(0, 10);
     await this.fb.updateDocData('tenants', tenant.id, {
       staffUids: nextStaffUids,
@@ -2730,13 +1948,6 @@ export class TenantAdminService {
       },
       OperationType.CREATE,
     );
-    this.logStaffActivity({
-      action: 'STAFF_ADDED',
-      entityType: 'STAFF',
-      entityId: cleanUid,
-      summary: `Added staff member ${displayName.trim()} (${role})`,
-      metadata: email.trim(),
-    });
   }
 
   async markNotificationRead(n: TenantNotification): Promise<void> {
@@ -2745,8 +1956,8 @@ export class TenantAdminService {
     this.notifications.update((list) =>
       list.map((item) => (item.id === n.id ? { ...item, isRead: true } : item)),
     );
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth() || tenant?.storageSource === 'SERVER') {
+      const token = this.fb.authBearerToken();
       if (token && tenant) {
         void fetch(
           `/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/notifications/${encodeURIComponent(n.id)}/read`,
@@ -2765,8 +1976,8 @@ export class TenantAdminService {
     if (unread.length === 0) return;
     const tenant = this.saas.activeTenant();
     this.notifications.update((list) => list.map((item) => ({ ...item, isRead: true })));
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth() || tenant?.storageSource === 'SERVER') {
+      const token = this.fb.authBearerToken();
       if (token && tenant) {
         void fetch(
           `/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/notifications/read-all`,
@@ -2792,8 +2003,8 @@ export class TenantAdminService {
     this.notifications.update((list) =>
       list.map((item) => (idSet.has(item.id) ? { ...item, isRead: true } : item)),
     );
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth() || tenant?.storageSource === 'SERVER') {
+      const token = this.fb.authBearerToken();
       if (token && tenant) {
         void fetch(
           `/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/notifications/bulk-action`,
@@ -2824,8 +2035,8 @@ export class TenantAdminService {
     const tenant = this.saas.activeTenant();
     const idSet = new Set(items.map((n) => n.id));
     this.notifications.update((list) => list.filter((item) => !idSet.has(item.id)));
-    if (this.isServerBackedTenant(tenant)) {
-      const token = await this.getAuthBearer();
+    if (!this.fb.isFirebaseNativeAuth() || tenant?.storageSource === 'SERVER') {
+      const token = this.fb.authBearerToken();
       if (token && tenant) {
         void fetch(
           `/api/v1/merchant/stores/${encodeURIComponent(tenant.id)}/notifications/bulk-action`,

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import {
   FraudCheckResult,
@@ -42,7 +42,6 @@ type IncompleteFilter = 'ALL' | 'ABANDONED' | 'CONTACTED' | 'RECOVERED';
     ReactiveFormsModule,
     MatIconModule,
     DecimalPipe,
-    RouterLink,
     OrderDetailEditModal,
     CreateOrderModal,
     BulkInvoiceModal,
@@ -420,14 +419,6 @@ type IncompleteFilter = 'ALL' | 'ABANDONED' | 'CONTACTED' | 'RECOVERED';
 
                       <td class="px-3 py-3 align-top text-right whitespace-nowrap">
                         <div class="inline-flex items-center gap-1.5">
-                          <a
-                            [routerLink]="['/admin/ai-call-agent']"
-                            [queryParams]="{ orderId: ord.id }"
-                            class="inline-flex items-center gap-1 rounded border border-violet-200 bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-800 hover:bg-violet-100"
-                          >
-                            <mat-icon class="!text-[14px] !w-3.5 !h-3.5">record_voice_over</mat-icon>
-                            <span>{{ i18n.bi('AI Call', 'AI কল') }}</span>
-                          </a>
                           <button
                             type="button"
                             (click)="openDetailModal(ord)"
@@ -603,15 +594,6 @@ type IncompleteFilter = 'ALL' | 'ABANDONED' | 'CONTACTED' | 'RECOVERED';
                   </a>
 
                   <a
-                    [routerLink]="['/admin/ai-call-agent']"
-                    [queryParams]="{ orderId: ord.id }"
-                    class="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 font-semibold text-violet-800 hover:bg-violet-100"
-                  >
-                    <mat-icon class="!text-[14px] !w-3.5 !h-3.5">record_voice_over</mat-icon>
-                    <span>{{ i18n.bi('AI Call', 'AI কল') }}</span>
-                  </a>
-
-                  <a
                     [href]="waUrl(ord.customerPhone)"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -751,15 +733,6 @@ type IncompleteFilter = 'ALL' | 'ABANDONED' | 'CONTACTED' | 'RECOVERED';
                     }
 
                     <a
-                      [routerLink]="['/admin/ai-call-agent']"
-                      [queryParams]="{ incompleteId: inc.id }"
-                      class="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 font-semibold text-violet-800 hover:bg-violet-100"
-                    >
-                      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">record_voice_over</mat-icon>
-                      <span>{{ i18n.bi('AI Recover Call', 'AI রিকভারি কল') }}</span>
-                    </a>
-
-                    <a
                       [href]="waUrl(inc.customerPhone)"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -867,113 +840,30 @@ type IncompleteFilter = 'ALL' | 'ABANDONED' | 'CONTACTED' | 'RECOVERED';
         </div>
       }
 
-      <!-- SINGLE COURIER BOOKING & LIVE TRACKING MODAL -->
+      <!-- SINGLE COURIER BOOKING MODAL -->
       @if (courierModalOrder(); as cOrd) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
           <button type="button" aria-label="Close modal" (click)="courierModalOrder.set(null)" class="fixed inset-0 bg-black/50"></button>
-          <div role="dialog" aria-modal="true" class="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl text-xs space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-semibold text-zinc-950">
-                  {{ i18n.bi('Courier Dispatch & Auto-Tracking', 'কুরিয়ার ডিসপ্যাচ ও অটো-ট্র্যাকিং') }} · {{ cOrd.orderNumber }}
-                </h3>
-                <p class="mt-0.5 text-[11px] text-zinc-500">
-                  {{ cOrd.customerName }} · {{ cOrd.customerPhone }} · COD ৳{{ (cOrd.paymentStatus === 'PAID' ? 0 : Math.max(0, cOrd.grandTotal - (cOrd.advancePaid || 0))) | number }}
-                </p>
-              </div>
-              <button type="button" (click)="courierModalOrder.set(null)" class="text-zinc-400 hover:text-zinc-900">
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-
-            <form [formGroup]="courierForm" (ngSubmit)="submitCourier(cOrd)" class="space-y-3">
+          <div role="dialog" aria-modal="true" class="relative z-10 w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
+            <h3 class="text-sm font-semibold text-zinc-950">Dispatch to Courier · {{ cOrd.orderNumber }}</h3>
+            <form [formGroup]="courierForm" (ngSubmit)="submitCourier(cOrd)" class="mt-4 space-y-3 text-xs">
               <label class="block font-medium text-zinc-700">
                 <span>{{ i18n.bi('Select Courier Partner', 'কুরিয়ার পার্টনার নির্বাচন করুন') }}</span>
-                <select formControlName="courierName" class="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2">
+                <select formControlName="courierName" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2">
                   <option value="Steadfast">Steadfast Courier</option>
                   <option value="Pathao">Pathao Courier</option>
                   <option value="RedX">RedX Logistics</option>
                 </select>
               </label>
-
               <label class="block font-medium text-zinc-700">
-                <span>{{ i18n.bi('Manual Tracking Code (Leave blank for Live/Sandbox API Booking)', 'ম্যানুয়াল ট্র্যাকিং কোড (API বুকিংয়ের জন্য খালি রাখুন)') }}</span>
-                <input
-                  formControlName="trackingCode"
-                  placeholder="Auto-generated via Steadfast / Pathao / RedX API"
-                  class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono placeholder:font-sans placeholder:text-zinc-400"
-                />
+                <span>{{ i18n.bi('Consignment / Tracking Code', 'কনসাইনমেন্ট / ট্র্যাকিং কোড') }}</span>
+                <input formControlName="trackingCode" class="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono" />
               </label>
-
-              <button
-                type="submit"
-                [disabled]="courierBusy()"
-                class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-950 py-2.5 font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
-              >
-                <mat-icon class="!text-[16px] !w-4 !h-4">local_shipping</mat-icon>
-                <span>
-                  {{
-                    courierBusy()
-                      ? i18n.bi('Booking Parcel...', 'বুক হচ্ছে...')
-                      : i18n.bi('Book via Courier API & Notify Buyer', 'কুরিয়ার এপিআই-এ বুক করুন ও এসএমএস পাঠান')
-                  }}
-                </span>
+              <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-950 py-2 font-medium text-white hover:bg-zinc-800">
+                <mat-icon class="!text-[15px] !w-4 !h-4">local_shipping</mat-icon>
+                <span>{{ i18n.bi('Confirm Courier & Mark Sent', 'কুরিয়ার কনফার্ম করুন') }}</span>
               </button>
             </form>
-
-            @if (cOrd.trackingCode) {
-              <div class="border-t border-zinc-200 pt-3 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <p class="text-[11px] font-semibold text-zinc-900">
-                      {{ i18n.bi('Active Consignment', 'সক্রিয় কনসাইনমেন্ট') }}: {{ cOrd.courierName }}
-                    </p>
-                    <p class="font-mono text-[11px] text-zinc-600">{{ cOrd.trackingCode }}</p>
-                  </div>
-                  <button
-                    type="button"
-                    [disabled]="courierBusy()"
-                    (click)="syncLiveCourierStatus(cOrd)"
-                    class="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-900 hover:bg-zinc-100 disabled:opacity-50"
-                  >
-                    <mat-icon class="!text-[14px] !w-3.5 !h-3.5">sync</mat-icon>
-                    <span>{{ i18n.bi('Sync Status', 'স্ট্যাটাস সিঙ্ক') }}</span>
-                  </button>
-                </div>
-
-                <div class="rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 space-y-2">
-                  <p class="text-[11px] font-semibold text-amber-950">
-                    {{ i18n.bi('Test Auto-Status Webhook Pipeline', 'অটো-স্ট্যাটাস ওয়েবহুক টেস্ট করুন') }}
-                  </p>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      [disabled]="courierBusy()"
-                      (click)="simulateCourierStatus(cOrd, 'in_transit')"
-                      class="rounded-md border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
-                    >
-                      In Transit
-                    </button>
-                    <button
-                      type="button"
-                      [disabled]="courierBusy()"
-                      (click)="simulateCourierStatus(cOrd, 'delivered')"
-                      class="rounded-md border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-                    >
-                      Delivered (+SMS &amp; Pixel)
-                    </button>
-                    <button
-                      type="button"
-                      [disabled]="courierBusy()"
-                      (click)="simulateCourierStatus(cOrd, 'returned')"
-                      class="rounded-md border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                    >
-                      Returned (+Restock)
-                    </button>
-                  </div>
-                </div>
-              </div>
-            }
           </div>
         </div>
       }
@@ -1065,9 +955,7 @@ export class AdminOrdersPage {
   readonly fraudLoading = signal(false);
   readonly fraudResult = signal<FraudCheckResult | null>(null);
   readonly courierModalOrder = signal<StoreOrder | null>(null);
-  readonly courierBusy = signal<boolean>(false);
   readonly invoiceOrders = signal<StoreOrder[]>([]);
-  readonly Math = Math;
 
   // Legacy 'SHIPPED' intentionally excluded from editable dropdown options
   readonly editableStatuses: OrderStatus[] = [
@@ -1112,7 +1000,7 @@ export class AdminOrdersPage {
 
   readonly courierForm = this.formBuilder.nonNullable.group({
     courierName: ['Steadfast'],
-    trackingCode: [''],
+    trackingCode: [`SF-${Date.now().toString().slice(-6)}`],
   });
 
   readonly batchCourierForm = this.formBuilder.nonNullable.group({
@@ -1345,8 +1233,8 @@ export class AdminOrdersPage {
       this.batchCourierModalOpen.set(false);
       this.clearSelection();
       this.toast.show(
-        `Batch Courier (${courierName} · ${res.modeLabel === 'LIVE' ? 'Live API' : 'Sandbox'})`,
-        `${res.booked} booked${res.skipped ? `, ${res.skipped} skipped` : ''}. Buyer alerts queued.`,
+        `Batch Courier (${courierName})`,
+        `${res.booked} booked${res.skipped ? `, ${res.skipped} skipped` : ''}.`,
         res.booked > 0 ? 'success' : 'warning',
       );
     } catch (err) {
@@ -1460,87 +1348,27 @@ export class AdminOrdersPage {
 
   openCourierModal(ord: StoreOrder): void {
     this.courierForm.patchValue({
-      courierName: ord.courierName || 'Steadfast',
-      trackingCode: '',
+      courierName: 'Steadfast',
+      trackingCode: `SF-${ord.orderNumber.replace(/\D/g, '')}-${Date.now().toString().slice(-4)}`,
     });
     this.courierModalOrder.set(ord);
-    void this.tenantAdmin.refreshCourierOverview(ord.tenantId);
   }
 
   async submitCourier(ord: StoreOrder): Promise<void> {
-    if (this.courierBusy()) return;
     const v = this.courierForm.getRawValue();
-    this.courierBusy.set(true);
     try {
-      const parcel = await this.tenantAdmin.bookCourierSingle(ord, v.courierName, {
-        manualTrackingCode: v.trackingCode.trim() || undefined,
+      await this.tenantAdmin.updateOrderStatus(ord, 'SENT_TO_COURIER', {
+        courierName: v.courierName,
+        trackingCode: v.trackingCode,
       });
       this.courierModalOrder.set(null);
-      if (parcel) {
-        this.toast.show(
-          `Booked via ${parcel.courierName} (${parcel.mode === 'LIVE' ? 'Live API' : 'Sandbox'})`,
-          `Tracking: ${parcel.trackingCode} · Buyer alert queued.`,
-          'success',
-        );
-      } else {
-        this.toast.show('Dispatched to Courier', `${v.courierName} · ${v.trackingCode}`, 'success');
-      }
+      this.toast.show('Dispatched to Courier', `${v.courierName} · ${v.trackingCode}`, 'success');
     } catch (err) {
       this.toast.show(
         'Courier booking failed',
         err instanceof Error ? err.message : 'Please try again.',
         'danger',
       );
-    } finally {
-      this.courierBusy.set(false);
-    }
-  }
-
-  async syncLiveCourierStatus(ord: StoreOrder): Promise<void> {
-    if (this.courierBusy()) return;
-    this.courierBusy.set(true);
-    try {
-      const res = await this.tenantAdmin.syncCourierParcelForOrder(ord);
-      this.toast.show(
-        `Courier Synced (${res.mappedStatus})`,
-        `Latest provider status: ${res.rawStatus}`,
-        'success',
-      );
-      if (res.mappedStatus === 'DELIVERED' || res.mappedStatus === 'RETURN') {
-        this.courierModalOrder.set(null);
-      }
-    } catch (err) {
-      this.toast.show(
-        'Status sync failed',
-        err instanceof Error ? err.message : 'Please try again.',
-        'warning',
-      );
-    } finally {
-      this.courierBusy.set(false);
-    }
-  }
-
-  async simulateCourierStatus(ord: StoreOrder, status: 'in_transit' | 'delivered' | 'returned'): Promise<void> {
-    if (this.courierBusy()) return;
-    this.courierBusy.set(true);
-    try {
-      const res = await this.tenantAdmin.simulateCourierWebhookForOrder(ord, status);
-      this.toast.show(
-        `Webhook Applied → ${res.mappedStatus}`,
-        `Order ${ord.orderNumber} updated & buyer tracking timeline refreshed.`,
-        'success',
-      );
-      if (status === 'delivered' || status === 'returned') {
-        this.courierModalOrder.set(null);
-      }
-    } catch (err) {
-      this.toast.show(
-        'Webhook simulation failed',
-        err instanceof Error ? err.message : 'Book parcel first to test webhooks.',
-        'warning',
-      );
-    } finally {
-      this.courierBusy.set(false);
     }
   }
 

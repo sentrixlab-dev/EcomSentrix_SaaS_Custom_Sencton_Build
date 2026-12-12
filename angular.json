@@ -24,13 +24,7 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public",
-                "ignore": ["assets/aistudio/**"]
-              },
-              {
-                "glob": "{main-letter-final_18cf51aa.png,new-tex-light_c9f9717b.png,new-tex-drk_b0e06c2c.png,es-leter-blue_23d241b6.png,es-leter-orng_6a15783a.png,neon-ecommerce-background-dark_260d3410.png,neon-ecommerce-background-light_551b0687.png}",
-                "input": "public/assets/aistudio",
-                "output": "assets/aistudio"
+                "input": "public"
               },
               {
                 "glob": "**/*",
@@ -39,18 +33,7 @@
               }
             ],
             "styles": [
-              "node_modules/remixicon/fonts/remixicon.css",
               "src/styles.css"
-            ],
-            "externalDependencies": [
-              "@google/genai",
-              "mammoth",
-              "ws",
-              "@grpc/grpc-js",
-              "@grpc/proto-loader"
-            ],
-            "allowedCommonJsDependencies": [
-              "qrcode"
             ],
             "serviceWorker": "ngsw-config.json",
             "server": "src/main.server.ts",
@@ -61,19 +44,11 @@
           },
           "configurations": {
             "production": {
-              "optimization": {
-                "scripts": true,
-                "styles": {
-                  "minify": true,
-                  "inlineCritical": false
-                },
-                "fonts": false
-              },
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1MB",
-                  "maximumError": "1.5MB"
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -86,7 +61,8 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "externalDependencies": ["@google/genai", "mammoth"]
             }
           },
           "defaultConfiguration": "production"

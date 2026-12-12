@@ -309,7 +309,9 @@ const FALLBACK_FUNNEL_IMG = '/src/assets/images/product_leather_bag_179504250776
                         <option value="NAGAD">Nagad (Instant Auto-Verify)</option>
                         <option value="ROCKET">Rocket (Instant Auto-Verify)</option>
                         <option value="UPAY">Upay (Instant Auto-Verify)</option>
-                        <option value="BANGLA_QR">Bangla QR (Scan & Pay Auto-Verify)</option>
+                        @if (t.paymentMethodsPublic?.banglaQrEnabled) {
+                          <option value="BANGLA_QR">Bangla QR (Scan & Pay)</option>
+                        }
                       </select>
                     </label>
                   </div>
@@ -1272,19 +1274,6 @@ export class LandingFunnelPage {
       this.shieldBlockReason.set(null);
       this.verifiedCheckoutProof.set(null);
       this.confirmedOrderNumber.set(ordNum);
-      void fetch(`/api/v1/courier/public/${encodeURIComponent(t.id)}/order-placed-alert`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: ordId,
-          orderNumber: ordNum,
-          storeName: t.name,
-          storeSlug: t.slug,
-          customerName: v.customerName.trim().slice(0, 100),
-          customerPhone: phone,
-          grandTotal,
-        }),
-      }).catch(() => undefined);
       this.toast.show(this.isBn() ? 'অর্ডার সফল হয়েছে' : 'Order confirmed', ordNum, 'success');
     } catch (err) {
       this.toast.show(
